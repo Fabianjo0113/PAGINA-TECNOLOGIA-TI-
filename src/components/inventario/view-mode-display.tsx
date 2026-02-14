@@ -3,7 +3,7 @@
 "use client";
 
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
-import { MantenimientoProgramadoObjectSchema, InventarioEquipoSchema, type InventarioEquipoData, type ActaData, type DispositivoAdicionalData, type MantenimientoProgramadoData, PartialInventarioEquipoSchema, equipoMarcas, equipoEstados, sistemaOperativoOptions, processorOptions, memoryOptions, equipoTipos } from '@/lib/schema';
+import { MantenimientoProgramadoObjectSchema, InventarioEquipoSchema, type InventarioEquipoData, type ActaData, type DispositivoAdicionalData, type MantenimientoProgramadoData, PartialInventarioEquipoSchema, equipoMarcas, equipoTipos, equipoEstados, sistemaOperativoOptions, processorOptions, memoryOptions } from '@/lib/schema';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
@@ -36,7 +36,7 @@ import { ActaForm } from '@/components/acta-form';
 import { useLanguage } from '@/context/language-context';
 import { saveMaintenanceVisit } from '@/lib/actions/maintenance-schedule';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
-import { useForm, FormProvider } from 'react-hook-form';
+import { useForm, FormProvider, useFormContext } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { imprimirSticker, mostrarNotificacion, imprimirStickerPeriferico, imprimirTodoLote } from '@/lib/app-global';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -51,6 +51,126 @@ import { useInventory } from '@/contexts/inventory-context';
 import { regions } from '@/lib/regional-data';
 import { Separator } from '../ui/separator';
 
+const AsignacionEditForm = () => {
+    const { watch, setValue, control } = useFormContext<InventarioEquipoData>();
+    const { sedes } = useInventory();
+    
+    const watchedRegional = watch('regional');
+    const prevRegionalRef = useRef(watchedRegional);
+    
+    useEffect(() => {
+        if (prevRegionalRef.current !== watchedRegional) {
+            setValue('ubicacion', '');
+        }
+        prevRegionalRef.current = watchedRegional;
+    }, [watchedRegional, setValue]);
+
+    const municipioOptions = useMemo(() => {
+        if (!watchedRegional) return [];
+        return sedes
+            .filter(s => s.regional === watchedRegional)
+            .map(s => ({ label: s.municipio, value: s.municipio }))
+            .sort((a, b) => a.label.localeCompare(b.label));
+    }, [watchedRegional, sedes]);
+
+    const regionOptions = useMemo(() => {
+        if (!sedes) return [];
+        const uniqueRegionales = [...new Set(sedes.map(s => s.regional).filter(Boolean))];
+        return uniqueRegionales.sort().map(r => ({ label: r, value: r }));
+    }, [sedes]);
+
+    return (
+        <div className="space-y-4">
+            <FormField name="usuarioAsignado" control={control} render={({ field }) => (<FormItem><FormLabel className="text-xs">Usuario Asignado</FormLabel><FormControl><Input {...field} value={field.value || ''} /></FormControl></FormItem>)} />
+            <FormField name="cedula" control={control} render={({ field }) => (<FormItem><FormLabel className="text-xs">Cédula</FormLabel><FormControl><Input {...field} value={field.value || ''} /></FormControl></FormItem>)} />
+            <FormField name="area" control={control} render={({ field }) => (
+                <FormItem>
+                    <FormLabel className="text-xs">Área/Dependencia</FormLabel>
+                    <Select onValueChange={field.onChange} value={field.value || ''}>
+                        <FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger></FormControl>
+                        <SelectContent>{dependenciaOptions.map(o => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}</SelectContent>
+                    </Select>
+                </FormItem>
+            )} />
+            <FormField name="regional" control={control} render={({ field }) => (
+                <FormItem>
+                    <FormLabel className="text-xs">Regional</FormLabel>
+                    <Select onValueChange={field.onChange} value={field.value || ''}>
+                        <FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger></FormControl>
+                        <SelectContent>{regionOptions.map(o => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}</SelectContent>
+                    </Select>
+                </FormItem>
+            )} />
+            <FormField name="ubicacion" control={control} render={({ field }) => (
+                <FormItem>
+                    <FormLabel className="text-xs">Sede/Municipio</FormLabel>
+                    <Select onValueChange={field.onChange} value={field.value || ''} disabled={!watchedRegional}>
+                        <FormControl><SelectTrigger><SelectValue placeholder={!watchedRegional ? "Seleccione una regional primero" : "Seleccionar municipio..."} /></SelectTrigger></FormControl>
+                        <SelectContent><ScrollArea className="h-60">{municipioOptions.map(o => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}</ScrollArea></SelectContent>
+                    </Select>
+                </FormItem>
+            )} />
+        </div>
+    );
+};
+
+const FichaEditForm = () => {
+    const { control } = useFormContext<InventarioEquipoData>();
+    return (
+        <div className="space-y-4">
+            <FormField name="placa" control={control} render={({ field }) => (<FormItem><FormLabel className="text-xs">Placa</FormLabel><FormControl><Input {...field} value={field.value || ''} /></FormControl></FormItem>)} />
+            <FormField name="serial" control={control} render={({ field }) => (<FormItem><FormLabel className="text-xs">Serial</FormLabel><FormControl><Input {...field} value={field.value || ''} /></FormControl></FormItem>)} />
+            <FormField name="sistemaOperativo" control={control} render={({ field }) => (
+                <FormItem>
+                    <FormLabel className="text-xs">Sistema Operativo</FormLabel>
+                    <Select onValueChange={field.onChange} value={field.value || ''}>
+                        <FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger></FormControl>
+                        <SelectContent>{sistemaOperativoOptions.map(o => <SelectItem key={o} value={o}>{o}</SelectItem>)}</SelectContent>
+                    </Select>
+                </FormItem>
+            )} />
+            <FormField name="processorType" control={control} render={({ field }) => (
+                 <FormItem>
+                    <FormLabel className="text-xs">Procesador</FormLabel>
+                    <Select onValueChange={field.onChange} value={field.value || ''}>
+                        <FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger></FormControl>
+                        <SelectContent>{processorOptions.map(o => <SelectItem key={o} value={o}>{o}</SelectItem>)}</SelectContent>
+                    </Select>
+                </FormItem>
+            )} />
+           <FormField control={control} name="memoria" render={({ field }) => (<FormItem><FormLabel className="text-xs">Memoria RAM</FormLabel><Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger></FormControl><SelectContent>{memoryOptions.map(o => <SelectItem key={o} value={o}>{o}</SelectItem>)}</SelectContent></Select></FormItem>)} />
+           <FormField name="discoDuro" control={control} render={({ field }) => ( <FormItem><FormLabel className="text-xs">Disco Duro</FormLabel><FormControl><Input {...field} value={field.value || ''} /></FormControl></FormItem> )}/>
+        </div>
+    )
+}
+
+const MovilEditForm = () => {
+    const { control } = useFormContext<InventarioEquipoData>();
+    return (
+        <div className="space-y-4">
+           <FormField name="imei" control={control} render={({ field }) => (<FormItem><FormLabel className="text-xs">IMEI</FormLabel><FormControl><Input {...field} value={field.value || ''} /></FormControl></FormItem>)} />
+           <FormField name="pin" control={control} render={({ field }) => (<FormItem><FormLabel className="text-xs">PIN</FormLabel><FormControl><Input {...field} value={field.value || ''} /></FormControl></FormItem>)} />
+           <FormField name="correo_asociado" control={control} render={({ field }) => (<FormItem><FormLabel className="text-xs">Correo Asociado</FormLabel><FormControl><Input type="email" {...field} value={field.value || ''} /></FormControl></FormItem>)} />
+        </div>
+    )
+}
+
+const ControlEditForm = () => {
+    const { control } = useFormContext<InventarioEquipoData>();
+    return (
+        <div className="space-y-4">
+            <FormField name="fechaCompra" control={control} render={({ field }) => ( <FormItem className="flex flex-col"><FormLabel className="text-xs">Fecha de Compra</FormLabel><DatePicker date={field.value} setDate={field.onChange} /></FormItem> )} />
+            <FormField name="fechaGarantia" control={control} render={({ field }) => ( <FormItem className="flex flex-col"><FormLabel className="text-xs">Vencimiento Garantía</FormLabel><DatePicker date={field.value} setDate={field.onChange} /></FormItem> )} />
+        </div>
+    )
+}
+
+const ObservacionesEditForm = () => {
+    const { control } = useFormContext<InventarioEquipoData>();
+    return (
+        <FormField name="observaciones" control={control} render={({ field }) => (<FormItem><FormLabel className="text-xs">Observaciones</FormLabel><FormControl><Textarea {...field} value={field.value || ''} rows={4} /></FormControl></FormItem>)} />
+    )
+}
 
 interface ViewModeDisplayProps {
     item: Partial<InventarioEquipoData & { id: string }>;
@@ -176,40 +296,16 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
         resolver: zodResolver(PartialInventarioEquipoSchema),
     });
 
-    const { control, getValues, setValue, trigger, reset, watch } = form;
-
-    const { products: allInventory, sedes } = useInventory();
+    const { getValues, setValue, trigger, reset } = form;
     
-    const regionOptions = useMemo(() => {
-        if (!sedes) return [];
-        const uniqueRegionales = [...new Set(sedes.map(s => s.regional).filter(Boolean))];
-        return uniqueRegionales.sort().map(r => ({ label: r, value: r }));
-    }, [sedes]);
+    const [isActaFormOpen, setIsActaFormOpen] = useState(false);
+    const [actaInitialData, setActaInitialData] = useState<Partial<ActaData> | null>(null);
+    const [isSavingActa, setIsSavingActa] = useState(false);
+    const [history, setHistory] = useState<any[]>([]);
+    const [historyLoading, setHistoryLoading] = useState(false);
 
-    const isRealInventoryItem = (p: any): p is { id: string } => p && p.id && !String(p.id).includes('-embedded-');
-
-    const handleEditClick = (sectionValue: string) => {
-        const dataToSet: Partial<InventarioEquipoData> = {
-            ...item,
-            // Ensure date objects are valid
-            fechaCompra: item.fechaCompra && isValid(new Date(item.fechaCompra as string)) ? new Date(item.fechaCompra as string) : undefined,
-            fechaGarantia: item.fechaGarantia && isValid(new Date(item.fechaGarantia as string)) ? new Date(item.fechaGarantia as string) : undefined,
-            
-            // Sanitize fields for Select components
-            area: item.area || '',
-            regional: item.regional || '',
-            ubicacion: item.ubicacion || '',
-            sistemaOperativo: item.sistemaOperativo || '',
-            processorType: item.processorType || '',
-            memoria: item.memoria || '',
-            marca: item.marca || '',
-            tipo: item.tipo || '',
-            estado: item.estado || 'Activo', // Default to a valid state
-        };
-        reset(dataToSet as any);
-        setEditingSection(sectionValue);
-    };
-
+    const { products: allInventory } = useInventory();
+    
     const allLinkedDevices = useMemo(() => {
         if (!item?.id) return [];
         const childrenFromPadreId = allInventory.filter(p => p.padreId === item.id);
@@ -228,7 +324,92 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
         });
         return Array.from(uniqueDevicesMap.values());
     }, [allInventory, item.id, item.dispositivosAdicionales]);
-    
+
+    const accordionItems = [
+        { 
+            value: "asignacion", title: "Asignación y Ubicación", icon: User, 
+            fields: ['usuarioAsignado', 'cedula', 'area', 'regional', 'ubicacion'] as (keyof InventarioEquipoData)[],
+            renderView: () => (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <SpecItem label="Usuario Asignado" value={dato(item.usuarioAsignado)} />
+                    <SpecItem label="Cédula" value={dato(item.cedula)} />
+                    <SpecItem label="Área/Dependencia" value={dato(item.area)} />
+                    <SpecItem label="Regional" value={dato(item.regional)} />
+                    <SpecItem label="Sede/Municipio" value={dato(item.ubicacion)} colSpan={2}/>
+                </div>
+            ),
+             renderEdit: () => <AsignacionEditForm />
+        },
+        { 
+            value: "ficha", title: "Ficha Técnica", icon: Cpu, 
+            fields: ['placa', 'serial', 'sistemaOperativo', 'processorType', 'memoria', 'discoDuro'] as (keyof InventarioEquipoData)[],
+            renderView: () => (
+                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <SpecItem label="Placa" value={<b>{dato(item.placa)}</b>} />
+                    <SpecItem label="Serial" value={<b>{dato(item.serial)}</b>} />
+                    <SpecItem label="Sistema Operativo" value={dato(item.sistemaOperativo)} />
+                    <SpecItem label="Procesador" value={dato(item.processorType)} />
+                    <SpecItem label="Memoria RAM" value={dato(item.memoria)} />
+                    <SpecItem label="Disco Duro" value={dato(item.discoDuro)} />
+                </div>
+            ),
+             renderEdit: () => <FichaEditForm />
+        },
+        { 
+            value: "movil", title: "Datos del Móvil Asignado", icon: Cpu,
+            fields: ['imei', 'pin', 'correo_asociado'] as (keyof InventarioEquipoData)[],
+            renderView: () => (
+                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <SpecItem label="IMEI" value={dato(item.imei)} />
+                    <SpecItem label="PIN" value={dato(item.pin)} />
+                    <SpecItem label="Correo Asociado" value={dato(item.correo_asociado)} colSpan={2}/>
+                </div>
+            ),
+             renderEdit: () => <MovilEditForm />
+        },
+        { 
+            value: "control", title: "Fechas de Control", icon: Calendar,
+            fields: ['fechaCompra', 'fechaGarantia'] as (keyof InventarioEquipoData)[],
+            renderView: () => (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <SpecItem label="Fecha de Compra" value={item.fechaCompra ? format(new Date(item.fechaCompra as string), 'dd MMMM, yyyy', { locale: es }) : 'N/A'} />
+                    <SpecItem label="Vencimiento Garantía" value={item.fechaGarantia ? format(new Date(item.fechaGarantia as string), 'dd MMMM, yyyy', { locale: es }) : 'N/A'} />
+                </div>
+            ),
+            renderEdit: () => <ControlEditForm />
+        },
+        { 
+            value: "observaciones", title: "Observaciones", icon: Info, 
+            fields: ['observaciones'] as (keyof InventarioEquipoData)[],
+            renderView: () => <p className="text-sm text-muted-foreground mt-1">{dato(item.observaciones)}</p>,
+            renderEdit: () => <ObservacionesEditForm />
+        },
+    ];
+
+    const loadHistory = useCallback(async () => {
+        if (!item.id) return;
+        setHistoryLoading(true);
+        const historyData = await getInventarioHistory(item.id);
+        setHistory(historyData);
+        setHistoryLoading(false);
+    }, [item.id]);
+
+    useEffect(() => {
+        if(item.id){
+            loadHistory();
+        }
+    }, [item, loadHistory]);
+
+    const handleEditClick = (sectionValue: string) => {
+        const dataToSet: Partial<InventarioEquipoData> = {
+            ...item,
+            fechaCompra: item.fechaCompra && isValid(new Date(item.fechaCompra as string)) ? new Date(item.fechaCompra as string) : undefined,
+            fechaGarantia: item.fechaGarantia && isValid(new Date(item.fechaGarantia as string)) ? new Date(item.fechaGarantia as string) : undefined,
+        };
+        reset(dataToSet as any);
+        setEditingSection(sectionValue);
+    };
+
     const handleSaveSection = async (sectionName: string, fieldNames: (keyof InventarioEquipoData)[]) => {
         setIsSaving(true);
         const isValid = await trigger(fieldNames, { shouldFocus: true });
@@ -256,48 +437,11 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
         setIsSaving(false);
     };
 
-    const handleStatusChange = async (nuevoEstado: string) => {
-        setIsSaving(true);
-        const result = await updateInventarioEquipo(item.id!, { estado: nuevoEstado }, user!.uid, `Cambio de estado a ${nuevoEstado}`);
-        if(result.success) {
-            toast({ title: "Estado Actualizado", description: `El equipo ahora está ${nuevoEstado}.`});
-            onSuccess();
-            loadHistory();
-        } else {
-            toast({ title: "Error", description: result.error, variant: "destructive" });
-        }
-        setIsSaving(false);
-    };
-
     const handleCancelEdit = () => {
         reset(item as any);
         setEditingSection(null);
     }
     
-    const handleSaveActa = async (data: ActaData, status: 'Borrador' | 'Finalizado') => {
-        // Your logic to save the acta
-    };
-    
-    const [isActaFormOpen, setIsActaFormOpen] = useState(false);
-    const [actaInitialData, setActaInitialData] = useState<Partial<ActaData> | null>(null);
-    const [isSavingActa, setIsSavingActa] = useState(false);
-    const [history, setHistory] = useState<any[]>([]);
-    const [historyLoading, setHistoryLoading] = useState(false);
-
-    const loadHistory = useCallback(async () => {
-        if (!item.id) return;
-        setHistoryLoading(true);
-        const historyData = await getInventarioHistory(item.id);
-        setHistory(historyData);
-        setHistoryLoading(false);
-    }, [item.id]);
-
-    useEffect(() => {
-        if(item.id){
-            loadHistory();
-        }
-    }, [item, loadHistory]);
-
     const handleCreateActaClick = () => {
         setActaInitialData({
             nombreUsuario: item.usuarioAsignado,
@@ -314,6 +458,19 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
         });
         setIsActaFormOpen(true);
     };
+
+    const handleSaveActa = async (data: ActaData, status: 'Borrador' | 'Finalizado') => {
+        setIsSavingActa(true);
+        const result = await saveActa(data);
+        setIsSavingActa(false);
+        if(result.id) {
+            toast({ title: `Acta ${status === 'Borrador' ? 'guardada como borrador' : 'finalizada'}`, description: 'El acta se ha creado exitosamente.' });
+            setIsActaFormOpen(false);
+            onSuccess(); // Refresh parent
+        } else {
+            toast({ title: "Error", description: result.error || 'No se pudo guardar el acta.', variant: 'destructive' });
+        }
+    };
     
     const handleManagePeripheral = (peripheral: any) => {
         setManagingPeripheral(peripheral);
@@ -322,6 +479,8 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
         setManagementView('actions');
     };
     
+    const isRealInventoryItem = (p: any): p is { id: string } => p && p.id && !String(p.id).includes('-embedded-');
+
     const handleEditPeripheral = () => {
         if (!managingPeripheral) return;
 
@@ -400,161 +559,6 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
         setIsSaving(false);
         setIsPeripheralModalOpen(false);
     };
-
-    const accordionItems = [
-        { 
-            value: "asignacion", title: "Asignación y Ubicación", icon: User, 
-            fields: ['usuarioAsignado', 'cedula', 'area', 'regional', 'ubicacion'] as (keyof InventarioEquipoData)[],
-            renderView: () => (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <SpecItem label="Usuario Asignado" value={dato(item.usuarioAsignado)} />
-                    <SpecItem label="Cédula" value={dato(item.cedula)} />
-                    <SpecItem label="Área/Dependencia" value={dato(item.area)} />
-                    <SpecItem label="Regional" value={dato(item.regional)} />
-                    <SpecItem label="Sede/Municipio" value={dato(item.ubicacion)} colSpan={2}/>
-                </div>
-            ),
-             renderEdit: () => {
-                const watchedRegional = watch('regional');
-                const prevRegionalRef = useRef(item.regional);
-        
-                useEffect(() => {
-                    if (prevRegionalRef.current !== watchedRegional) {
-                        setValue('ubicacion', '');
-                        prevRegionalRef.current = watchedRegional;
-                    }
-                }, [watchedRegional, setValue]);
-        
-                const municipioOptions = useMemo(() => {
-                    if (!watchedRegional) return [];
-                    return sedes
-                        .filter(s => s.regional === watchedRegional)
-                        .map(s => ({ label: s.municipio, value: s.municipio }))
-                        .sort((a, b) => a.label.localeCompare(b.label));
-                }, [watchedRegional, sedes]);
-
-                return (
-                 <div className="space-y-4">
-                    <FormField name="usuarioAsignado" control={control} render={({ field }) => (<FormItem><FormLabel className="text-xs">Usuario Asignado</FormLabel><FormControl><Input {...field} value={field.value || ''} /></FormControl></FormItem>)} />
-                    <FormField name="cedula" control={control} render={({ field }) => (<FormItem><FormLabel className="text-xs">Cédula</FormLabel><FormControl><Input {...field} value={field.value || ''} /></FormControl></FormItem>)} />
-                    <FormField name="area" control={control} render={({ field }) => (
-                        <FormItem>
-                            <FormLabel className="text-xs">Área/Dependencia</FormLabel>
-                            <Select onValueChange={field.onChange} value={field.value || ''}>
-                                <FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger></FormControl>
-                                <SelectContent>{dependenciaOptions.map(o => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}</SelectContent>
-                            </Select>
-                        </FormItem>
-                    )} />
-                    <FormField name="regional" control={control} render={({ field }) => (
-                        <FormItem>
-                            <FormLabel className="text-xs">Regional</FormLabel>
-                            <Select onValueChange={field.onChange} value={field.value || ''}>
-                                <FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger></FormControl>
-                                <SelectContent>{regionOptions.map(o => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}</SelectContent>
-                            </Select>
-                        </FormItem>
-                    )} />
-                    <FormField name="ubicacion" control={control} render={({ field }) => (
-                        <FormItem>
-                            <FormLabel className="text-xs">Sede/Municipio</FormLabel>
-                            <Select onValueChange={field.onChange} value={field.value || ''} disabled={!watchedRegional}>
-                                <FormControl><SelectTrigger><SelectValue placeholder={!watchedRegional ? "Seleccione una regional primero" : "Seleccionar municipio..."} /></SelectTrigger></FormControl>
-                                <SelectContent><ScrollArea className="h-60">{municipioOptions.map(o => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}</ScrollArea></SelectContent>
-                            </Select>
-                        </FormItem>
-                    )} />
-                 </div>
-                )
-            },
-        },
-        { 
-            value: "ficha", title: "Ficha Técnica", icon: Cpu, 
-            fields: ['placa', 'serial', 'sistemaOperativo', 'processorType', 'memoria', 'discoDuro'] as (keyof InventarioEquipoData)[],
-            renderView: () => (
-                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <SpecItem label="Placa" value={<b>{dato(item.placa)}</b>} />
-                    <SpecItem label="Serial" value={<b>{dato(item.serial)}</b>} />
-                    <SpecItem label="Sistema Operativo" value={dato(item.sistemaOperativo)} />
-                    <SpecItem label="Procesador" value={dato(item.processorType)} />
-                    <SpecItem label="Memoria RAM" value={dato(item.memoria)} />
-                    <SpecItem label="Disco Duro" value={dato(item.discoDuro)} />
-                </div>
-            ),
-             renderEdit: () => (
-                 <div className="space-y-4">
-                    <FormField name="placa" control={control} render={({ field }) => (<FormItem><FormLabel className="text-xs">Placa</FormLabel><FormControl><Input {...field} value={field.value || ''} /></FormControl></FormItem>)} />
-                    <FormField name="serial" control={control} render={({ field }) => (<FormItem><FormLabel className="text-xs">Serial</FormLabel><FormControl><Input {...field} value={field.value || ''} /></FormControl></FormItem>)} />
-                    <FormField name="sistemaOperativo" control={control} render={({ field }) => (
-                        <FormItem>
-                            <FormLabel className="text-xs">Sistema Operativo</FormLabel>
-                            <Select onValueChange={field.onChange} value={field.value || ''}>
-                                <FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger></FormControl>
-                                <SelectContent>{osOptions.map(o => <SelectItem key={o} value={o}>{o}</SelectItem>)}</SelectContent>
-                            </Select>
-                        </FormItem>
-                    )} />
-                    <FormField name="processorType" control={control} render={({ field }) => (
-                         <FormItem>
-                            <FormLabel className="text-xs">Procesador</FormLabel>
-                            <Select onValueChange={field.onChange} value={field.value || ''}>
-                                <FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger></FormControl>
-                                <SelectContent>{procOptions.map(o => <SelectItem key={o} value={o}>{o}</SelectItem>)}</SelectContent>
-                            </Select>
-                        </FormItem>
-                    )} />
-                    <FormField control={control} name="memoria" render={({ field }) => {
-                       const value = memoryOptions.find(o => o.toLowerCase() === (field.value || '').toLowerCase());
-                       return <FormItem><FormLabel className="text-xs">Memoria RAM</FormLabel>
-                           <Select onValueChange={field.onChange} value={value}><FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger></FormControl><SelectContent>{memoryOptions.map(o => <SelectItem key={o} value={o}>{o}</SelectItem>)}</SelectContent></Select></FormItem>
-                   }} />
-                   <FormField name="discoDuro" control={control} render={({ field }) => ( <FormItem><FormLabel className="text-xs">Disco Duro</FormLabel><FormControl><Input {...field} value={field.value || ''} /></FormControl></FormItem> )}/>
-                </div>
-            ),
-        },
-        { 
-            value: "movil", title: "Datos del Móvil Asignado", icon: Cpu,
-            fields: ['imei', 'pin', 'correo_asociado'] as (keyof InventarioEquipoData)[],
-            renderView: () => (
-                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <SpecItem label="IMEI" value={dato(item.imei)} />
-                    <SpecItem label="PIN" value={dato(item.pin)} />
-                    <SpecItem label="Correo Asociado" value={dato(item.correo_asociado)} colSpan={2}/>
-                </div>
-            ),
-             renderEdit: () => (
-                 <div className="space-y-4">
-                    <FormField name="imei" control={control} render={({ field }) => (<FormItem><FormLabel className="text-xs">IMEI</FormLabel><FormControl><Input {...field} value={field.value || ''} /></FormControl></FormItem>)} />
-                    <FormField name="pin" control={control} render={({ field }) => (<FormItem><FormLabel className="text-xs">PIN</FormLabel><FormControl><Input {...field} value={field.value || ''} /></FormControl></FormItem>)} />
-                    <FormField name="correo_asociado" control={control} render={({ field }) => (<FormItem><FormLabel className="text-xs">Correo Asociado</FormLabel><FormControl><Input type="email" {...field} value={field.value || ''} /></FormControl></FormItem>)} />
-                 </div>
-            ),
-        },
-        { 
-            value: "control", title: "Fechas de Control", icon: Calendar,
-            fields: ['fechaCompra', 'fechaGarantia'] as (keyof InventarioEquipoData)[],
-            renderView: () => (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <SpecItem label="Fecha de Compra" value={item.fechaCompra ? format(new Date(item.fechaCompra as string), 'dd MMMM, yyyy', { locale: es }) : 'N/A'} />
-                    <SpecItem label="Vencimiento Garantía" value={item.fechaGarantia ? format(new Date(item.fechaGarantia as string), 'dd MMMM, yyyy', { locale: es }) : 'N/A'} />
-                </div>
-            ),
-            renderEdit: () => (
-                <div className="space-y-4">
-                    <FormField name="fechaCompra" control={control} render={({ field }) => ( <FormItem className="flex flex-col"><FormLabel className="text-xs">Fecha de Compra</FormLabel><DatePicker date={field.value || undefined} setDate={field.onChange} /></FormItem> )} />
-                    <FormField name="fechaGarantia" control={control} render={({ field }) => ( <FormItem className="flex flex-col"><FormLabel className="text-xs">Vencimiento Garantía</FormLabel><DatePicker date={field.value || undefined} setDate={field.onChange} /></FormItem> )} />
-                </div>
-            ),
-        },
-        { 
-            value: "observaciones", title: "Observaciones", icon: Info, 
-            fields: ['observaciones'] as (keyof InventarioEquipoData)[],
-            renderView: () => <p className="text-sm text-muted-foreground mt-1">{dato(item.observaciones)}</p>,
-            renderEdit: () => (
-                <FormField name="observaciones" control={control} render={({ field }) => (<FormItem><FormLabel className="text-xs">Observaciones</FormLabel><FormControl><Textarea {...field} value={field.value || ''} rows={4} /></FormControl></FormItem>)} />
-            ),
-        },
-    ];
 
     return (
         <FormProvider {...form}>
