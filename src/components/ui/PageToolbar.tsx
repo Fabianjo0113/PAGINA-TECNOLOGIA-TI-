@@ -8,7 +8,7 @@ interface PageToolbarProps {
 
 export function PageToolbar({ tipo, estado }: PageToolbarProps) {
   return (
-    <header className="w-full sticky top-0 z-40 bg-white shadow-sm rounded-b-lg flex items-center justify-between px-6 py-3 mb-4 -mx-4 lg:-mx-8 border-b dark:bg-slate-900">
+    <header className="w-full bg-white shadow-sm rounded-lg flex items-center justify-between px-6 py-3 mb-4 border dark:bg-slate-900">
       <div className="text-slate-800 dark:text-slate-200 font-semibold text-lg">
         Actas TIC – FOR‑TIC‑07
       </div>
