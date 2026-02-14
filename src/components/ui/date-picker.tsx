@@ -1,3 +1,4 @@
+
 "use client"
 
 import * as React from "react"
@@ -14,7 +15,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover"
-import { buildFestivosCO } from "@/lib/holidays";
+import { buildFestivosCO } from "@/lib/calendario/festivosCO";
 
 interface DatePickerProps {
     date: Date | undefined;
