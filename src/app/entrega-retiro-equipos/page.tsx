@@ -1,9 +1,7 @@
-
 "use client";
 
 import React, { useState } from 'react';
 import { AppShell } from '@/components/app-shell';
-import StepsTop from '@/components/ui/StepsTop';
 import Paso1Identificacion from '@/components/actas/Paso1Identificacion';
 import Paso2Equipo from '@/components/actas/Paso2Equipo';
 import Paso3Firmas from '@/components/actas/Paso3Firmas';
@@ -11,14 +9,14 @@ import { useActa } from '@/store/actaStore';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardFooter } from '@/components/ui/card';
 import { Progress } from '@/components/ui/progress';
-import { Badge } from '@/components/ui/badge';
 import { saveEntregaRetiroActa } from '@/lib/actions/actas-entrega-retiro';
 import { useToast } from '@/hooks/use-toast';
 import { useRouter } from 'next/navigation';
 import { Loader2, ArrowLeft, ArrowRight } from 'lucide-react';
+import { PageToolbar } from '@/components/ui/PageToolbar';
 
 function CreateEntregaRetiroActaPageComponent() {
-  const { paso, setPaso, estado, data, setEstado, actaId, setActaId } = useActa();
+  const { paso, setPaso, estado, data, setEstado, actaId, setActaId, setTipo } = useActa();
   const { toast } = useToast();
   const router = useRouter();
   const [isSaving, setIsSaving] = useState(false);
@@ -45,20 +43,13 @@ function CreateEntregaRetiroActaPageComponent() {
 
   return (
     <div className="space-y-4">
-      <div className="sticky top-0 z-50 bg-background shadow-sm -mx-4 lg:-mx-8 -mt-4 lg:-mt-8 p-4 md:p-6 lg:p-8 mb-4 border-b">
-        <div className="flex justify-between items-start mb-4">
-          <div>
-              <h1 className="text-xl font-semibold">Actas TIC – FOR‑TIC‑07</h1>
-              <p className="text-sm text-muted-foreground">Módulo oficial para la gestión de actas de entrega, retiro y reubicación de equipos.</p>
-          </div>
-          <div className="flex items-center gap-2 flex-shrink-0">
-              <Badge>Estado: {estado}</Badge>
-              <Badge variant="secondary">Tipo: {data.tipo}</Badge>
-          </div>
-        </div>
-        <StepsTop paso={paso} setPaso={setPaso}/>
-      </div>
-
+      <PageToolbar
+        tipo={data.tipo as "ENTREGA" | "RETIRO" | "REUBICACION"}
+        onChangeTipo={(t) => setTipo(t as any)}
+        pasoActivo={paso}
+        estado={estado}
+        onSetPaso={setPaso}
+      />
 
       <Card>
         <CardContent className="p-4">
