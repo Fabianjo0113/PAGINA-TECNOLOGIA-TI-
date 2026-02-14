@@ -80,17 +80,32 @@ export function CreateTaskForm() {
                             <FormItem><FormLabel>Describe el Problema</FormLabel><FormControl><Textarea {...field} placeholder="Detalla lo que sucede, incluyendo mensajes de error si los hay." rows={5} /></FormControl><FormMessage /></FormItem>
                         )} />
 
-                        <FormField control={form.control} name="assetId" render={({ field }) => (
-                            <FormItem><FormLabel>Equipo Afectado (Opcional)</FormLabel>
-                                <Select onValueChange={(value) => field.onChange(value || null)} value={field.value || ''}>
-                                    <FormControl><SelectTrigger><SelectValue placeholder="Selecciona un equipo..." /></SelectTrigger></FormControl>
-                                    <SelectContent>
-                                        <SelectItem value="">Ninguno</SelectItem>
-                                        {inventoryOptions.map(option => <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>)}
-                                    </SelectContent>
-                                </Select>
-                            <FormMessage /></FormItem>
-                        )} />
+                        <FormField
+                            control={form.control}
+                            name="assetId"
+                            render={({ field }) => (
+                                <FormItem>
+                                    <FormLabel>Equipo Afectado (Opcional)</FormLabel>
+                                    <Select
+                                        onValueChange={(value) => field.onChange(value === "none" ? null : value)}
+                                        value={field.value || ""}
+                                    >
+                                        <FormControl>
+                                            <SelectTrigger>
+                                                <SelectValue placeholder="Selecciona un equipo..." />
+                                            </SelectTrigger>
+                                        </FormControl>
+                                        <SelectContent>
+                                            <SelectItem value="none">Ninguno</SelectItem>
+                                            {inventoryOptions.map(option => (
+                                                <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>
+                                            ))}
+                                        </SelectContent>
+                                    </Select>
+                                    <FormMessage />
+                                </FormItem>
+                            )}
+                        />
                         
                         <FormField control={form.control} name="priority" render={({ field }) => (
                             <FormItem><FormLabel>Prioridad</FormLabel><Select onValueChange={field.onChange} defaultValue={field.value}><FormControl><SelectTrigger><SelectValue/></SelectTrigger></FormControl><SelectContent><SelectItem value="BAJA">Baja</SelectItem><SelectItem value="MEDIA">Media</SelectItem><SelectItem value="ALTA">Alta</SelectItem></SelectContent></Select><FormMessage /></FormItem>
