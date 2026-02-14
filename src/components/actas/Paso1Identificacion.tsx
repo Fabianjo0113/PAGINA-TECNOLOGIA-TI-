@@ -75,6 +75,8 @@ export default function Paso1Identificacion() {
                 const asignados = (hit.dispositivosAdicionales || [])
                     .map(d => d.tipo || '')
                     .filter(Boolean);
+                
+                setCedulaToSearch(hit.cedula || '');
 
                 patch({
                     usuario: {
@@ -91,22 +93,23 @@ export default function Paso1Identificacion() {
                         puesto: data.ubicacion?.puesto || '',
                     },
                     equipo: {
-                        nombreEquipo: hit.nombreEquipo || '',
-                        responsable: hit.usuarioAsignado || '',
-                        portatil: {
-                            placa: hit.placa || '',
-                            marca: hit.marca || '',
-                            sn: hit.serial || '',
-                            modelo: hit.modelo || '',
-                            procesador: hit.processorType || '',
-                            ram: hit.memoria || '',
-                            disco: hit.discoDuro || '',
-                            so: hit.sistemaOperativo || '',
-                        },
-                        perifericos: {
-                            asignados: asignados,
-                            trasladados: data.equipo?.perifericos?.trasladados || []
-                        }
+                      ...data.equipo,
+                      nombreEquipo: hit.nombreEquipo || '',
+                      responsable: hit.usuarioAsignado || '',
+                      portatil: {
+                          placa: hit.placa || '',
+                          marca: hit.marca || '',
+                          sn: hit.serial || '',
+                          modelo: hit.modelo || '',
+                          procesador: hit.processorType || '',
+                          ram: hit.memoria || '',
+                          disco: hit.discoDuro || '',
+                          so: hit.sistemaOperativo || '',
+                      },
+                      perifericos: {
+                          asignados: asignados,
+                          trasladados: data.equipo?.perifericos?.trasladados || []
+                      }
                     }
                 });
                 toast({ title: 'Activo encontrado', description: 'Todos los datos del equipo y usuario han sido precargados.' });
@@ -177,7 +180,7 @@ export default function Paso1Identificacion() {
                     <div className="space-y-4">
                         <Card>
                             <CardHeader><CardTitle className="text-base">Datos del Solicitante y Responsable</CardTitle></CardHeader>
-                            <CardContent className="grid grid-cols-1 md:grid-cols-4 gap-4">
+                             <CardContent className="grid grid-cols-1 md:grid-cols-4 gap-4">
                                 <div className="md:col-span-1">
                                     <Label>Cédula del Usuario</Label>
                                     <div className="flex gap-2">
@@ -185,19 +188,19 @@ export default function Paso1Identificacion() {
                                         <Button type="button" size="icon" onClick={handleSearchUser} disabled={isSearching}><Search className="h-4 w-4"/></Button>
                                     </div>
                                 </div>
-                                <div className="md:col-span-1">
+                                <div className="md:col-span-3">
                                     <Label>Nombre del Usuario</Label>
                                     <Input value={data.usuario?.nombre || ''} onChange={(e) => handleNestedChange('usuario.nombre', e.target.value)} />
                                 </div>
-                                <div className="md:col-span-1">
+                                <div>
                                     <Label>Responsable</Label>
                                     <Input value={data.equipo?.responsable || ''} onChange={e => patch({ equipo: { ...data.equipo, responsable: e.target.value } })} />
                                 </div>
-                                <div className="md:col-span-1">
+                                <div>
                                     <Label>ID Usuario en Red</Label>
                                     <Input value={data.usuario?.idRed||''} onChange={e=>handleNestedChange('usuario.idRed', e.target.value)} placeholder="usuario.red"/>
                                 </div>
-                                <div className="md:col-span-1">
+                                <div>
                                     <Label>Teléfono</Label>
                                     <Input value={data.usuario?.telefono||''} onChange={e=>handleNestedChange('usuario.telefono', e.target.value)} placeholder="Celular o fijo"/>
                                 </div>
