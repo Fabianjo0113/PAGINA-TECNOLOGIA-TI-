@@ -18,7 +18,7 @@ import { BotonSubirHTML } from '../BotonSubirHTML';
 import CalendarioFluentCO from "@/components/ui/CalendarioFluentCO";
 
 export default function Paso3Firmas(){
-  const { data, patch, setEstado, actaId, setFechaFirma } = useActa();
+  const { data, patch, setEstado, actaId } = useActa();
   const { toast } = useToast();
   const [isFinalizing, setIsFinalizing] = useState(false);
   const form = useForm(); // Dummy form for provider
@@ -145,7 +145,7 @@ export default function Paso3Firmas(){
                       <div className="p-3">
                           <CalendarioFluentCO
                               value={data.firmas?.fechaEntrega ? new Date(data.firmas.fechaEntrega) : null}
-                              onChange={(d)=>patch({ firmas: { ...data.firmas, fechaEntrega: d ?? undefined } })}
+                              onChange={(d) => patch({ firmas: { ...data.firmas, fechaEntrega: d ?? undefined } })}
                               placeholder="Selecciona fecha de entrega"
                           />
                       </div>
@@ -157,7 +157,7 @@ export default function Paso3Firmas(){
                       <div className="p-3">
                            <CalendarioFluentCO
                               value={data.firmas?.fechaFirma ? new Date(data.firmas.fechaFirma) : null}
-                              onChange={(d)=>setFechaFirma(d ?? null)}
+                              onChange={(d) => patch({ firmas: { ...data.firmas, fechaFirma: d ?? undefined } })}
                               placeholder="Selecciona fecha de firma"
                           />
                       </div>

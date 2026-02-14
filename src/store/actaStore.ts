@@ -12,7 +12,6 @@ interface State {
   patch: (p: Partial<ActaEquipoData>)=>void
   setEstado: (e:State['estado'])=>void
   setActaId: (id:string)=>void
-  setFechaFirma: (d: Date | null) => void
 }
 
 export const useActa = create<State>((set)=>({
@@ -42,5 +41,4 @@ export const useActa = create<State>((set)=>({
   patch:(p)=>set(s=>({ data: { ...s.data, ...p } })),
   setEstado:(e)=>set({ estado:e }),
   setActaId:(id)=>set({ actaId:id }),
-  setFechaFirma:(d)=>set(s=>({ data: { ...s.data, firmas: { ...s.data.firmas, fechaFirma: d ?? undefined } }})),
 }))
