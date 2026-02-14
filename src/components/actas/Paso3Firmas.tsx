@@ -13,6 +13,7 @@ import { useToast } from '@/hooks/use-toast';
 import { saveEntregaRetiroActa } from '@/lib/actions/actas-entrega-retiro';
 import { Loader2 } from 'lucide-react';
 import { useForm, FormProvider } from 'react-hook-form';
+import { BotonSubirHTML } from '../BotonSubirHTML';
 
 export default function Paso3Firmas(){
   const { data, patch, setEstado, actaId } = useActa();
@@ -137,7 +138,8 @@ export default function Paso3Firmas(){
           </CardContent>
         </Card>
         
-        <div className="flex justify-end mt-4">
+        <div className="flex justify-between items-center mt-4">
+            <BotonSubirHTML />
             <Button onClick={handleFinalize} disabled={isFinalizing}>
                 {isFinalizing && <Loader2 className="mr-2 h-4 w-4 animate-spin"/>}
                 Finalizar y Generar PDF
