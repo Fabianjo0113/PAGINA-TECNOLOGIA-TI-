@@ -50,18 +50,12 @@ export default function CalendarioFluentCO({
     input: { width: "100%", padding: "10px 12px", border: "1px solid #cbd5e1", borderRadius: 8, background: "#fff" },
     btn: { border: "1px solid #cbd5e1", background: "#fff", borderRadius: 8, padding: "10px 12px", cursor: "pointer" },
     popup: {
-      width: 640,
+      position: 'fixed',
+      boxShadow: "0 8px 28px rgba(0,0,0,.15)",
+      zIndex: 9999, // High z-index for portal
       background: "#fff",
       border: "1px solid #cbd5e1",
       borderRadius: 12,
-      boxShadow: "0 8px 28px rgba(0,0,0,.15)",
-      zIndex: 9999, // High z-index for portal
-    },
-    cal: {
-      display: "grid",
-      gridTemplateColumns: "1fr 220px",
-      gap: 16,
-      padding: 16,
     },
     monthH: { display: "flex", justifyContent: "space-between", alignItems: "center", margin: "6px 4px 10px" },
     icon: { border: "1px solid #cbd5e1", borderRadius: 8, background: "#fff", padding: 6, cursor: "pointer" },
@@ -179,16 +173,15 @@ export default function CalendarioFluentCO({
       ref={popupRef}
       style={{
         ...styles.popup,
-        position: 'fixed',
         top: `${coords.y}px`,
         left: `${coords.x}px`,
-        display: 'block'
       }}
+      className="fluent-cal-popup"
       role="dialog"
       aria-modal="true"
       onClick={(e) => e.stopPropagation()}
     >
-        <div style={styles.cal}>
+        <div className="fluent-cal-grid" style={{padding: 16}}>
             <div>
               <div style={styles.monthH}>
                 <div style={{ fontWeight: 700, fontSize: 16 }}>{formatTitle()}</div>
@@ -259,3 +252,5 @@ export default function CalendarioFluentCO({
     </div>
   );
 }
+
+    

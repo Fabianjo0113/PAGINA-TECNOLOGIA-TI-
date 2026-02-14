@@ -495,7 +495,6 @@
     .slide-out {
         animation: slideOutRight 0.3s forwards;
     }
-
     /* Deshabilitar UI nativa si quedara un input date */
     input[type="date"].hidden-native {
       opacity: 0 !important;
@@ -504,6 +503,16 @@
       left: -9999px !important;
       width: 0 !important;
       height: 0 !important;
+    }
+    
+    .fluent-cal-popup {
+      width: 640px !important;
+      max-width: 640px !important;
+    }
+    .fluent-cal-grid {
+      display: grid !important;
+      grid-template-columns: 1fr 220px !important;
+      gap: 16px !important;
     }
 }
 
@@ -543,5 +552,6 @@
         background: white !important; /* Quitar fondo negro al imprimir */
     }
 }
+
 
     
