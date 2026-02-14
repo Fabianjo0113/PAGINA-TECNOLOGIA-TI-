@@ -1,3 +1,4 @@
+
 "use client";
 import React, { useRef, useState } from 'react';
 import { useActa } from '@/store/actaStore';
@@ -14,6 +15,7 @@ import { saveEntregaRetiroActa } from '@/lib/actions/actas-entrega-retiro';
 import { Loader2 } from 'lucide-react';
 import { useForm, FormProvider } from 'react-hook-form';
 import { BotonSubirHTML } from '../BotonSubirHTML';
+import CalendarioFluentCO from "@/components/ui/CalendarioFluentCO";
 
 export default function Paso3Firmas(){
   const { data, patch, setEstado, actaId } = useActa();
@@ -121,7 +123,7 @@ export default function Paso3Firmas(){
         )}
 
         <Card>
-          <CardHeader><CardTitle className="text-base">Firmas</CardTitle></CardHeader>
+          <CardHeader><CardTitle className="text-base">Firmas y Fechas</CardTitle></CardHeader>
           <CardContent>
               {data.tipo === 'REUBICACION' ? (
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -135,6 +137,18 @@ export default function Paso3Firmas(){
                     <div><Label className="block text-center font-semibold mb-2">Colaborador</Label><SignaturePad onSave={(d) => onSaveSignature('colaborador', d)} /></div>
                 </div>
               )}
+               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
+                 <CalendarioFluentCO
+                    label="Fecha de entrega"
+                    value={data.firmas?.fechaEntrega ? new Date(data.firmas.fechaEntrega) : null}
+                    onChange={(d) => patch({ firmas: { ...data.firmas, fechaEntrega: d?.toISOString() } })}
+                 />
+                 <CalendarioFluentCO
+                    label="Fecha de firma"
+                    value={data.firmas?.fechaFirma ? new Date(data.firmas.fechaFirma) : null}
+                    onChange={(d) => patch({ firmas: { ...data.firmas, fechaFirma: d?.toISOString() } })}
+                 />
+               </div>
           </CardContent>
         </Card>
         

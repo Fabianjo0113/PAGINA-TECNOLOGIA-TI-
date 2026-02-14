@@ -304,6 +304,8 @@ export const ActaEquipoSchema = z.object({
     soporteURL: z.string().optional(),
     colaboradorURL: z.string().optional(),
     nuevoResponsableURL: z.string().optional(),
+    fechaEntrega: z.union([z.date(), z.string()]).optional(),
+    fechaFirma: z.union([z.date(), z.string()]).optional(),
   }).optional(),
   estado: z.enum(['BORRADOR', 'EN_FIRMA', 'FIRMADA', 'CERRADA']).default('BORRADOR'),
   qrHash: z.string().optional(),
