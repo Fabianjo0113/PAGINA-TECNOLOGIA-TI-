@@ -144,8 +144,8 @@ export default function Paso3Firmas(){
                       </div>
                       <div className="p-3">
                           <CalendarioFluentCO
-                              value={data.firmas?.fechaEntrega ? new Date(data.firmas.fechaEntrega as string | Date) : null}
-                              onChange={(d) => patch({ firmas: { ...data.firmas, fechaEntrega: d ?? undefined }})}
+                              value={data.firmas?.fechaEntrega ? new Date(data.firmas.fechaEntrega) : null}
+                              onChange={(d)=>patch({ firmas: { ...data.firmas, fechaEntrega: d ?? undefined } })}
                               placeholder="Selecciona fecha de entrega"
                           />
                       </div>
@@ -155,9 +155,9 @@ export default function Paso3Firmas(){
                           <b>Fecha de firma</b>
                       </div>
                       <div className="p-3">
-                          <CalendarioFluentCO
-                              value={data.firmas?.fechaFirma ? new Date(data.firmas.fechaFirma as string | Date) : null}
-                              onChange={setFechaFirma}
+                           <CalendarioFluentCO
+                              value={data.firmas?.fechaFirma ? new Date(data.firmas.fechaFirma) : null}
+                              onChange={(d)=>setFechaFirma(d ?? null)}
                               placeholder="Selecciona fecha de firma"
                           />
                       </div>
