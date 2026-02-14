@@ -137,8 +137,8 @@ const defaultFormValues: Partial<InformeTecnicoData> = {
   diagnosticoTecnico: '',
   accionRecomendada: '',
   fotos: [],
-  fechaInforme: new Date(),
-  fechaEntregaEquipo: undefined,
+  fechaInforme: undefined,
+  fechaEntregaEquipo: new Date(),
   fechaHoraEvento: undefined,
 };
 
