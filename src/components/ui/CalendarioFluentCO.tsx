@@ -80,14 +80,14 @@ export default function CalendarioFluentCO({
     }
     if (triggerRef.current) {
       const rect = triggerRef.current.getBoundingClientRect();
-      let top = rect.bottom + window.scrollY + 5;
-      let left = rect.left + window.scrollX;
+      let top = rect.bottom + 5;
+      let left = rect.left;
 
       if (left + 640 > window.innerWidth) {
         left = window.innerWidth - 640 - 10;
       }
       if (top + 450 > window.innerHeight) {
-          top = rect.top + window.scrollY - 460;
+          top = rect.top - 460;
       }
       setCoords({ x: left, y: top });
     }
