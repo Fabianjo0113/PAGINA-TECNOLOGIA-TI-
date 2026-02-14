@@ -1,4 +1,3 @@
-
 // src/lib/storageHtml.ts
 import { getStorage, ref, uploadString, getDownloadURL } from 'firebase/storage'
 import { app } from '@/lib/firebase' // tu inicialización web de Firebase

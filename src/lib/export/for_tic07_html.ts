@@ -1,33 +1,9 @@
-
 // src/lib/export/for_tic07_html.ts
-// Construye el HTML "auto-contenido" (con CSS embebido) del FOR-TIC-07.
-// Solo renderiza las filas de equipos que existan en acta.equipo.items (dinámico).
+import type { EntregaRetiroActaData, EquipoItemSchema } from '@/lib/schema';
+import { z } from 'zod';
 
-type EquipoItem = {
-  tipo?: string;
-  placa?: string;
-  marca?: string;
-  modelo?: string;
-  sn?: string;
-  accesorios?: string[];
-};
+type EquipoItem = z.infer<typeof EquipoItemSchema>;
 
-interface ActaData {
-  tipo: 'ENTREGA'|'RETIRO'|'REUBICACION';
-  noCaso: string;
-  fecha: string;                // ej. 13/09/2024
-  ubicacion: { sede?: string };
-  usuario: { nombre?: string; cc?: string; telefono?: string; idRed?: string };
-  equipo: {
-    responsable?: string;
-    nombreEquipo?: string;
-    items?: EquipoItem[];
-  };
-  observaciones?: string;
-  retiro?: { formateoBajoNivel?: boolean };
-  softwareInstalado?: { nombre:string; version?:string; nota?:string }[];
-  firmadoPor?: { entrega?:string; recibe?:string; fecha?:string };
-}
 
 const css = String.raw`
 :root{ --brand:#1984c8; --ink:#0f172a; --muted:#475569; --line:#cfd8e3; --line2:#94a3b8; --paper:#ffffff; --bg:#eef2f7 }
@@ -66,20 +42,21 @@ function esc(s?: string) {
     .replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 }
 
-export function buildFOR_TIC07_HTML(acta: ActaData): string {
-  const items = (acta.equipo?.items || []).filter(it =>
-    it && (it.tipo || it.placa || it.marca || it.modelo || it.sn)
-  );
+export function buildFOR_TIC07_HTML(acta: EntregaRetiroActaData): string {
+    const items = (acta.equiposEntregados || []).filter(it =>
+        it && (it.tipo || it.placa || it.marca || it.modelo || it.serial)
+    );
 
   const filasEquipos = items.map(it => {
-    const acc = (it.accesorios || []).join(' · ');
+    // Nota: El esquema de equiposEntregados no incluye 'accesorios'.
+    // Si los accesorios deben mostrarse, el esquema y la fuente de datos deben actualizarse.
     return `<tr>
       <td>${esc(it.tipo)}</td>
       <td>${esc(it.placa)}</td>
       <td>${esc(it.marca)}</td>
       <td>${esc(it.modelo)}</td>
-      <td>${esc(it.sn)}</td>
-      <td class="muted">${esc(acc)}</td>
+      <td>${esc(it.serial)}</td>
+      <td class="muted"></td>
     </tr>`;
   }).join('');
 
@@ -97,15 +74,23 @@ export function buildFOR_TIC07_HTML(acta: ActaData): string {
       </thead>
       <tbody>${filasEquipos}</tbody>
     </table>` : '';
+    
+    // El esquema para softwareInstalado es un array de strings.
+    const sw = (acta.softwareInstalado ?? [])
+      .map(s => `<tr><td>${esc(s)}</td><td></td><td></td></tr>`)
+      .join('');
 
-  const sw = (acta.softwareInstalado ?? [])
-    .map(s => `<tr><td>${esc(s.nombre)}</td><td>${esc(s.version)}</td><td>${esc(s.nota)}</td></tr>`)
-    .join('');
+    const chkEntrega = acta.tipo === 'ENTREGA' ? 'box on' : 'box';
+    const chkRetiro  = acta.tipo === 'RETIRO'  ? 'box on' : 'box';
+    // Nombre de propiedad corregido
+    const chkBajo    = acta.tipo === 'RETIRO' && acta.retiro?.formateoBajoNivel
+      ? 'box on' : 'box';
+      
+    // Usar 'datosFuncionario' para los nombres
+    const entregadoPor = acta.datosFuncionario?.entrega?.nombre || '';
+    const recibidoPor = acta.datosFuncionario?.recibe?.nombre || '';
+    const fechaFirma = acta.fechaCreacion ? new Date(acta.fechaCreacion as string).toLocaleDateString('es-CO') : '';
 
-  const chkEntrega = acta.tipo === 'ENTREGA' ? 'box on' : 'box';
-  const chkRetiro  = acta.tipo === 'RETIRO'  ? 'box on' : 'box';
-  const chkBajo    = acta.tipo === 'RETIRO' && acta.retiro?.formateoBajoNivel
-    ? 'box on' : 'box';
 
   const html = `<!DOCTYPE html>
 <html lang="es">
@@ -143,31 +128,31 @@ export function buildFOR_TIC07_HTML(acta: ActaData): string {
       <table class="tbl-thin">
         <tr>
           <th>Nombre del usuario</th>
-          <td>${esc(acta.usuario?.nombre)}</td>
+          <td>${esc(acta.nombreUsuario)}</td>
           <th>C.C</th>
-          <td>${esc(acta.usuario?.cc)}</td>
+          <td>${esc(acta.cedulaUsuario)}</td>
           <th>Teléfono</th>
-          <td>${esc(acta.usuario?.telefono)}</td>
+          <td>${esc(acta.tel)}</td>
         </tr>
         <tr>
           <th>Sede</th>
           <td>${esc(acta.ubicacion?.sede)}</td>
           <th>Piso</th>
-          <td>—</td>
+          <td>${esc(acta.piso)}</td>
           <th>Puesto</th>
-          <td>—</td>
+          <td>${esc(acta.puesto)}</td>
         </tr>
         <tr>
           <th>ID usuario en la red</th>
-          <td>${esc(acta.usuario?.idRed)}</td>
+          <td>${esc(acta.idUsuarioRed)}</td>
           <th>Nombre de Equipo</th>
-          <td>${esc(acta.equipo?.nombreEquipo)}</td>
+          <td>${esc(acta.nombreEquipo)}</td>
           <th>OT</th>
           <td>—</td>
         </tr>
         <tr>
           <th>Responsable</th>
-          <td colspan="5">${esc(acta.equipo?.responsable)}</td>
+          <td colspan="5">${esc(acta.responsable)}</td>
         </tr>
       </table>
 
@@ -178,7 +163,7 @@ export function buildFOR_TIC07_HTML(acta: ActaData): string {
       <div style="padding:8px 10px">
         <div class="row" style="gap:12px">
           <div class="col">
-            <div class="note"><b>OBSERVACIONES:</b><br/>${esc(acta.observaciones || '—')}</div>
+            <div class="note"><b>OBSERVACIONES:</b><br/>${esc(acta.observacionesActa || '—')}</div>
           </div>
           <div style="width:260px">
             <table class="tbl-thin">
@@ -200,7 +185,7 @@ export function buildFOR_TIC07_HTML(acta: ActaData): string {
       <div class="row" style="gap:12px;padding:10px">
         <div class="col">
           <div class="note">
-            El equipo de cómputo, accesorios y disco duro externo (en caso que se asigne) relacionado anteriormente no deberán ser objeto de uso indebido
+            El equipo de cómputo, accesorios y disco duro externo que se asignen relacionados anteriormente no deberán ser objeto de uso indebido
             o factor de riesgo informático; de ser evidenciado cualquier anomalía se iniciará investigación que se reportará a la Gerencia de TI de MUTUAL SER EPS.
           </div>
         </div>
@@ -209,15 +194,15 @@ export function buildFOR_TIC07_HTML(acta: ActaData): string {
       <table class="tbl-thin">
         <tr>
           <th style="width:25%">Entregado por:</th>
-          <td style="width:35%">${esc(acta.firmadoPor?.entrega)}</td>
+          <td style="width:35%">${esc(entregadoPor)}</td>
           <th style="width:15%">Firma:</th>
           <td style="width:25%" rowspan="2"></td>
         </tr>
         <tr>
           <th>Recibido a conformidad por:</th>
-          <td>${esc(acta.firmadoPor?.recibe)}</td>
+          <td>${esc(recibidoPor)}</td>
           <th>Fecha:</th>
-          <td>${esc(acta.firmadoPor?.fecha || '—')}</td>
+          <td>${esc(fechaFirma)}</td>
         </tr>
       </table>
 
@@ -228,7 +213,4 @@ export function buildFOR_TIC07_HTML(acta: ActaData): string {
     </div>
   </div>
 </body>
-</html>`;
-
-  return html;
-}
+</html>
