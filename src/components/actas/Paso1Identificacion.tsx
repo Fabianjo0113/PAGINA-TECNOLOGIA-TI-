@@ -141,7 +141,7 @@ export default function Paso1Identificacion() {
                     <CardDescription>Diligencia los datos del usuario, el equipo y la operación.</CardDescription>
                 </CardHeader>
                 <CardContent>
-                    <div className="grid grid-cols-1 md:grid-cols-4 gap-4 items-end mb-6">
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-end mb-6">
                         <div className="md:col-span-2">
                             <Label>Tipo de Acta</Label>
                             <RadioGroup onValueChange={(v) => setTipo(v as any)} value={data.tipo || ''} className="flex items-center space-x-4 pt-2">
@@ -153,10 +153,6 @@ export default function Paso1Identificacion() {
                         <div>
                             <Label>Nº Caso Zonatic</Label>
                             <Input value={data.noCaso||''} onChange={e=>patch({ noCaso:e.target.value })} />
-                        </div>
-                        <div className="flex flex-col">
-                            <Label>Fecha</Label>
-                            <DatePicker date={data.fecha ? new Date(data.fecha) : undefined} setDate={(d) => patch({ fecha: d?.toISOString().split('T')[0] })}/>
                         </div>
                     </div>
 
