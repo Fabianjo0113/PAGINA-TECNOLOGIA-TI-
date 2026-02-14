@@ -199,10 +199,12 @@ export function ProfileDialog({ user, onClose }: { user: UserProfileData; onClos
         return format(date, "dd 'de' MMMM, yyyy", { locale: es });
     };
 
-    const superiorOptions = plantaPersonal.map(p => ({
-        value: `${p.nombres || ''} ${p.apellidos || ''}`.trim(),
-        label: `${p.nombres || ''} ${p.apellidos || ''}`.trim(),
-    }));
+    const superiorOptions = plantaPersonal
+        .map(p => ({
+            value: `${p.nombres || ''} ${p.apellidos || ''}`.trim(),
+            label: `${p.nombres || ''} ${p.apellidos || ''}`.trim(),
+        }))
+        .filter(p => p.value);
 
     return (
         <>
@@ -360,3 +362,5 @@ export function ProfileDialog({ user, onClose }: { user: UserProfileData; onClos
         </>
     );
 }
+
+    

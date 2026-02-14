@@ -190,7 +190,7 @@ export function ProductosPageComponent() {
                                             <Select onValueChange={handleCategoryChange}>
                                                 <FormControl><SelectTrigger className="bg-[#333] border-none"><SelectValue placeholder="Selecciona..." /></SelectTrigger></FormControl>
                                                 <SelectContent>
-                                                    {categories.map(cat => <SelectItem key={cat} value={cat}>{cat}</SelectItem>)}
+                                                    {categories.filter(Boolean).map(cat => <SelectItem key={cat} value={cat}>{cat}</SelectItem>)}
                                                     <SelectItem value="otra">Otra...</SelectItem>
                                                 </SelectContent>
                                             </Select>
@@ -278,3 +278,5 @@ export function ProductosPageComponent() {
         </div>
     );
 }
+
+    
