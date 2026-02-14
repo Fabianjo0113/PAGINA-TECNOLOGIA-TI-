@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useState } from 'react';
@@ -45,18 +44,20 @@ function CreateEntregaRetiroActaPageComponent() {
 
   return (
     <div className="space-y-4">
-      <div className="flex justify-between items-start mb-4">
-        <div>
-          <h1 className="text-xl font-semibold">Actas TIC – FOR‑TIC‑07</h1>
-          <p className="text-sm text-muted-foreground">Módulo oficial para la gestión de actas de entrega, retiro y reubicación de equipos.</p>
+      <div className="sticky top-0 z-10 bg-background/95 backdrop-blur-sm py-4">
+        <div className="flex justify-between items-start mb-4">
+          <div>
+            <h1 className="text-xl font-semibold">Actas TIC – FOR‑TIC‑07</h1>
+            <p className="text-sm text-muted-foreground">Módulo oficial para la gestión de actas de entrega, retiro y reubicación de equipos.</p>
+          </div>
+          <div className="flex items-center gap-2">
+            <Badge>Estado: {estado}</Badge>
+            <Badge variant="secondary">Tipo: {data.tipo}</Badge>
+          </div>
         </div>
-        <div className="flex items-center gap-2">
-          <Badge>Estado: {estado}</Badge>
-          <Badge variant="secondary">Tipo: {data.tipo}</Badge>
-        </div>
-      </div>
 
-      <StepsTop paso={paso} setPaso={setPaso}/>
+        <StepsTop paso={paso} setPaso={setPaso}/>
+      </div>
 
       <Card>
         <CardContent className="p-4">
