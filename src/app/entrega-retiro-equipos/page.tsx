@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useState } from 'react';
@@ -44,7 +45,7 @@ function CreateEntregaRetiroActaPageComponent() {
 
   return (
     <div className="space-y-4">
-      <div className="sticky top-0 z-10 bg-background/95 backdrop-blur-sm py-4">
+      <div className="sticky top-0 z-10 bg-background border-b py-4">
         <div className="flex justify-between items-start mb-4">
           <div>
             <h1 className="text-xl font-semibold">Actas TIC – FOR‑TIC‑07</h1>
