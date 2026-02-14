@@ -515,3 +515,69 @@
         background: white !important; /* Quitar fondo negro al imprimir */
     }
 }
+
+
+/* ===== Calendario Fluent – Layout con Portal ===== */
+.fluent-cal-popup {
+  position: fixed;             /* importantísimo para evitar clipping */
+  width: 540px !important;     /* ancho fijo, REDUCIDO */
+  max-width: 540px !important;
+  background: #fff;
+  border: 1px solid #E6EAF2;
+  border-radius: 12px;
+  box-shadow: 0 12px 28px rgba(0,0,0,.18);
+  z-index: 9999;               /* sobre todo */
+}
+
+.fluent-cal-grid {
+  display: grid !important;
+  grid-template-columns: 1fr 220px !important;  /* mes + panel meses/año */
+  gap: 16px !important;
+  padding: 16px !important;
+}
+
+.fluent-cal-month-head {
+  display: flex; align-items: center; justify-content: space-between;
+  margin: 6px 4px 10px;
+}
+.fluent-cal-month-head > div {
+  flex-grow: 1;
+  text-align: center;
+}
+
+.fluent-cal-dow, .fluent-cal-days {
+  display: grid; grid-template-columns: repeat(7,1fr); gap: 4px;
+  margin: 0 4px 10px;
+}
+
+.fluent-cal-cell {
+  height: 36px; display: grid; place-items: center;
+  border-radius: 8px; cursor: pointer; position: relative;
+  border: 1px solid transparent; user-select: none;
+}
+.fluent-cal-cell:hover { background: #eef5ff; }
+.fluent-cal-cell.today { background: #e3f0ff; border: 1px solid #9cc1ff; }
+.fluent-cal-cell.selected { background: #dbeafe; border: 2px solid #8fb6ff; }
+.fluent-cal-cell.sunday { background: #fafafa; }
+.fluent-cal-cell.sunday .num { color: #b45309; font-weight: 700; }
+
+.fluent-cal-year-col { border-left: 1px solid #E6EAF2; padding-left: 12px; }
+.fluent-cal-yr-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.fluent-cal-yrs { display: grid; grid-template-columns: repeat(3,1fr); gap: 6px; }
+.fluent-cal-mbtn {
+  padding: 6px; border: 1px solid #cbd5e1; border-radius: 8px; text-align: center; cursor: pointer;
+  background: #fff;
+}
+.fluent-cal-mbtn.active { background: #eef5ff; border-color: #a5c3ff; }
+.fluent-cal-icon {
+  border:1px solid #cbd5e1; border-radius: 8px; background:#fff; padding:6px; cursor:pointer;
+}
+
+.fluent-cal-legend { display:flex; gap:12px; align-items:center; margin-top: 6px; color: #64748b; }
+.fluent-cal-dot { width: 14px; height: 14px; border-radius: 4px; border: 1px solid #e5e7eb; display:inline-block; }
+.fluent-cal-dot.sun { background: #fafafa; }
+.fluent-cal-dot.fest { background: #ffefef; border-color: #f19999; }
+
+/* Para forzar que el input nativo NO abra el calendario del navegador */
+input[type="date"].disable-native::-webkit-calendar-picker-indicator { display: none; }
+input[type="date"].disable-native { pointer-events: none; opacity: .8; }

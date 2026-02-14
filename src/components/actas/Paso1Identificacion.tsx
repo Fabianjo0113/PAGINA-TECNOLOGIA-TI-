@@ -13,7 +13,7 @@ import { findInventarioByIdentifier } from '@/lib/actions/inventory';
 import { useToast } from '@/hooks/use-toast';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { cn } from '@/lib/utils';
-import { DatePicker } from '../ui/date-picker';
+import CalendarioFluentCO from '../ui/CalendarioFluentCO';
 
 
 export default function Paso1Identificacion() {
@@ -145,11 +145,11 @@ export default function Paso1Identificacion() {
                             <Label>Nº Caso Zonatic</Label>
                             <Input value={data.noCaso||''} onChange={e=>patch({ noCaso:e.target.value })} />
                         </div>
-                         <div>
-                            <Label>Fecha de Entrega</Label>
-                            <DatePicker
-                                date={data.firmas?.fechaEntrega ? new Date(data.firmas.fechaEntrega) : undefined}
-                                setDate={(d) => patch({ firmas: { ...data.firmas, fechaEntrega: d } })}
+                        <div>
+                           <CalendarioFluentCO
+                                label="Fecha de Entrega"
+                                value={data.firmas?.fechaEntrega ? new Date(data.firmas.fechaEntrega as any) : null}
+                                onChange={(d) => patch({ firmas: { ...data.firmas, fechaEntrega: d as Date } })}
                             />
                         </div>
                     </div>
