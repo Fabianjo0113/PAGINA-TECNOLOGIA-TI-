@@ -7,6 +7,7 @@ import { collection, addDoc, getDocs, doc, getDoc, Timestamp, orderBy, query, ru
 import { revalidatePath } from 'next/cache';
 import type { ZodIssue } from 'zod';
 import { getInventarioEquipos } from './inventory';
+import { toISOStringOrNull } from './utils';
 
 /**
  * Saves a new delivery/pickup act to Firestore.
@@ -36,13 +37,19 @@ export async function saveEntregaRetiroActa(data: EntregaRetiroActaData): Promis
       const consecutivoFormatted = `AER-${String(nextConsecutivoValue).padStart(5, '0')}`;
       consecutivoFormattedForToast = consecutivoFormatted;
 
+      const { firmas, ...restOfData } = validation.data;
       const actaPayload = {
-        ...validation.data,
+        ...restOfData,
         consecutivo: consecutivoFormatted,
         fechaCreacion: Timestamp.now(),
+        firmas: {
+          ...firmas,
+          fechaEntrega: firmas?.fechaEntrega ? Timestamp.fromDate(new Date(firmas.fechaEntrega)) : null,
+          fechaFirma: firmas?.fechaFirma ? Timestamp.fromDate(new Date(firmas.fechaFirma)) : null,
+        }
       };
 
-      const { id: schemaId, ...payloadToSave } = actaPayload;
+      const { id: schemaId, ...payloadToSave } = actaPayload as any;
 
       const newActaRef = doc(collection(db, 'actasEntregaRetiro'));
       transaction.set(newActaRef, payloadToSave);
@@ -110,7 +117,12 @@ export async function getEntregaRetiroActas(): Promise<(EntregaRetiroActaData & 
       return {
         id: doc.id,
         ...data,
-        fechaCreacion: (data.fechaCreacion as Timestamp)?.toDate(),
+        fechaCreacion: toISOStringOrNull(data.fechaCreacion),
+        firmas: {
+            ...data.firmas,
+            fechaEntrega: toISOStringOrNull(data.firmas?.fechaEntrega),
+            fechaFirma: toISOStringOrNull(data.firmas?.fechaFirma),
+        }
       } as EntregaRetiroActaData & { id: string };
     });
   } catch (error) {
@@ -129,7 +141,12 @@ export async function getEntregaRetiroActa(id: string): Promise<(EntregaRetiroAc
       return {
         id: docSnap.id,
         ...data,
-        fechaCreacion: (data.fechaCreacion as Timestamp)?.toDate(),
+        fechaCreacion: toISOStringOrNull(data.fechaCreacion),
+        firmas: {
+            ...data.firmas,
+            fechaEntrega: toISOStringOrNull(data.firmas?.fechaEntrega),
+            fechaFirma: toISOStringOrNull(data.firmas?.fechaFirma),
+        }
       } as EntregaRetiroActaData & { id: string };
     } else {
       return null;
@@ -141,7 +158,6 @@ export async function getEntregaRetiroActa(id: string): Promise<(EntregaRetiroAc
 }
 
 export async function updateEntregaRetiroActa(id: string, data: Partial<EntregaRetiroActaData>): Promise<{ success?: boolean; error?: string; issues?: ZodIssue[] }> {
-  // We use .partial() here to allow updating a subset of fields
   const validation = EntregaRetiroActaDataSchema.partial().safeParse(data);
   if (!validation.success) {
     console.error("Validation failed for updating EntregaRetiroActa:", validation.error.issues);
@@ -151,8 +167,21 @@ export async function updateEntregaRetiroActa(id: string, data: Partial<EntregaR
   const docRef = doc(db, 'actasEntregaRetiro', id);
   
   try {
-    // Only send the validated data to Firestore
-    await updateDoc(docRef, validation.data);
+    const payload: { [key: string]: any } = { ...validation.data };
+    
+    // Transform date fields in firmas before updating
+    if (payload.firmas) {
+        const newFirmas = { ...payload.firmas };
+        if ('fechaEntrega' in newFirmas) {
+            newFirmas.fechaEntrega = newFirmas.fechaEntrega ? Timestamp.fromDate(new Date(newFirmas.fechaEntrega)) : null;
+        }
+        if ('fechaFirma' in newFirmas) {
+            newFirmas.fechaFirma = newFirmas.fechaFirma ? Timestamp.fromDate(new Date(newFirmas.fechaFirma)) : null;
+        }
+        payload.firmas = newFirmas;
+    }
+
+    await updateDoc(docRef, payload);
 
     revalidatePath('/actas/entrega-retiro');
     revalidatePath(`/actas/entrega-retiro/${id}`);
