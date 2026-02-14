@@ -1,9 +1,5 @@
 // src/lib/export/for_tic07_html.ts
-import type { EntregaRetiroActaData, EquipoItemSchema } from '@/lib/schema';
-import { z } from 'zod';
-
-type EquipoItem = z.infer<typeof EquipoItemSchema>;
-
+import type { EntregaRetiroActaData } from '@/lib/schema';
 
 const css = String.raw`
 :root{ --brand:#1984c8; --ink:#0f172a; --muted:#475569; --line:#cfd8e3; --line2:#94a3b8; --paper:#ffffff; --bg:#eef2f7 }
@@ -43,20 +39,29 @@ function esc(s?: string) {
 }
 
 export function buildFOR_TIC07_HTML(acta: EntregaRetiroActaData): string {
-    const items = (acta.equiposEntregados || []).filter(it =>
-        it && (it.tipo || it.placa || it.marca || it.modelo || it.serial)
-    );
+  const items = [];
+  const mainEquipment = acta.equipo?.portatil;
+
+  if (mainEquipment && (mainEquipment.sn || mainEquipment.placa)) {
+      items.push({
+          tipo: acta.equipo?.nombreEquipo || 'Equipo Principal',
+          placa: mainEquipment.placa,
+          marca: mainEquipment.marca,
+          modelo: mainEquipment.modelo,
+          sn: mainEquipment.sn,
+          accesorios: acta.equipo?.perifericos?.asignados || [],
+      });
+  }
 
   const filasEquipos = items.map(it => {
-    // Nota: El esquema de equiposEntregados no incluye 'accesorios'.
-    // Si los accesorios deben mostrarse, el esquema y la fuente de datos deben actualizarse.
+    const acc = (it.accesorios || []).join(' · ');
     return `<tr>
       <td>${esc(it.tipo)}</td>
       <td>${esc(it.placa)}</td>
       <td>${esc(it.marca)}</td>
       <td>${esc(it.modelo)}</td>
-      <td>${esc(it.serial)}</td>
-      <td class="muted"></td>
+      <td>${esc(it.sn)}</td>
+      <td class="muted">${esc(acc)}</td>
     </tr>`;
   }).join('');
 
@@ -75,21 +80,18 @@ export function buildFOR_TIC07_HTML(acta: EntregaRetiroActaData): string {
       <tbody>${filasEquipos}</tbody>
     </table>` : '';
     
-    // El esquema para softwareInstalado es un array de strings.
-    const sw = (acta.softwareInstalado ?? [])
-      .map(s => `<tr><td>${esc(s)}</td><td></td><td></td></tr>`)
-      .join('');
+  const sw = (Array.isArray(acta.softwareInstalado) ? acta.softwareInstalado : [])
+    .map(s => `<tr><td>${esc(s)}</td><td></td><td></td></tr>`)
+    .join('');
 
-    const chkEntrega = acta.tipo === 'ENTREGA' ? 'box on' : 'box';
-    const chkRetiro  = acta.tipo === 'RETIRO'  ? 'box on' : 'box';
-    // Nombre de propiedad corregido
-    const chkBajo    = acta.tipo === 'RETIRO' && acta.retiro?.formateoBajoNivel
-      ? 'box on' : 'box';
-      
-    // Usar 'datosFuncionario' para los nombres
-    const entregadoPor = acta.datosFuncionario?.entrega?.nombre || '';
-    const recibidoPor = acta.datosFuncionario?.recibe?.nombre || '';
-    const fechaFirma = acta.fechaCreacion ? new Date(acta.fechaCreacion as string).toLocaleDateString('es-CO') : '';
+  const chkEntrega = acta.tipo === 'ENTREGA' ? 'box on' : 'box';
+  const chkRetiro  = acta.tipo === 'RETIRO'  ? 'box on' : 'box';
+  const chkBajo    = acta.tipo === 'RETIRO' && acta.retiro?.formateoBajoNivel
+    ? 'box on' : 'box';
+  
+  const entregadoPor = acta.datosFuncionario?.entrega?.nombre || '';
+  const recibidoPor = acta.datosFuncionario?.recibe?.nombre || '';
+  const fechaFirma = acta.fechaCreacion ? new Date(acta.fechaCreacion as string).toLocaleDateString('es-CO') : '';
 
 
   const html = `<!DOCTYPE html>
@@ -128,31 +130,31 @@ export function buildFOR_TIC07_HTML(acta: EntregaRetiroActaData): string {
       <table class="tbl-thin">
         <tr>
           <th>Nombre del usuario</th>
-          <td>${esc(acta.nombreUsuario)}</td>
+          <td>${esc(acta.usuario?.nombre)}</td>
           <th>C.C</th>
-          <td>${esc(acta.cedulaUsuario)}</td>
+          <td>${esc(acta.usuario?.cc)}</td>
           <th>Teléfono</th>
-          <td>${esc(acta.tel)}</td>
+          <td>${esc(acta.usuario?.telefono)}</td>
         </tr>
         <tr>
           <th>Sede</th>
           <td>${esc(acta.ubicacion?.sede)}</td>
           <th>Piso</th>
-          <td>${esc(acta.piso)}</td>
+          <td>—</td>
           <th>Puesto</th>
-          <td>${esc(acta.puesto)}</td>
+          <td>—</td>
         </tr>
         <tr>
           <th>ID usuario en la red</th>
-          <td>${esc(acta.idUsuarioRed)}</td>
+          <td>${esc(acta.usuario?.idRed)}</td>
           <th>Nombre de Equipo</th>
-          <td>${esc(acta.nombreEquipo)}</td>
+          <td>${esc(acta.equipo?.nombreEquipo)}</td>
           <th>OT</th>
           <td>—</td>
         </tr>
         <tr>
           <th>Responsable</th>
-          <td colspan="5">${esc(acta.responsable)}</td>
+          <td colspan="5">${esc(acta.equipo?.responsable)}</td>
         </tr>
       </table>
 
@@ -163,7 +165,7 @@ export function buildFOR_TIC07_HTML(acta: EntregaRetiroActaData): string {
       <div style="padding:8px 10px">
         <div class="row" style="gap:12px">
           <div class="col">
-            <div class="note"><b>OBSERVACIONES:</b><br/>${esc(acta.observacionesActa || '—')}</div>
+            <div class="note"><b>OBSERVACIONES:</b><br/>${esc(acta.observaciones || '—')}</div>
           </div>
           <div style="width:260px">
             <table class="tbl-thin">
@@ -202,7 +204,7 @@ export function buildFOR_TIC07_HTML(acta: EntregaRetiroActaData): string {
           <th>Recibido a conformidad por:</th>
           <td>${esc(recibidoPor)}</td>
           <th>Fecha:</th>
-          <td>${esc(fechaFirma)}</td>
+          <td>${esc(fechaFirma || '—')}</td>
         </tr>
       </table>
 
@@ -213,4 +215,7 @@ export function buildFOR_TIC07_HTML(acta: EntregaRetiroActaData): string {
     </div>
   </div>
 </body>
-</html>
+</html>`;
+
+  return html;
+}
