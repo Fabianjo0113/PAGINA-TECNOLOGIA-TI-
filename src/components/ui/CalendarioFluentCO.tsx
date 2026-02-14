@@ -237,7 +237,7 @@ export default function CalendarioFluentCO({
       {label && <div style={{ marginBottom: 6, fontSize: 12, color: "#475569" }}>{label}</div>}
       <div style={styles.field} ref={triggerRef}>
         <input
-          className="cal-input"
+          className="cal-input hidden-native"
           style={styles.input}
           readOnly
           placeholder={placeholder}
@@ -252,5 +252,3 @@ export default function CalendarioFluentCO({
     </div>
   );
 }
-
-    
