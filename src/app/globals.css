@@ -119,6 +119,7 @@
   }
   body {
     @apply bg-background text-foreground;
+    background-color: var(--bg-workspace);
     margin: 0;
     font-family: 'Inter', sans-serif;
     overflow-x: hidden;
@@ -531,4 +532,10 @@
         top: 0;
         background: white !important; /* Quitar fondo negro al imprimir */
     }
+}
+
+header {
+  background: #ffffff !important;
+  opacity: 1 !important;
+  backdrop-filter: none !important;
 }
