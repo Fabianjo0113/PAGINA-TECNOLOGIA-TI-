@@ -1,3 +1,4 @@
+
 import { create } from 'zustand'
 import type { ActaEquipoData, TipoActa } from '@/lib/schema'
 
@@ -11,6 +12,8 @@ interface State {
   patch: (p: Partial<ActaEquipoData>)=>void
   setEstado: (e:State['estado'])=>void
   setActaId: (id:string)=>void
+  setFechaEntrega: (d: Date | null) => void
+  setFechaFirma: (d: Date | null) => void
 }
 
 export const useActa = create<State>((set)=>({
@@ -29,11 +32,17 @@ export const useActa = create<State>((set)=>({
         asignados: [],
         trasladados: []
       }
+    },
+    firmas: {
+        fechaEntrega: new Date(),
+        fechaFirma: undefined,
     }
   },
   setPaso:(p)=>set({ paso:p }),
   setTipo:(t)=>set(s=>({ data:{ ...s.data, tipo:t } })),
   patch:(p)=>set(s=>({ data: { ...s.data, ...p } })),
   setEstado:(e)=>set({ estado:e }),
-  setActaId:(id)=>set({ actaId:id })
+  setActaId:(id)=>set({ actaId:id }),
+  setFechaEntrega:(d)=>set(s=>({ data: { ...s.data, firmas: { ...s.data.firmas, fechaEntrega: d ?? undefined } }})),
+  setFechaFirma:(d)=>set(s=>({ data: { ...s.data, firmas: { ...s.data.firmas, fechaFirma: d ?? undefined } }})),
 }))
