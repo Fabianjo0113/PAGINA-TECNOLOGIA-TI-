@@ -1,3 +1,4 @@
+
 "use client";
 
 import React from 'react';
@@ -6,20 +7,100 @@ import { usePathname } from 'next/navigation';
 import { cn } from '@/lib/utils';
 import Image from 'next/image';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Home, Headset, Folder, Wrench, Banknote, Layers } from 'lucide-react';
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@/components/ui/accordion"
+import { navConfig } from '@/lib/nav-config';
+import { useAuth } from '@/hooks/use-auth';
 
-const newNavConfig = [
-  { href: '/dashboard', label: 'Inicio', icon: Home },
-  { href: '/soporte/centro-ayuda', label: 'Mesa de Ayuda', icon: Headset },
-  { href: '/actas/historial', label: 'Actas y Procesos', icon: Folder },
-  { href: '/operaciones/planeador', label: 'Mantenimiento', icon: Wrench },
-  { type: 'divider', label: 'Gestión' },
-  { href: '/financiera/dashboard', label: 'Financiero', icon: Banknote },
-  { href: '/inventario-admin', label: 'Comercial y Stock', icon: Layers },
-];
+// Helper to check for active child links recursively
+const isChildActive = (items: any[], pathname: string): boolean => {
+  return items.some(item => {
+    if (item.href === pathname) {
+      return true;
+    }
+    if (item.subItems) {
+      return isChildActive(item.subItems, pathname);
+    }
+    return false;
+  });
+};
+
+const NavItem = ({ item, pathname, level = 0 }: { item: any, pathname: string, level?: number }) => {
+    const { userPermissions } = useAuth();
+    
+    // Permission check
+    if (item.permissions && !userPermissions.has('*') && !userPermissions.has(item.permissions)) {
+        return null;
+    }
+    
+    const isGroup = item.subItems && item.subItems.length > 0;
+    const Icon = item.icon;
+    const isActive = item.href && pathname === item.href;
+    const hasActiveChild = isGroup && isChildActive(item.subItems, pathname);
+
+    if (isGroup) {
+        return (
+            <AccordionItem value={item.label} className="border-b-0">
+                <AccordionTrigger className={cn(
+                    "flex items-center gap-3 px-4 py-3 hover:bg-white/10 rounded-xl transition-all text-sm font-medium text-left hover:no-underline",
+                    hasActiveChild && "bg-white/10"
+                )}>
+                    {Icon && <Icon className="h-5 w-5" />}
+                    <span className="flex-1">{item.label}</span>
+                </AccordionTrigger>
+                <AccordionContent className="pl-6 pt-1 pb-0">
+                     <div className="flex flex-col space-y-1">
+                        {item.subItems.map((subItem: any, index: number) => (
+                           <NavItem key={`${subItem.label}-${index}`} item={subItem} pathname={pathname} level={level + 1} />
+                        ))}
+                    </div>
+                </AccordionContent>
+            </AccordionItem>
+        );
+    }
+
+    if (item.href) {
+        return (
+            <Link
+                href={item.href}
+                className={cn(
+                    "flex items-center gap-3 px-4 py-2 hover:bg-white/10 rounded-xl transition-all text-sm",
+                    isActive && "bg-[#1FAAFF] text-[#004AAD] font-semibold shadow-inner",
+                    level > 0 && "py-2.5"
+                )}
+            >
+                {Icon && <Icon className="h-5 w-5" />}
+                <span className="font-medium">{item.label}</span>
+            </Link>
+        );
+    }
+
+    return null;
+};
 
 export function SideNavContent() {
     const pathname = usePathname();
+    const [defaultOpen, setDefaultOpen] = React.useState<string[]>([]);
+
+    React.useEffect(() => {
+        const openGroups: string[] = [];
+        const findOpen = (items: any[]) => {
+            items.forEach(item => {
+                if (item.subItems) {
+                    if (isChildActive(item.subItems, pathname)) {
+                        openGroups.push(item.label);
+                    }
+                    findOpen(item.subItems);
+                }
+            })
+        }
+        findOpen(navConfig);
+        setDefaultOpen(openGroups);
+    }, [pathname]);
 
     return (
         <div className="flex flex-col h-full">
@@ -29,28 +110,11 @@ export function SideNavContent() {
             </div>
             <ScrollArea className="flex-1">
                 <nav className="mt-4 space-y-1 px-3">
-                    {newNavConfig.map((item, index) => {
-                        if (item.type === 'divider') {
-                            return (
-                                <div key={index} className="pt-4 pb-2 text-white/40 text-xs tracking-wide uppercase px-4">{item.label}</div>
-                            );
-                        }
-                        const Icon = item.icon;
-                        const isActive = pathname === item.href;
-                        return (
-                            <Link
-                                key={item.href}
-                                href={item.href!}
-                                className={cn(
-                                    "flex items-center gap-3 px-4 py-3 hover:bg-white/10 rounded-xl transition-all",
-                                    isActive && "bg-[#1FAAFF] text-[#004AAD] font-semibold shadow-inner"
-                                )}
-                            >
-                                <Icon className="h-5 w-5" />
-                                <span className="font-medium text-sm">{item.label}</span>
-                            </Link>
-                        );
-                    })}
+                    <Accordion type="multiple" value={defaultOpen} onValueChange={setDefaultOpen} className="w-full">
+                        {navConfig.map((item, index) => (
+                           <NavItem key={`${item.label}-${index}`} item={item} pathname={pathname} />
+                        ))}
+                    </Accordion>
                 </nav>
             </ScrollArea>
         </div>
