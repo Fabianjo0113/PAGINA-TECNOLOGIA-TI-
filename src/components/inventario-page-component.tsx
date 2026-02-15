@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
@@ -24,7 +25,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuCheckboxItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
-import { MoreHorizontal, PlusCircle, User, FileDown, FileUp, Pencil, Trash2, Loader2, Calendar, ChevronRight, Wrench, CheckCircle, Package, AlertTriangle, XCircle, SlidersHorizontal, MapPin, Building, ShieldCheck, Info, Barcode, Eye, QrCode, X, ChevronDown, List, LayoutGrid, Mail, Copy, Check, HeartPulse, Barcode as BarcodeIcon, FileText, Printer, BarChart, ChevronLeft } from 'lucide-react';
+import { MoreHorizontal, PlusCircle, User, FileDown, FileUp, Pencil, Trash2, Loader2, Calendar, ChevronRight, Wrench, CheckCircle, Package, AlertTriangle, XCircle, SlidersHorizontal, MapPin, Building, ShieldCheck, Info, Barcode, Eye, QrCode, X, ChevronDown, List, LayoutGrid, Mail, Copy, Check, HeartPulse, Barcode as BarcodeIcon, FileText, Printer, BarChart, ChevronLeft, Boxes, Network } from 'lucide-react';
 import Link from 'next/link';
 import { useToast } from "@/hooks/use-toast";
 import {
@@ -108,16 +109,19 @@ interface InventarioPageComponentProps {
     customColumns?: ColumnDef<InventarioEquipoData & { id: string }>[];
 }
 
-const KpiCard = ({ title, value, icon, colorClass, description }: { title: string; value: string | number | React.ReactNode; icon: React.ReactNode; colorClass: string, description?: string }) => (
+const KpiCard = ({ title, value, icon: Icon, colorClass, description }: { title: string; value: string | number | React.ReactNode; icon: React.ElementType; colorClass: string, description?: string }) => (
     <div className={cn("kpi-card", colorClass)}>
         <div className="kpi-info">
             <h4>{title}</h4>
             <span>{value}</span>
             {description && <p className="text-xs text-muted-foreground mt-1">{description}</p>}
         </div>
-        <div className="kpi-icon">{icon}</div>
+        <div className="kpi-icon">
+            <Icon className="h-6 w-6" />
+        </div>
     </div>
 );
+
 
 const customGlobalFilterFn: FilterFn<InventarioEquipoData & { id: string }> = (row, columnId, filterValue, addMeta) => {
     const search = (filterValue as string).toLowerCase();
@@ -159,7 +163,7 @@ interface MaintenanceScheduleProps {
   overdueItems: string[];
 }
 
-function MaintenanceSchedule({ equipos, onSedeClick, panicMode, overdueItems }: MaintenanceScheduleProps) {
+const MaintenanceSchedule = ({ equipos, onSedeClick, panicMode, overdueItems }: MaintenanceScheduleProps) => {
   const [currentDate, setCurrentDate] = useState(new Date());
   const [scheduledVisits, setScheduledVisits] = useState<(MantenimientoProgramadoData & { id: string })[]>([]);
   const [loadingSchedule, setLoadingSchedule] = useState(true);
@@ -955,10 +959,10 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
               </PageHeader>
     
               <div className="kpi-grid">
-                  <KpiCard title="Total Activos" value={inventoryLoading ? <Loader2 className="h-6 w-6 animate-spin"/> : kpiStats.total} icon={"🖥️"} colorClass="kpi-total" description={kpiTotalDescription} />
-                  <KpiCard title="Operativos" value={inventoryLoading ? <Loader2 className="h-6 w-6 animate-spin"/> : kpiStats.asignados} icon={"✅"} colorClass="kpi-asignados" />
-                  <KpiCard title="En Stock" value={inventoryLoading ? <Loader2 className="h-6 w-6 animate-spin"/> : kpiStats.bodega} icon={"📦"} colorClass="kpi-bodega" />
-                  <KpiCard title="En Taller" value={inventoryLoading ? <Loader2 className="h-6 w-6 animate-spin"/> : kpiStats.enMantenimiento} icon={"🛠️"} colorClass="kpi-mto" />
+                  <KpiCard title="Total Activos" value={inventoryLoading ? <Loader2 className="h-6 w-6 animate-spin"/> : kpiStats.total} icon={Network} colorClass="kpi-total" description={kpiTotalDescription} />
+                  <KpiCard title="Operativos" value={inventoryLoading ? <Loader2 className="h-6 w-6 animate-spin"/> : kpiStats.asignados} icon={CheckCircle} colorClass="kpi-asignados" />
+                  <KpiCard title="En Stock" value={inventoryLoading ? <Loader2 className="h-6 w-6 animate-spin"/> : kpiStats.bodega} icon={Package} colorClass="kpi-bodega" />
+                  <KpiCard title="En Taller" value={inventoryLoading ? <Loader2 className="h-6 w-6 animate-spin"/> : kpiStats.enMantenimiento} icon={Wrench} colorClass="kpi-mto" />
               </div>
               
               <Tabs defaultValue={viewMode} onValueChange={(value) => setViewMode(value as any)}>
