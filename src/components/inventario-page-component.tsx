@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
@@ -111,15 +110,12 @@ interface InventarioPageComponentProps {
 
 const KpiCard = ({ title, value, icon: Icon, colorClass, description }: { title: string; value: string | number | React.ReactNode; icon: React.ElementType; colorClass: string, description?: string }) => (
     <div className={cn("kpi-card", colorClass)}>
-        <div>
-            <h4 className="text-sm font-medium uppercase text-muted-foreground">{title}</h4>
-            <div className="flex items-baseline gap-x-2 mt-1">
-                <span className="text-2xl font-bold text-foreground">{value}</span>
-                {description && <p className="text-xs text-muted-foreground">{description}</p>}
-            </div>
+        <div className="flex items-baseline gap-x-2">
+            <span className="text-2xl font-bold text-foreground">{value}</span>
+            {description && <p className="text-xs text-muted-foreground">{description}</p>}
         </div>
         <div className="kpi-icon opacity-20">
-            <Icon className="h-8 w-8" />
+            <Icon className="h-6 w-6" />
         </div>
     </div>
 );
@@ -406,9 +402,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
         const rowValue = row.getValue(id) as string | undefined;
         if (!rowValue) return false; // if row has no value, exclude it
         // Case-insensitive and accent-insensitive comparison
-        const normalizedRowValue = rowValue.toLocaleLowerCase('es').normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-        const normalizedFilterValue = (value as string).toLocaleLowerCase('es').normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-        return normalizedRowValue === normalizedFilterValue;
+        return rowValue.toLocaleLowerCase('es').normalize("NFD").replace(/[\u0300-\u036f]/g, "") === (value as string).toLocaleLowerCase('es').normalize("NFD").replace(/[\u0300-\u036f]/g, "");
       },
     },
     { id: 'area', accessorKey: 'area', header: ({ column }) => <DataTableColumnHeader column={column} title={t('area')} /> },
@@ -968,59 +962,54 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
               </div>
               
               <Tabs defaultValue={viewMode} onValueChange={(value) => setViewMode(value as any)}>
-                  <div className="flex justify-between items-center mb-4">
-                      <TabsList>
-                          <TabsTrigger value="grid"><LayoutGrid className="h-4 w-4" /></TabsTrigger>
-                          <TabsTrigger value="table"><List className="h-4 w-4" /></TabsTrigger>
-                          <TabsTrigger value="schedule"><Calendar className="h-4 w-4" /></TabsTrigger>
-                      </TabsList>
-                  </div>
-                  
-                  <TabsContent value="grid">
-                    <div className="toolbar-container flex flex-col md:flex-row gap-4 mb-4">
-                        <div className="relative flex-grow">
-                            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
-                            <Input
-                                id="txtBuscador"
-                                className="pl-10 h-12 w-full"
-                                placeholder="Buscar por Serial, Placa, Responsable o Modelo..."
-                                value={globalFilter}
-                                onChange={(e) => setGlobalFilter(e.target.value)}
-                            />
-                        </div>
-                        <div className="flex flex-col sm:flex-row gap-2">
-                            <Select onValueChange={(value) => table.getColumn('estado')?.setFilterValue(value === 'Todos' ? undefined : value)}>
-                                <SelectTrigger className="h-12 flex-1">
-                                    <SelectValue placeholder="📋 Todos los Estados" />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    {uniqueEstados.map(s => <SelectItem key={s} value={s}>{s === 'Todos' ? '📋 Todos los Estados' : (t((s?.toLowerCase() || '') as any) || s)}</SelectItem>)}
-                                </SelectContent>
-                            </Select>
-
-                             <Select onValueChange={(value) => table.getColumn('regional')?.setFilterValue(value === 'Todos' ? undefined : value)}>
-                                <SelectTrigger className="h-12 flex-1">
-                                    <SelectValue placeholder="🌍 Todas las Regionales" />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    {uniqueRegionalesOptions.map(r => <SelectItem key={r.value} value={r.value}>{r.label}</SelectItem>)}
-                                </SelectContent>
-                            </Select>
-                            
-                            <Select onValueChange={(value) => table.getColumn('ubicacion')?.setFilterValue(value === 'Todos' ? undefined : value)}>
-                                <SelectTrigger className="h-12 flex-1">
-                                    <SelectValue placeholder="📍 Todas las Sedes" />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    {uniqueSedesOptions.map(s => <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>)}
-                                </SelectContent>
-                            </Select>
-                            
-                            <Button onClick={handleClearFilters} variant="secondary" className="h-12">
-                                Limpiar Filtros
-                            </Button>
-                        </div>
+                <div className="toolbar-container flex flex-col md:flex-row gap-4 mb-4 items-center">
+                    <div className="relative flex-grow">
+                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
+                        <Input
+                            id="txtBuscador"
+                            className="pl-10 h-12 w-full"
+                            placeholder="Buscar por Serial, Placa, Responsable o Modelo..."
+                            value={globalFilter}
+                            onChange={(e) => setGlobalFilter(e.target.value)}
+                        />
                     </div>
+                    <div className="flex flex-col sm:flex-row items-center gap-2">
+                        <TabsList>
+                            <TabsTrigger value="grid"><LayoutGrid className="h-4 w-4" /></TabsTrigger>
+                            <TabsTrigger value="table"><List className="h-4 w-4" /></TabsTrigger>
+                            <TabsTrigger value="schedule"><Calendar className="h-4 w-4" /></TabsTrigger>
+                        </TabsList>
+                        <Select onValueChange={(value) => table.getColumn('estado')?.setFilterValue(value === 'Todos' ? undefined : value)}>
+                            <SelectTrigger className="h-12 flex-1 min-w-[150px]">
+                                <SelectValue placeholder="📋 Todos los Estados" />
+                            </SelectTrigger>
+                            <SelectContent>
+                                {uniqueEstados.map(s => <SelectItem key={s} value={s}>{s === 'Todos' ? '📋 Todos los Estados' : (t((s?.toLowerCase() || '') as any) || s)}</SelectItem>)}
+                            </SelectContent>
+                        </Select>
+                        <Select onValueChange={(value) => table.getColumn('regional')?.setFilterValue(value === 'Todos' ? undefined : value)}>
+                            <SelectTrigger className="h-12 flex-1 min-w-[150px]">
+                                <SelectValue placeholder="🌍 Todas las Regionales" />
+                            </SelectTrigger>
+                            <SelectContent>
+                                {uniqueRegionalesOptions.map(r => <SelectItem key={r.value} value={r.value}>{r.label}</SelectItem>)}
+                            </SelectContent>
+                        </Select>
+                        <Select onValueChange={(value) => table.getColumn('ubicacion')?.setFilterValue(value === 'Todos' ? undefined : value)}>
+                            <SelectTrigger className="h-12 flex-1 min-w-[150px]">
+                                <SelectValue placeholder="📍 Todas las Sedes" />
+                            </SelectTrigger>
+                            <SelectContent>
+                                {uniqueSedesOptions.map(s => <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>)}
+                            </SelectContent>
+                        </Select>
+                        <Button onClick={handleClearFilters} variant="secondary" className="h-12">
+                            Limpiar Filtros
+                        </Button>
+                    </div>
+                </div>
+
+                <TabsContent value="grid">
                     {inventoryLoading ? <div className="loader-container"><div className="spinner"></div></div> : (
                       <>
                         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-4">
@@ -1048,27 +1037,6 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                       <Card>
                            <div className="p-4 border-b">
                                 <div className="flex flex-col sm:flex-row gap-2">
-                                    <div className="relative flex-grow">
-                                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground"/>
-                                        <Input placeholder={t('inventory_search_placeholder')} value={globalFilter} onChange={(e) => setGlobalFilter(e.target.value)} className="pl-9 h-10 w-full" />
-                                    </div>
-                                    <div className="grid grid-cols-2 sm:grid-cols-2 md:flex gap-2">
-                                        <Select onValueChange={(value) => table.getColumn('estado')?.setFilterValue(value === 'Todos' ? undefined : value)}>
-                                          <SelectTrigger className="h-10 text-xs"><SelectValue placeholder={t('status')}/></SelectTrigger>
-                                          <SelectContent>
-                                            {uniqueEstados.map(s => <SelectItem key={s} value={s}>{s === 'Todos' ? 'Todos los Estados' : (t((s?.toLowerCase() || '') as any) || s)}</SelectItem>)}
-                                          </SelectContent>
-                                        </Select>
-                                         <Select onValueChange={(value) => table.getColumn('regional')?.setFilterValue(value === 'Todos' ? undefined : value)}>
-                                            <SelectTrigger className="h-10 text-xs"><SelectValue placeholder={t('regional')}/></SelectTrigger>
-                                            <SelectContent>
-                                                {uniqueRegionalesOptions.map(r => <SelectItem key={r.value} value={r.value}>{r.label}</SelectItem>)}
-                                            </SelectContent>
-                                        </Select>
-                                        <Select onValueChange={(value) => table.getColumn('ubicacion')?.setFilterValue(value === 'Todos' ? undefined : value)}><SelectTrigger className="h-10 text-xs"><SelectValue placeholder={t('site')}/></SelectTrigger><SelectContent>{uniqueSedesOptions.map(s => <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>)}</SelectContent></Select>
-                                        
-                                        <Button variant="ghost" onClick={handleClearFilters} className="h-10 px-2"><X className="h-4 w-4" /></Button>
-                                    </div>
                                     <div className="ml-auto flex items-center">
                                         <DataTableViewOptions table={table} />
                                     </div>
@@ -1251,4 +1219,3 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     </>
   );
 }
-
