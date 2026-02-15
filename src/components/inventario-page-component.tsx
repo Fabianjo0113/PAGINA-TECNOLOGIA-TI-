@@ -111,13 +111,15 @@ interface InventarioPageComponentProps {
 
 const KpiCard = ({ title, value, icon: Icon, colorClass, description }: { title: string; value: string | number | React.ReactNode; icon: React.ElementType; colorClass: string, description?: string }) => (
     <div className={cn("kpi-card", colorClass)}>
-        <div className="kpi-info">
-            <h4>{title}</h4>
-            <span>{value}</span>
-            {description && <p className="text-xs text-muted-foreground mt-1">{description}</p>}
+        <div>
+            <h4 className="text-sm font-medium uppercase text-muted-foreground">{title}</h4>
+            <div className="flex items-baseline gap-x-2 mt-1">
+                <span className="text-2xl font-bold text-foreground">{value}</span>
+                {description && <p className="text-xs text-muted-foreground">{description}</p>}
+            </div>
         </div>
-        <div className="kpi-icon">
-            <Icon className="h-6 w-6" />
+        <div className="kpi-icon opacity-20">
+            <Icon className="h-8 w-8" />
         </div>
     </div>
 );
@@ -273,7 +275,7 @@ const MaintenanceSchedule = ({ equipos, onSedeClick, panicMode, overdueItems }: 
         </div>
     </div>
   );
-}
+};
 
 
 export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescription, customColumns }: InventarioPageComponentProps) {
@@ -525,7 +527,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
           'Correo Asociado': 'correo_asociado'
       };
 
-      const dataForExport = data.map(equipo => {
+      const dataToExport = data.map(equipo => {
           const row: Record<string, any> = {};
 
           for (const header of mainHeadersOrdered) {
@@ -556,7 +558,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
           return row;
       });
 
-      return dataForExport;
+      return dataToExport;
   };
 
   const columns = useMemo(() => customColumns || defaultColumns, [customColumns, defaultColumns]);
@@ -1021,7 +1023,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                     </div>
                     {inventoryLoading ? <div className="loader-container"><div className="spinner"></div></div> : (
                       <>
-                        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-4">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-4">
                             {table.getRowModel().rows.length > 0 ? (
                                 table.getRowModel().rows.map(row => (
                                     <EquipoCard key={row.id} equipo={row.original} onSelect={() => handleOpenModal(row.original)} />
@@ -1249,3 +1251,4 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     </>
   );
 }
+

@@ -1,4 +1,5 @@
 
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -142,24 +143,6 @@
 
     @keyframes popIn { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
     @keyframes floatUp { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
-
-    .area-trabajo-horizontal {
-        display: flex;
-        flex-direction: row;
-        width: 100%;
-        height: calc(100vh - 4rem); /* Altura total menos la barra superior */
-        overflow: hidden;
-    }
-    .sidebar-container {
-        width: 260px; /* Ancho fijo para el menú lateral */
-        flex-shrink: 0; /* Evita que el menú se encoja */
-        height: 100%;
-        overflow-y: auto;
-    }
-    .contenido-pagina {
-        flex: 1; /* Ocupa todo el espacio restante */
-        overflow-y: auto; /* Habilita el scroll SOLO en esta área */
-    }
 
     .card-standard {
         @apply bg-white rounded-2xl relative transition-all duration-300 border border-gray-100 cursor-pointer;
@@ -422,23 +405,8 @@
     .kpi-card:hover {
         transform: translateY(-3px);
     }
-
-    .kpi-info h4 {
-        margin: 0 0 5px 0;
-        color: #888;
-        font-size: 12px;
-        text-transform: uppercase;
-        letter-spacing: 1px;
-    }
-
-    .kpi-info span {
-        font-size: 28px;
-        font-weight: 800;
-        color: #333;
-    }
-
+    
     .kpi-icon {
-        font-size: 32px;
         opacity: 0.2;
     }
 
@@ -533,3 +501,4 @@
         background: white !important; /* Quitar fondo negro al imprimir */
     }
 }
+
