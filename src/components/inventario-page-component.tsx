@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
@@ -1044,7 +1045,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                                 </Table>
                               </div>
                           </CardContent>
-                          <CardFooter className="flex items-center justify-between py-2 border-t">
+                          <CardFooter className="sticky bottom-0 bg-card z-10 flex items-center justify-between py-2 border-t">
                                 <div className="text-xs text-muted-foreground">{t('selected_rows', table.getFilteredSelectedRowModel().rows.length, table.getFilteredRowModel().rows.length)}</div>
                                 <div className="flex items-center space-x-2">
                                     <Select value={`${table.getState().pagination.pageSize}`} onValueChange={(value) => { table.setPageSize(Number(value)) }}><SelectTrigger className="h-8 w-[70px] text-xs"><SelectValue placeholder={table.getState().pagination.pageSize} /></SelectTrigger><SelectContent side="top">{[10, 25, 50, 100, 500, 1000].map(pageSize => (<SelectItem key={pageSize} value={`${pageSize}`}>{pageSize}</SelectItem>))}</SelectContent></Select>
