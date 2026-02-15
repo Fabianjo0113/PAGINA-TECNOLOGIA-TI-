@@ -100,6 +100,14 @@ const Step1 = ({ isReadOnly }: { isReadOnly?: boolean }) => {
         control,
         name: "equipos",
     });
+    
+    const normalizeDeviceType = (type?: string): string => {
+        if (!type) return '';
+        const upperType = type.trim().toUpperCase();
+        if (upperType === 'PORTATIL' || upperType === 'PORTÁTIL') return 'LAPTOP';
+        const match = equipoTipos.find(t => t.toUpperCase() === upperType);
+        return match || 'OTRO';
+    };
 
     const handleSearch = async () => {
         const trimmedSearchTerm = searchTerm.trim();
@@ -114,39 +122,59 @@ const Step1 = ({ isReadOnly }: { isReadOnly?: boolean }) => {
         
         const equipoPorIdentificador = await findInventarioByIdentifier(trimmedSearchTerm);
         
+        // Scenario 1: Search by serial/placa and found a single equipment.
         if (equipoPorIdentificador) {
+            const equipo = equipoPorIdentificador;
+            const dispositivos = (equipo.dispositivosAdicionales || []).map(d => ({
+                ...d,
+                tipo: normalizeDeviceType(d.tipo)
+            }));
             dataToSet = {
-                nombreUsuario: equipoPorIdentificador.usuarioAsignado,
-                cedula: equipoPorIdentificador.cedula,
-                cargo: equipoPorIdentificador.cargo,
-                sede: equipoPorIdentificador.ubicacion,
+                nombreUsuario: equipo.usuarioAsignado,
+                cedula: equipo.cedula,
+                cargo: equipo.cargo,
+                sede: equipo.ubicacion,
                 equipos: [{
-                    tipo: equipoPorIdentificador.tipo,
-                    marca: equipoPorIdentificador.marca,
-                    modelo: equipoPorIdentificador.modelo,
-                    serial: equipoPorIdentificador.serial,
-                    placa: equipoPorIdentificador.placa,
-                }, ...(equipoPorIdentificador.dispositivosAdicionales || [])]
+                    tipo: normalizeDeviceType(equipo.tipo),
+                    marca: equipo.marca || '',
+                    modelo: equipo.modelo || '',
+                    serial: equipo.serial || '',
+                    placa: equipo.placa || '',
+                }, ...dispositivos]
             };
-            toast({ title: "Equipo Encontrado", description: `Se cargó la información del equipo y su usuario.` });
+            toast({ title: "Equipo Encontrado", description: `Se cargó la información del equipo y sus periféricos.` });
 
         } else {
-            const actaAnterior = await findLatestActaByCedula(trimmedSearchTerm);
-            if (actaAnterior) {
-                dataToSet = actaAnterior;
-                toast({ title: "Datos de Acta Anterior Cargados", description: `Se cargó la última acta para la cédula ${trimmedSearchTerm}.` });
+            // Scenario 2: Search by cedula (or serial didn't match, so we assume it's a cedula)
+            const equiposInventario = await getInventarioEquiposByCedula(trimmedSearchTerm);
+            if (equiposInventario.length > 0) {
+                const eqPrincipal = equiposInventario.find(e => ["PORTATIL", "ESCRITORIO", "TODO EN UNO"].includes(e.tipo?.toUpperCase() || '')) || equiposInventario[0];
+                dataToSet = {
+                   nombreUsuario: eqPrincipal.usuarioAsignado,
+                   cedula: eqPrincipal.cedula,
+                   cargo: eqPrincipal.cargo,
+                   sede: eqPrincipal.ubicacion,
+                   equipos: equiposInventario.map(e => ({ 
+                       tipo: normalizeDeviceType(e.tipo),
+                       marca: e.marca, 
+                       modelo: e.modelo, 
+                       serial: e.serial, 
+                       placa: e.placa 
+                    }))
+               };
+               toast({ title: "Datos de Usuario Encontrados", description: `Se encontraron ${equiposInventario.length} equipos para el usuario.` });
             } else {
-                const equiposInventario = await getInventarioEquiposByCedula(trimmedSearchTerm);
-                 if (equiposInventario.length > 0) {
-                     const eqPrincipal = equiposInventario.find(e => ["PORTATIL", "ESCRITORIO", "TODO EN UNO"].includes(e.tipo || '')) || equiposInventario[0];
-                     dataToSet = {
-                        nombreUsuario: eqPrincipal.usuarioAsignado,
-                        cedula: eqPrincipal.cedula,
-                        cargo: eqPrincipal.cargo,
-                        sede: eqPrincipal.ubicacion,
-                        equipos: equiposInventario.map(e => ({ tipo: e.tipo, marca: e.marca, modelo: e.modelo, serial: e.serial, placa: e.placa }))
+                // Scenario 3: Fallback to previous acta
+                const actaAnterior = await findLatestActaByCedula(trimmedSearchTerm);
+                if (actaAnterior) {
+                    dataToSet = {
+                        ...actaAnterior,
+                        equipos: (actaAnterior.equipos || []).map(e => ({
+                            ...e,
+                            tipo: normalizeDeviceType(e.tipo)
+                        }))
                     };
-                    toast({ title: "Datos de Usuario Encontrados", description: `Se encontraron ${equiposInventario.length} equipos para el usuario.` });
+                    toast({ title: "Datos de Acta Anterior Cargados", description: `Se cargó la última acta para la cédula ${trimmedSearchTerm}.` });
                 }
             }
         }
@@ -210,7 +238,7 @@ const Step1 = ({ isReadOnly }: { isReadOnly?: boolean }) => {
                                 <Trash2 className="h-4 w-4" />
                             </Button>
                         </div>
-                        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-4">
+                        <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
                              <FormField control={control} name={`equipos.${index}.tipo`} render={({ field: formField }) => (
                                 <FormItem>
                                     <FormLabel className="text-xs">Tipo</FormLabel>
