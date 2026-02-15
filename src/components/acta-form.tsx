@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import React, { useRef, useState, useEffect, useCallback, useMemo } from 'react';
@@ -127,20 +128,7 @@ const Step1 = ({ isReadOnly }: { isReadOnly?: boolean }) => {
                     placa: equipoPorIdentificador.placa,
                 }, ...(equipoPorIdentificador.dispositivosAdicionales || [])]
             };
-            
-            // Prioritize data from a previous act if available
-            const cedulaParaBuscar = equipoPorIdentificador.cedula || (dataToSet.cedula);
-            if(cedulaParaBuscar) {
-                const actaAnterior = await findLatestActaByCedula(cedulaParaBuscar);
-                if (actaAnterior) {
-                    dataToSet = { ...actaAnterior, equipos: dataToSet.equipos }; // Combine, keeping equipment from inventory
-                    toast({ title: "Datos Combinados", description: `Se cargó el equipo y se completó con datos del acta anterior.` });
-                } else {
-                    toast({ title: "Equipo Encontrado", description: `Se cargó la información del equipo y su usuario.` });
-                }
-            } else {
-                 toast({ title: "Equipo Encontrado", description: `Se cargó la información del equipo y su usuario.` });
-            }
+            toast({ title: "Equipo Encontrado", description: `Se cargó la información del equipo y su usuario.` });
 
         } else {
             const actaAnterior = await findLatestActaByCedula(trimmedSearchTerm);
@@ -222,7 +210,7 @@ const Step1 = ({ isReadOnly }: { isReadOnly?: boolean }) => {
                                 <Trash2 className="h-4 w-4" />
                             </Button>
                         </div>
-                        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-4">
                              <FormField control={control} name={`equipos.${index}.tipo`} render={({ field: formField }) => (
                                 <FormItem>
                                     <FormLabel className="text-xs">Tipo</FormLabel>
