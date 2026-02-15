@@ -107,81 +107,6 @@ interface InventarioPageComponentProps {
     customColumns?: ColumnDef<InventarioEquipoData & { id: string }>[];
 }
 
-const MaintenanceSchedule = ({ equipos, onSedeClick, panicMode, overdueItems }: { equipos: (InventarioEquipoData & { id: string })[], onSedeClick: (sede: string) => void, panicMode: boolean, overdueItems: string[] }) => {
-    
-    const sedesAgrupadas = useMemo(() => {
-        const porRegional: Record<string, { [sede: string]: { pendientes: number, total: number } }> = {};
-        
-        equipos.forEach(eq => {
-            const regional = eq.regional || 'Sin Regional';
-            const sede = eq.ubicacion || 'Sin Ubicación';
-
-            if (!porRegional[regional]) {
-                porRegional[regional] = {};
-            }
-            if (!porRegional[regional][sede]) {
-                porRegional[regional][sede] = { pendientes: 0, total: 0 };
-            }
-
-            porRegional[regional][sede].total++;
-            if (overdueItems.includes(eq.id)) {
-                porRegional[regional][sede].pendientes++;
-            }
-        });
-
-        const sortedRegionales = Object.keys(porRegional).sort((a, b) => a.localeCompare(b));
-        
-        return sortedRegionales.map(regional => ({
-            nombreRegional: regional,
-            sedes: Object.entries(porRegional[regional])
-                .map(([sede, counts]) => ({ ...counts, nombreSede: sede }))
-                .sort((a, b) => b.pendientes - a.pendientes) // Sort sedes by pending items
-        }));
-
-    }, [equipos, overdueItems]);
-
-    if (sedesAgrupadas.length === 0) {
-        return (
-            <div className="flex flex-col items-center justify-center h-64 text-center border-2 border-dashed rounded-lg">
-                <CheckCircle className="w-12 h-12 text-green-500 mb-4" />
-                <h3 className="text-xl font-semibold">¡Todo al día!</h3>
-                <p className="text-muted-foreground">No hay equipos con estado crítico en el inventario para esta vista.</p>
-            </div>
-        );
-    }
-    
-    return (
-        <div className="space-y-8">
-            {sedesAgrupadas.map(({ nombreRegional, sedes }) => (
-                <div key={nombreRegional}>
-                    <h3 className="text-xl font-bold mb-4 border-b pb-2 text-primary">{nombreRegional}</h3>
-                     <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-                        {sedes.map(({ nombreSede, pendientes, total }) => {
-                            return (
-                                <div key={nombreSede} className="card-standard group" onClick={() => onSedeClick(nombreSede)}>
-                                     <div className={cn("card-status-bar", pendientes > 0 ? "status-falla" : "status-activo")}></div>
-                                    <div className="p-4 flex flex-col gap-2 flex-grow">
-                                         <h3 className="font-bold text-slate-800 uppercase tracking-wide">{nombreSede}</h3>
-                                         <p className="text-[11px] text-slate-500 mb-4">{pendientes} equipo(s) pendiente(s) de {total} totales</p>
-                                         {pendientes > 0 && <Badge variant="destructive">{pendientes} atrasada(s)</Badge>}
-                                         <Button
-                                            size="xs"
-                                            className="w-full mt-auto"
-                                        >
-                                            <Eye className="mr-2 h-3 w-3" />
-                                            Gestionar Sede
-                                        </Button>
-                                    </div>
-                                </div>
-                            )
-                        })}
-                    </div>
-                </div>
-            ))}
-        </div>
-    );
-};
-
 const KpiCard = ({ title, value, icon, colorClass, description }: { title: string; value: string | number | React.ReactNode; icon: React.ReactNode; colorClass: string, description?: string }) => (
     <div className={cn("kpi-card", colorClass)}>
         <div className="kpi-info">
@@ -210,7 +135,7 @@ const customGlobalFilterFn: FilterFn<InventarioEquipoData & { id: string }> = (r
 
 const mainHeadersOrdered = [
     'Usuario', 'Cedula', 'Correo Electronico Responsable', 'Regional', 'Sede', 'Area',
-    'Tipo de Activo', 'Nombre Equipo', 'Placa de Inventario', 'No Serial', 'Fabricante', 'Modelo',
+    'Tipo de Activo', 'Categoria', 'Nombre Equipo', 'Placa de Inventario', 'No Serial', 'Fabricante', 'Modelo',
     'Fecha Compra', 'Garantia', 'Tamaño de Disco', 'Processor Type', 'Memoria',
     'Sistema operativo', 'IP', 'Mac Addrress', 'Observaciones', 'Equipo Asociado',
     'Ultimo login', 'Last Boot Time', 'Last Scan Time', 'Install Date', 'Estado',
@@ -404,6 +329,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
           'Sede': 'ubicacion',
           'Area': 'area',
           'Tipo de Activo': 'tipo',
+          'Categoria': 'category',
           'Nombre Equipo': 'nombreEquipo',
           'Placa de Inventario': 'placa',
           'No Serial': 'serial',
@@ -679,16 +605,21 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                         nombreEquipo: limpiar(typedRow['Nombre']) || `${limpiar(typedRow['Tipo de Activo'])} ${limpiar(typedRow['Fabricante'])}`,
                         marca: limpiar(typedRow['Fabricante']),
                         modelo: limpiar(typedRow['Modelo']),
+                        
                         usuarioAsignado: limpiar(typedRow['Usuario']) || 'PENDIENTE POR ASIGNAR',
                         cedula: limpiar(typedRow['Cedula']),
                         email: limpiar(typedRow['Correo Electronico Responsable']),
+                        
                         regional: limpiar(typedRow['Regional']),
                         ubicacion: limpiar(typedRow['Sede']),
                         area: limpiar(typedRow['Area']),
+                        
                         discoDuro: limpiar(typedRow['Tamaño de Disco']),
                         processorType: limpiar(typedRow['Processor Type']),
                         memoria: limpiar(typedRow['Memoria']),
                         sistemaOperativo: limpiar(typedRow['Sistema operativo']),
+                        category: limpiar(typedRow['Categoria']) || categoryFilter,
+                        
                         estado: 'ASIGNADO',
                         padreId: null,
                         createdAt: new Date(),
