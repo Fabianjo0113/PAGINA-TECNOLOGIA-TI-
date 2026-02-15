@@ -109,13 +109,16 @@ interface InventarioPageComponentProps {
 }
 
 const KpiCard = ({ title, value, icon: Icon, colorClass, description }: { title: string; value: string | number | React.ReactNode; icon: React.ElementType; colorClass: string, description?: string }) => (
-    <div className={cn("kpi-card", colorClass)}>
-        <div className="flex items-baseline gap-x-2">
-            <span className="text-2xl font-bold text-foreground">{value}</span>
-            {description && <p className="text-xs text-muted-foreground">{description}</p>}
+    <div className="flex items-center justify-between rounded-lg border bg-card p-4 shadow-sm">
+        <div>
+            <p className="text-sm font-medium text-muted-foreground">{title}</p>
+            <div className="flex items-baseline gap-x-2">
+                <span className="text-2xl font-bold text-foreground">{value}</span>
+                {description && <p className="text-xs text-muted-foreground">{description}</p>}
+            </div>
         </div>
-        <div className="kpi-icon opacity-20">
-            <Icon className="h-6 w-6" />
+        <div className="kpi-icon opacity-80">
+            <Icon className={cn("h-6 w-6", colorClass)} />
         </div>
     </div>
 );
@@ -464,14 +467,50 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
 
   const uniqueEstados = useMemo(() => ['Todos', ...Array.from(new Set((inventario || []).map(item => item.estado).filter(Boolean))).sort()], [inventario]);
   
+  const columns = useMemo(() => customColumns || defaultColumns, [customColumns, defaultColumns]);
+
+  const filteredData = useMemo(() => {
+    let data = inventario || [];
+    if (categoryFilter) {
+      data = data.filter(item => item.category === categoryFilter);
+    }
+    return data;
+  }, [inventario, categoryFilter]);
+
+  const table = useReactTable({
+    data: filteredData,
+    columns,
+    globalFilterFn: customGlobalFilterFn,
+    onSortingChange: setSorting,
+    onColumnFiltersChange: setColumnFilters,
+    getCoreRowModel: getCoreRowModel(),
+    getPaginationRowModel: getPaginationRowModel(),
+    getSortedRowModel: getSortedRowModel(),
+    getFilteredRowModel: getFilteredRowModel(),
+    onRowSelectionChange: setRowSelection,
+    onColumnVisibilityChange: setColumnVisibility,
+    state: { sorting, columnFilters, rowSelection, columnVisibility, globalFilter: globalFilter },
+    onGlobalFilterChange: setGlobalFilter,
+  });
+
+  const selectedRegional = table.getColumn('regional')?.getFilterValue() as string | undefined;
+
+  useEffect(() => {
+    table.getColumn('ubicacion')?.setFilterValue(undefined);
+  }, [selectedRegional, table]);
+
   const uniqueSedesOptions = useMemo(() => {
-    const municipios = [...new Set(sedes.map(s => s.municipio).filter(Boolean))];
+    let sedesToFilter = sedes;
+    if (selectedRegional && selectedRegional !== 'Todos') {
+        sedesToFilter = sedes.filter(s => s.regional === selectedRegional);
+    }
+    const municipios = [...new Set(sedesToFilter.map(s => s.municipio).filter(Boolean))];
     return [
         { value: 'Todos', label: 'Todas las Sedes' }, 
         ...municipios.sort().map(m => ({ value: m, label: m }))
     ];
-  }, [sedes]);
-  
+  }, [sedes, selectedRegional]);
+
   const uniqueRegionalesOptions = useMemo(() => {
     if (!sedes) return [];
     const regionales = [...new Set(sedes.map(s => s.regional).filter(Boolean))];
@@ -554,32 +593,6 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
 
       return dataToExport;
   };
-
-  const columns = useMemo(() => customColumns || defaultColumns, [customColumns, defaultColumns]);
-
-  const filteredData = useMemo(() => {
-    let data = inventario || [];
-    if (categoryFilter) {
-      data = data.filter(item => item.category === categoryFilter);
-    }
-    return data;
-  }, [inventario, categoryFilter]);
-
-  const table = useReactTable({
-    data: filteredData,
-    columns,
-    globalFilterFn: customGlobalFilterFn,
-    onSortingChange: setSorting,
-    onColumnFiltersChange: setColumnFilters,
-    getCoreRowModel: getCoreRowModel(),
-    getPaginationRowModel: getPaginationRowModel(),
-    getSortedRowModel: getSortedRowModel(),
-    getFilteredRowModel: getFilteredRowModel(),
-    onRowSelectionChange: setRowSelection,
-    onColumnVisibilityChange: setColumnVisibility,
-    state: { sorting, columnFilters, rowSelection, columnVisibility, globalFilter: globalFilter },
-    onGlobalFilterChange: setGlobalFilter,
-  });
 
   const { globalFilter: currentTableFilter, columnFilters: currentColumnFilters } = table.getState();
   const isFiltered = !!currentTableFilter || currentColumnFilters.length > 0;
@@ -954,11 +967,11 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                 </div>
               </PageHeader>
     
-              <div className="kpi-grid">
-                  <KpiCard title="Total Activos" value={inventoryLoading ? <Loader2 className="h-6 w-6 animate-spin"/> : kpiStats.total} icon={Network} colorClass="kpi-total" description={kpiTotalDescription} />
-                  <KpiCard title="Operativos" value={inventoryLoading ? <Loader2 className="h-6 w-6 animate-spin"/> : kpiStats.asignados} icon={CheckCircle} colorClass="kpi-asignados" />
-                  <KpiCard title="En Stock" value={inventoryLoading ? <Loader2 className="h-6 w-6 animate-spin"/> : kpiStats.bodega} icon={Package} colorClass="kpi-bodega" />
-                  <KpiCard title="En Taller" value={inventoryLoading ? <Loader2 className="h-6 w-6 animate-spin"/> : kpiStats.enMantenimiento} icon={Wrench} colorClass="kpi-mto" />
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+                  <KpiCard title="Total Activos" value={inventoryLoading ? <Loader2 className="h-6 w-6 animate-spin"/> : kpiStats.total} icon={Network} colorClass="text-blue-500" description={kpiTotalDescription} />
+                  <KpiCard title="Operativos" value={inventoryLoading ? <Loader2 className="h-6 w-6 animate-spin"/> : kpiStats.asignados} icon={CheckCircle} colorClass="text-green-500" />
+                  <KpiCard title="En Stock" value={inventoryLoading ? <Loader2 className="h-6 w-6 animate-spin"/> : kpiStats.bodega} icon={Package} colorClass="text-gray-500" />
+                  <KpiCard title="En Taller" value={inventoryLoading ? <Loader2 className="h-6 w-6 animate-spin"/> : kpiStats.enMantenimiento} icon={Wrench} colorClass="text-orange-500" />
               </div>
               
               <Tabs defaultValue={viewMode} onValueChange={(value) => setViewMode(value as any)}>
@@ -972,13 +985,16 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                             value={globalFilter}
                             onChange={(e) => setGlobalFilter(e.target.value)}
                         />
+                         <Button variant="ghost" size="icon" className="absolute right-2 top-1/2 -translate-y-1/2" onClick={() => setIsScannerOpen(true)}>
+                            <BarcodeIcon className="h-5 w-5"/>
+                        </Button>
                     </div>
+                     <TabsList>
+                        <TabsTrigger value="grid"><LayoutGrid className="h-4 w-4" /></TabsTrigger>
+                        <TabsTrigger value="table"><List className="h-4 w-4" /></TabsTrigger>
+                        <TabsTrigger value="schedule"><Calendar className="h-4 w-4" /></TabsTrigger>
+                    </TabsList>
                     <div className="flex flex-col sm:flex-row items-center gap-2">
-                        <TabsList>
-                            <TabsTrigger value="grid"><LayoutGrid className="h-4 w-4" /></TabsTrigger>
-                            <TabsTrigger value="table"><List className="h-4 w-4" /></TabsTrigger>
-                            <TabsTrigger value="schedule"><Calendar className="h-4 w-4" /></TabsTrigger>
-                        </TabsList>
                         <Select onValueChange={(value) => table.getColumn('estado')?.setFilterValue(value === 'Todos' ? undefined : value)}>
                             <SelectTrigger className="h-12 flex-1 min-w-[150px]">
                                 <SelectValue placeholder="📋 Todos los Estados" />
@@ -1012,7 +1028,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                 <TabsContent value="grid">
                     {inventoryLoading ? <div className="loader-container"><div className="spinner"></div></div> : (
                       <>
-                        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-4">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-4">
                             {table.getRowModel().rows.length > 0 ? (
                                 table.getRowModel().rows.map(row => (
                                     <EquipoCard key={row.id} equipo={row.original} onSelect={() => handleOpenModal(row.original)} />
@@ -1021,7 +1037,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                               <EmptyState onClearFilters={handleClearFilters} />
                             )}
                         </div>
-                        <CardFooter className="sticky bottom-0 bg-background/80 backdrop-blur-sm flex items-center justify-between py-2 border-t mt-4">
+                        <CardFooter className="sticky bottom-0 bg-background/80 backdrop-blur-sm flex items-center justify-between py-2 border-t mt-4 -mx-6 -mb-6 px-6">
                           <div className="text-xs text-muted-foreground">{t('selected_rows', table.getFilteredSelectedRowModel().rows.length, table.getFilteredRowModel().rows.length)}</div>
                           <div className="flex items-center space-x-2">
                               <Select value={`${table.getState().pagination.pageSize}`} onValueChange={(value) => { table.setPageSize(Number(value)) }}><SelectTrigger className="h-8 w-[70px] text-xs"><SelectValue placeholder={table.getState().pagination.pageSize} /></SelectTrigger><SelectContent side="top">{[10, 25, 50, 100, 500, 1000].map(pageSize => (<SelectItem key={pageSize} value={`${pageSize}`}>{pageSize}</SelectItem>))}</SelectContent></Select>
