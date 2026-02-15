@@ -192,6 +192,13 @@ export const ActaDataSchema = z.object({
   serials: z.array(z.string()).optional(),
   fechaCreacion: z.union([z.date(), z.string()]).optional(),
   fechaMantenimiento: z.union([z.date(), z.string()]).optional().default(() => new Date().toISOString()),
+  // New fields for layout homogenization
+  noCaso: z.string().optional().default(''),
+  nombreEquipo: z.string().optional().default(''),
+  responsable: z.string().optional().default(''),
+  idUsuarioRed: z.string().optional().default(''),
+  area: z.string().optional().default(''),
+  puesto: z.string().optional().default(''),
   nombreUsuario: z.string().trim().optional().default(''),
   cedula: z.string().trim().optional().default(''),
   semestre: z.string().trim().optional().default(''),
@@ -912,3 +919,4 @@ export const MaintenancePlanSchema = z.object({
   tasks: z.array(z.string()).describe("Una lista de tareas específicas y accionables para la visita."),
 });
 export type MaintenancePlan = z.infer<typeof MaintenancePlanSchema>;
+
