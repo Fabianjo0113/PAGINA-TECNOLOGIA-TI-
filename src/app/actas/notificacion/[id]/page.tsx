@@ -1,5 +1,4 @@
-
-import { getActa } from '@/lib/actions';
+import { getActa } from '@/lib/actions/actas';
 import { notFound } from 'next/navigation';
 import Image from 'next/image';
 import { format } from 'date-fns';

@@ -1,9 +1,8 @@
-
 "use client";
 
 import React, { useState, useEffect } from 'react';
 import { useParams, useRouter } from 'next/navigation';
-import { getRoleById, getRolesAndPermissions, updateRolePermissions } from '@/lib/actions';
+import { getRoleById, getRolesAndPermissions, updateRolePermissions } from '@/lib/actions/users';
 import type { RoleData, Permission } from '@/lib/schema';
 import { PermissionsForm } from '@/components/permissions-form';
 import { Button } from '@/components/ui/button';

@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import Link from 'next/link';
 import { BookOpen, CheckCircle, ArrowRight, Lock } from 'lucide-react';
 import { CourseProgressIndicator } from '@/components/course-progress-indicator';
-import { getUserCourseProgress } from '@/lib/actions';
+import { getUserCourseProgress } from '@/lib/actions/course-progress';
 import { useAuth } from '@/hooks/use-auth';
 import { cn } from '@/lib/utils';
 import { PageHeader } from '@/components/page-header';

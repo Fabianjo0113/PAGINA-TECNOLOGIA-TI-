@@ -1,11 +1,10 @@
-
 "use client";
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useToast } from "@/hooks/use-toast";
 import { type InformeTecnicoData } from "@/lib/schema";
-import { saveInformeTecnico } from "@/lib/actions";
+import { saveInformeTecnico } from "@/lib/actions/informes-tecnicos";
 import { InformeTecnicoForm } from '@/components/informe-tecnico-form';
 import { Button } from '@/components/ui/button';
 import { ArrowLeft } from 'lucide-react';

@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useRef, useState, useEffect, useCallback, useMemo } from 'react';
@@ -25,7 +26,6 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { SignatureField } from './signature-field';
 import { MantenimientoPreview } from './acta/mantenimiento-preview';
 import { regionalData } from '@/lib/nomenclatura-data';
-import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from './ui/accordion';
 import { Progress } from './ui/progress';
 import { Dialog, DialogContent, DialogTrigger, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogClose } from './ui/dialog';
 import { ScrollArea } from './ui/scroll-area';
@@ -57,8 +57,8 @@ const tiposEquipoDisponibles = [
 
 const TaskGroup = ({ title, tasks, control, readOnly, taskListName }: { title: string; tasks: string[]; control: Control<ActaData>; readOnly?: boolean; taskListName: keyof ActaData }) => (
   <Card>
-      <CardHeader><CardTitle>{title}</CardTitle></CardHeader>
-      <CardContent className="space-y-4">
+      {title && <CardHeader><CardTitle>{title}</CardTitle></CardHeader>}
+      <CardContent className={cn("space-y-4", !title && "pt-6")}>
           {tasks.map((task) => {
               const taskKey = sanitizeTaskKey(task);
               const fieldName = `${taskListName}.${taskKey}` as any;
@@ -200,14 +200,28 @@ const Step1 = ({ isReadOnly }: { isReadOnly?: boolean }) => {
 const Step2 = ({ isReadOnly }: { isReadOnly?: boolean }) => {
   const { control } = useFormContext<ActaData>();
   return (
-      <div className="space-y-6">
-          <Accordion type="multiple" defaultValue={['item-1', 'item-2']} className="w-full space-y-4">
-              <AccordionItem value="item-1"><AccordionTrigger>HARDWARE - SOFTWARE</AccordionTrigger><AccordionContent><TaskGroup title="" tasks={hardwareSoftwareTasksList} control={control} taskListName="hardwareSoftwareTasks" readOnly={isReadOnly} /></AccordionContent></AccordionItem>
-              <AccordionItem value="item-2"><AccordionTrigger>CONECTIVIDAD - DATACENTER</AccordionTrigger><AccordionContent><TaskGroup title="" tasks={conectividadTasksList} control={control} taskListName="conectividadTasks" readOnly={isReadOnly} /></AccordionContent></AccordionItem>
-              <AccordionItem value="item-3"><AccordionTrigger>CAPACITACION Y ORIENTACION</AccordionTrigger><AccordionContent><TaskGroup title="" tasks={capacitacionTasksList} control={control} taskListName="capacitacionTasks" readOnly={isReadOnly} /></AccordionContent></AccordionItem>
-              <AccordionItem value="item-4"><AccordionTrigger>EVIDENCIAS</AccordionTrigger><AccordionContent><TaskGroup title="" tasks={evidenciasTasksList} control={control} taskListName="evidenciasTasks" readOnly={isReadOnly} /></AccordionContent></AccordionItem>
-          </Accordion>
-      </div>
+    <div className="space-y-6">
+      <Tabs defaultValue="hardware" className="w-full">
+        <TabsList className="grid w-full grid-cols-2 md:grid-cols-4 h-auto">
+          <TabsTrigger value="hardware">Hardware/Software</TabsTrigger>
+          <TabsTrigger value="conectividad">Conectividad</TabsTrigger>
+          <TabsTrigger value="capacitacion">Capacitación</TabsTrigger>
+          <TabsTrigger value="evidencias">Evidencias</TabsTrigger>
+        </TabsList>
+        <TabsContent value="hardware" className="mt-4">
+          <TaskGroup title="" tasks={hardwareSoftwareTasksList} control={control} taskListName="hardwareSoftwareTasks" readOnly={isReadOnly} />
+        </TabsContent>
+        <TabsContent value="conectividad" className="mt-4">
+          <TaskGroup title="" tasks={conectividadTasksList} control={control} taskListName="conectividadTasks" readOnly={isReadOnly} />
+        </TabsContent>
+        <TabsContent value="capacitacion" className="mt-4">
+          <TaskGroup title="" tasks={capacitacionTasksList} control={control} taskListName="capacitacionTasks" readOnly={isReadOnly} />
+        </TabsContent>
+        <TabsContent value="evidencias" className="mt-4">
+          <TaskGroup title="" tasks={evidenciasTasksList} control={control} taskListName="evidenciasTasks" readOnly={isReadOnly} />
+        </TabsContent>
+      </Tabs>
+    </div>
   )
 }
 

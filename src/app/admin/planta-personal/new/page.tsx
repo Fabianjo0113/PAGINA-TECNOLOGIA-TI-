@@ -1,11 +1,10 @@
-
 "use client";
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { PersonalForm } from '@/components/personal-form';
 import type { PlantaPersonalData } from '@/lib/schema';
-import { savePlantaPersonal } from '@/lib/actions';
+import { savePlantaPersonal } from '@/lib/actions/planta-personal';
 import { useToast } from "@/hooks/use-toast";
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';

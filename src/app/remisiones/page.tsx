@@ -1,10 +1,9 @@
-
 "use client";
 
 import React, { useState, useEffect, Suspense } from 'react';
 import { RemisionForm } from '@/components/remision-form';
 import type { RemisionData } from '@/lib/schema';
-import { saveRemision } from '@/lib/actions';
+import { saveRemision } from '@/lib/actions/remisiones';
 import { useToast } from "@/hooks/use-toast";
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Button } from '@/components/ui/button';

@@ -1,8 +1,7 @@
-
 "use client";
 
 import React, { useState, useEffect } from 'react';
-import { getActa, saveActa as saveNewActa } from '@/lib/actions';
+import { getActa, saveActa as saveNewActa } from '@/lib/actions/actas';
 import type { ActaData } from '@/lib/schema';
 import { useToast } from "@/hooks/use-toast";
 import { useRouter, notFound, useParams } from 'next/navigation';
