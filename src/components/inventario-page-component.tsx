@@ -365,7 +365,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
         if (!value) return true;
         const rowValue = row.getValue(id) as string | undefined;
         if (!rowValue) return false;
-        return rowValue.toLocaleLowerCase('es') === (value as string).toLocaleLowerCase('es');
+        return rowValue.toLocaleLowerCase('es').normalize("NFD").replace(/[\u0300-\u036f]/g, "") === (value as string).toLocaleLowerCase('es').normalize("NFD").replace(/[\u0300-\u036f]/g, "");
       },
     },
     { accessorKey: 'ultimoLogin', header: ({ column }) => <DataTableColumnHeader column={column} title='Último Login' />, cell: ({row}) => row.original.ultimoLogin ? format(new Date(row.original.ultimoLogin), 'dd/MM/yyyy HH:mm') : '-' },
@@ -784,7 +784,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                         processorType: limpiar(typedRow['Processor Type']),
                         memoria: limpiar(typedRow['Memoria']),
                         sistemaOperativo: limpiar(typedRow['Sistema operativo']),
-                        category: limpiar(typedRow['Categoria']) || categoryFilter,
+                        category: categoryFilter || limpiar(typedRow['Categoria']),
                         
                         estado: 'ASIGNADO',
                         padreId: null,
@@ -1017,7 +1017,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                     </div>
                     {inventoryLoading ? <div className="loader-container"><div className="spinner"></div></div> : (
                       <>
-                        <div className="grid-resultados">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-4">
                             {table.getRowModel().rows.length > 0 ? (
                                 table.getRowModel().rows.map(row => (
                                     <EquipoCard key={row.id} equipo={row.original} onSelect={() => handleOpenModal(row.original)} />
