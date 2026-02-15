@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
@@ -363,8 +362,10 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
       header: ({ column }) => <DataTableColumnHeader column={column} title={t('status')} />, 
       cell: ({row}) => <Badge variant={row.original.estado === 'Activo' ? 'default' : 'destructive'} className={cn(row.original.estado === 'Activo' ? 'bg-green-100 text-green-700': 'bg-red-100 text-red-700' )}>{t((row.original.estado?.toLowerCase() || '') as any) || row.original.estado}</Badge>,
       filterFn: (row, id, value) => {
-        const rowValue = row.getValue(id) as string;
-        return rowValue?.toLowerCase() === (value as string)?.toLowerCase();
+        if (!value) return true;
+        const rowValue = row.getValue(id) as string | undefined;
+        if (!rowValue) return false;
+        return rowValue.toLocaleLowerCase('es') === (value as string).toLocaleLowerCase('es');
       },
     },
     { accessorKey: 'ultimoLogin', header: ({ column }) => <DataTableColumnHeader column={column} title='Último Login' />, cell: ({row}) => row.original.ultimoLogin ? format(new Date(row.original.ultimoLogin), 'dd/MM/yyyy HH:mm') : '-' },
@@ -390,17 +391,32 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
         );
       },
     },
-    { id: 'regional', accessorKey: 'regional', header: ({ column }) => <DataTableColumnHeader column={column} title={t('regional')} /> },
+    { 
+      id: 'regional', 
+      accessorKey: 'regional', 
+      header: ({ column }) => <DataTableColumnHeader column={column} title={t('regional')} />,
+      filterFn: (row, id, value) => {
+        if (!value) return true; // if no filter value, include all rows
+        const rowValue = row.getValue(id) as string | undefined;
+        if (!rowValue) return false; // if row has no value, exclude it
+        // Case-insensitive and accent-insensitive comparison
+        const normalizedRowValue = rowValue.toLocaleLowerCase('es').normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+        const normalizedFilterValue = (value as string).toLocaleLowerCase('es').normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+        return normalizedRowValue === normalizedFilterValue;
+      },
+    },
     { id: 'area', accessorKey: 'area', header: ({ column }) => <DataTableColumnHeader column={column} title={t('area')} /> },
     { 
         id: 'ubicacion', 
         accessorKey: 'ubicacion', 
         header: ({ column }) => <DataTableColumnHeader column={column} title={t('location')} />,
         filterFn: (row, id, value) => {
+            if (!value) return true;
             const rowValue = row.getValue(id) as string | undefined;
+            if (!rowValue) return false;
             // Case-insensitive and accent-insensitive comparison
-            const normalizedRowValue = rowValue?.toLocaleLowerCase('es').normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-            const normalizedFilterValue = (value as string)?.toLocaleLowerCase('es').normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+            const normalizedRowValue = rowValue.toLocaleLowerCase('es').normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+            const normalizedFilterValue = (value as string).toLocaleLowerCase('es').normalize("NFD").replace(/[\u0300-\u036f]/g, "");
             return normalizedRowValue === normalizedFilterValue;
         },
     },
@@ -456,6 +472,15 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     ];
   }, [sedes]);
   
+  const uniqueRegionalesOptions = useMemo(() => {
+    if (!sedes) return [];
+    const regionales = [...new Set(sedes.map(s => s.regional).filter(Boolean))];
+    return [
+        { value: 'Todos', label: 'Todas las Regionales' },
+        ...regionales.sort().map(r => ({ value: r, label: r }))
+    ];
+  }, [sedes]);
+
   const handleClearFilters = () => {
     setGlobalFilter('');
     table.resetColumnFilters();
@@ -966,7 +991,17 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                                     {uniqueEstados.map(s => <SelectItem key={s} value={s}>{s === 'Todos' ? '📋 Todos los Estados' : (t((s?.toLowerCase() || '') as any) || s)}</SelectItem>)}
                                 </SelectContent>
                             </Select>
-                             <Select onValueChange={(value) => table.getColumn('ubicacion')?.setFilterValue(value === 'Todos' ? undefined : value)}>
+
+                             <Select onValueChange={(value) => table.getColumn('regional')?.setFilterValue(value === 'Todos' ? undefined : value)}>
+                                <SelectTrigger className="h-12 flex-1">
+                                    <SelectValue placeholder="🌍 Todas las Regionales" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    {uniqueRegionalesOptions.map(r => <SelectItem key={r.value} value={r.value}>{r.label}</SelectItem>)}
+                                </SelectContent>
+                            </Select>
+                            
+                            <Select onValueChange={(value) => table.getColumn('ubicacion')?.setFilterValue(value === 'Todos' ? undefined : value)}>
                                 <SelectTrigger className="h-12 flex-1">
                                     <SelectValue placeholder="📍 Todas las Sedes" />
                                 </SelectTrigger>
@@ -974,6 +1009,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                                     {uniqueSedesOptions.map(s => <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>)}
                                 </SelectContent>
                             </Select>
+                            
                             <Button onClick={handleClearFilters} variant="secondary" className="h-12">
                                 Limpiar Filtros
                             </Button>
@@ -1017,7 +1053,14 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                                             {uniqueEstados.map(s => <SelectItem key={s} value={s}>{s === 'Todos' ? 'Todos los Estados' : (t((s?.toLowerCase() || '') as any) || s)}</SelectItem>)}
                                           </SelectContent>
                                         </Select>
+                                         <Select onValueChange={(value) => table.getColumn('regional')?.setFilterValue(value === 'Todos' ? undefined : value)}>
+                                            <SelectTrigger className="h-10 text-xs"><SelectValue placeholder={t('regional')}/></SelectTrigger>
+                                            <SelectContent>
+                                                {uniqueRegionalesOptions.map(r => <SelectItem key={r.value} value={r.value}>{r.label}</SelectItem>)}
+                                            </SelectContent>
+                                        </Select>
                                         <Select onValueChange={(value) => table.getColumn('ubicacion')?.setFilterValue(value === 'Todos' ? undefined : value)}><SelectTrigger className="h-10 text-xs"><SelectValue placeholder={t('site')}/></SelectTrigger><SelectContent>{uniqueSedesOptions.map(s => <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>)}</SelectContent></Select>
+                                        
                                         <Button variant="ghost" onClick={handleClearFilters} className="h-10 px-2"><X className="h-4 w-4" /></Button>
                                     </div>
                                     <div className="ml-auto flex items-center">
