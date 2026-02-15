@@ -1,11 +1,9 @@
-
-
 "use client";
 
 import React, { useRef, useState, useEffect, useCallback, useMemo } from 'react';
 import { useForm, Controller, UseFormReturn, useFieldArray, FormProvider, useFormContext, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { ActaDataSchema, type ActaData, hardwareSoftwareTasksList, conectividadTasksList, capacitacionTasksList, evidenciasTasksList, sanitizeTaskKey, equipoMarcas } from '@/lib/schema';
+import { ActaDataSchema, type ActaData, hardwareSoftwareTasksList, conectividadTasksList, capacitacionTasksList, evidenciasTasksList, sanitizeTaskKey, equipoMarcas, equipoTipos } from '@/lib/schema';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -22,8 +20,8 @@ import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { cn } from '@/lib/utils';
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue, SelectLabel } from "@/components/ui/select";
-import { findLatestActaByCedula } from '@/lib/actions/actas';
-import { findInventarioByIdentifier, getInventarioEquiposByCedula } from '@/lib/actions/inventory';
+import { findLatestActaByCedula, getInventarioEquiposByCedula } from '@/lib/actions/actas';
+import { findInventarioByIdentifier } from '@/lib/actions/inventory';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { SignatureField } from './signature-field';
 import { MantenimientoPreview } from './acta/mantenimiento-preview';
@@ -49,14 +47,6 @@ interface ActaFormProps {
 }
 
 type ModelsByBrandByType = Record<string, Record<string, string[]>>;
-
-const tiposEquipoDisponibles = [
-    { id: 'CPU', label: 'CPU', icon: CpuIcon },
-    { id: 'LAPTOP', label: 'Laptop', icon: Laptop },
-    { id: 'MONITOR', label: 'Monitor', icon: Monitor },
-    { id: 'IMPRESORA', label: 'Impresora', icon: Printer },
-    { id: 'ESCANER', label: 'Escaner', icon: Scan },
-];
 
 const TaskGroup = ({ title, tasks, control, readOnly, taskListName }: { title: string; tasks: string[]; control: Control<ActaData>; readOnly?: boolean; taskListName: keyof ActaData }) => (
   <Card>
@@ -103,6 +93,11 @@ const Step1 = ({ isReadOnly }: { isReadOnly?: boolean }) => {
     const { toast } = useToast();
     const [isSearching, setIsSearching] = useState(false);
     const [searchTerm, setSearchTerm] = useState('');
+
+     const { fields, append, remove } = useFieldArray({
+        control,
+        name: "equipos",
+    });
 
     const handleSearch = async () => {
         const trimmedSearchTerm = searchTerm.trim();
@@ -173,6 +168,7 @@ const Step1 = ({ isReadOnly }: { isReadOnly?: boolean }) => {
     };
 
     return (
+      <div className="space-y-6">
         <Card>
             <CardHeader>
                 <CardTitle>Paso 1: Información General</CardTitle>
@@ -214,8 +210,55 @@ const Step1 = ({ isReadOnly }: { isReadOnly?: boolean }) => {
                 </div>
             </CardContent>
         </Card>
+        
+        <Card>
+            <CardHeader>
+                <CardTitle>Equipos Asociados</CardTitle>
+                <CardDescription>Estos son los equipos vinculados al usuario o búsqueda. Puedes editarlos o añadir más.</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+                {fields.length > 0 ? fields.map((field, index) => (
+                    <div key={field.id} className="p-4 border rounded-lg bg-muted/50 space-y-3 relative">
+                        <div className="flex justify-between items-center">
+                            <h4 className="font-semibold text-sm">Equipo #{index + 1}</h4>
+                            <Button type="button" variant="ghost" size="icon" className="h-6 w-6 text-destructive" onClick={() => remove(index)}>
+                                <Trash2 className="h-4 w-4" />
+                            </Button>
+                        </div>
+                        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                             <FormField control={control} name={`equipos.${index}.tipo`} render={({ field: formField }) => (
+                                <FormItem>
+                                    <FormLabel className="text-xs">Tipo</FormLabel>
+                                    <Select onValueChange={formField.onChange} value={formField.value || ''}>
+                                        <FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..."/></SelectTrigger></FormControl>
+                                        <SelectContent>{equipoTipos.map(tipo => <SelectItem key={tipo} value={tipo}>{tipo}</SelectItem>)}</SelectContent>
+                                    </Select>
+                                </FormItem>
+                            )} />
+                            <FormField control={control} name={`equipos.${index}.marca`} render={({ field: formField }) => (
+                                <FormItem>
+                                    <FormLabel className="text-xs">Marca</FormLabel>
+                                     <Select onValueChange={formField.onChange} value={formField.value || ''}>
+                                        <FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..."/></SelectTrigger></FormControl>
+                                        <SelectContent>{equipoMarcas.map(marca => <SelectItem key={marca} value={marca}>{marca}</SelectItem>)}</SelectContent>
+                                    </Select>
+                                </FormItem>
+                            )} />
+                            <FormField control={control} name={`equipos.${index}.modelo`} render={({ field: formField }) => (<FormItem><FormLabel className="text-xs">Modelo</FormLabel><FormControl><Input {...formField} value={formField.value || ''} /></FormControl></FormItem>)} />
+                            <FormField control={control} name={`equipos.${index}.serial`} render={({ field: formField }) => (<FormItem><FormLabel className="text-xs">Serial</FormLabel><FormControl><Input {...formField} value={formField.value || ''} /></FormControl></FormItem>)} />
+                            <FormField control={control} name={`equipos.${index}.placa`} render={({ field: formField }) => (<FormItem><FormLabel className="text-xs">Placa</FormLabel><FormControl><Input {...formField} value={formField.value || ''} /></FormControl></FormItem>)} />
+                        </div>
+                    </div>
+                )) : <p className="text-sm text-muted-foreground text-center py-4">No hay equipos cargados.</p>}
+                <Button type="button" variant="outline" onClick={() => append({ tipo: '', marca: '', modelo: '', serial: '', placa: '' })}>
+                    <PlusCircle className="mr-2 h-4 w-4" /> Añadir Equipo Manualmente
+                </Button>
+            </CardContent>
+        </Card>
+      </div>
     );
 };
+
 
 const Step2 = ({ isReadOnly }: { isReadOnly?: boolean }) => {
   const { control } = useFormContext<ActaData>();
@@ -394,5 +437,3 @@ export function ActaForm({ initialData, readOnly, onSaveDraft, onFinalize, isLoa
     </FormProvider>
   );
 }
-
-    
