@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import React, { useRef, useState, useEffect, useCallback, useMemo } from 'react';
@@ -22,6 +23,7 @@ import { es } from 'date-fns/locale';
 import { cn } from '@/lib/utils';
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue, SelectLabel } from "@/components/ui/select";
 import { findLatestActaByCedula, getInventarioEquiposByCedula } from '@/lib/actions/actas';
+import { findInventarioByIdentifier } from '@/lib/actions/inventory';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { SignatureField } from './signature-field';
 import { MantenimientoPreview } from './acta/mantenimiento-preview';
@@ -34,6 +36,7 @@ import { DatePicker } from './ui/date-picker';
 import { useInventory } from '@/contexts/inventory-context';
 import type { Control } from 'react-hook-form';
 import StepsTop from '@/components/ui/StepsTop';
+import type { InventarioEquipoData } from '@/lib/schema';
 
 interface ActaFormProps {
   initialData?: Partial<ActaData>;
@@ -102,14 +105,33 @@ const Step1 = ({ isReadOnly }: { isReadOnly?: boolean }) => {
     const [searchTerm, setSearchTerm] = useState('');
 
     const handleSearch = async () => {
-        if (!searchTerm.trim()) {
-            toast({ title: 'Error', description: 'Por favor ingresa una cédula.', variant: 'destructive' });
+        const trimmedSearchTerm = searchTerm.trim();
+        if (!trimmedSearchTerm) {
+            toast({ title: 'Término de búsqueda vacío', description: 'Por favor ingresa una cédula, serial o placa.', variant: 'destructive' });
             return;
         }
         setIsSearching(true);
+        toast({title: "Buscando...", description: "Consultando inventario y actas anteriores."});
+
         let dataToSet: Partial<ActaData> | null = null;
         
-        const equiposInventario = await getInventarioEquiposByCedula(searchTerm);
+        // 1. Try to find by identifier (serial/placa)
+        const equipoPorIdentificador = await findInventarioByIdentifier(trimmedSearchTerm);
+        
+        let cedulaParaBuscar: string | undefined = undefined;
+
+        if (equipoPorIdentificador) {
+            cedulaParaBuscar = equipoPorIdentificador.cedula;
+        } else {
+            // If not found by identifier, assume search term is a cedula
+            cedulaParaBuscar = trimmedSearchTerm;
+        }
+        
+        let equiposInventario: (InventarioEquipoData & { id: string })[] = [];
+        if (cedulaParaBuscar) {
+            equiposInventario = await getInventarioEquiposByCedula(cedulaParaBuscar);
+        }
+
         if (equiposInventario.length > 0) {
             const eqPrincipal = equiposInventario.find(e => ["PORTATIL", "ESCRITORIO", "TODO EN UNO"].includes(e.tipo || '')) || equiposInventario[0];
             dataToSet = {
@@ -123,12 +145,13 @@ const Step1 = ({ isReadOnly }: { isReadOnly?: boolean }) => {
                 idUsuarioRed: eqPrincipal.email,
                 equipos: equiposInventario.map(e => ({ tipo: e.tipo, marca: e.marca, modelo: e.modelo, serial: e.serial, placa: e.placa }))
             };
-            toast({ title: "Datos de Inventario Cargados", description: `Se encontró información para la cédula ${searchTerm}.` });
-        } else {
-            const acta = await findLatestActaByCedula(searchTerm);
+            toast({ title: "Datos de Inventario Cargados", description: `Se encontró información para la búsqueda.` });
+        } else if (cedulaParaBuscar) {
+            // Fallback to searching old actas by cedula
+            const acta = await findLatestActaByCedula(cedulaParaBuscar);
             if (acta) {
                 dataToSet = acta;
-                toast({ title: "Datos de Acta Anterior Cargados", description: `Se cargó la última acta para la cédula ${searchTerm}.` });
+                toast({ title: "Datos de Acta Anterior Cargados", description: `Se cargó la última acta para la cédula ${cedulaParaBuscar}.` });
             }
         }
         
@@ -137,14 +160,14 @@ const Step1 = ({ isReadOnly }: { isReadOnly?: boolean }) => {
                  if (key === 'fechaMantenimiento' && value) {
                     setValue(key as keyof ActaData, new Date(value as string));
                 } else if(key !== 'equipos') {
-                    setValue(key as keyof ActaData, value);
+                    setValue(key as keyof ActaData, value as any);
                 }
             });
             if(dataToSet.equipos){
                  setValue('equipos', dataToSet.equipos);
             }
         } else {
-            toast({ title: "Sin resultados", description: "No se encontró información para la cédula.", variant: "default" });
+            toast({ title: "Sin resultados", description: "No se encontró información para la búsqueda.", variant: "default" });
         }
         setIsSearching(false);
     };
@@ -153,13 +176,10 @@ const Step1 = ({ isReadOnly }: { isReadOnly?: boolean }) => {
         <Card>
             <CardHeader>
                 <CardTitle>Paso 1: Información General</CardTitle>
-                <CardDescription>Diligencia los datos del usuario, el equipo y la operación. Puedes buscar por cédula para autocompletar.</CardDescription>
+                <CardDescription>Diligencia los datos del usuario y equipo. Puedes buscar por cédula, serial o placa para autocompletar la información.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-6">
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 items-end">
-                    <FormField control={control} name="noCaso" render={({ field }) => (
-                      <FormItem><FormLabel>Nº Caso Zonatic (Opcional)</FormLabel><FormControl><Input {...field} value={field.value || ''} /></FormControl></FormItem>
-                    )} />
+                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 items-end">
                     <FormField control={control} name="fechaMantenimiento" render={({ field }) => (
                       <FormItem className="flex flex-col"><FormLabel>Fecha de Mantenimiento</FormLabel><DatePicker date={field.value ? new Date(field.value) : undefined} setDate={(d) => field.onChange(d?.toISOString())} /></FormItem>
                     )} />
@@ -168,14 +188,14 @@ const Step1 = ({ isReadOnly }: { isReadOnly?: boolean }) => {
                 <div className="space-y-4 p-4 border rounded-lg bg-muted/30">
                     <h3 className="font-semibold text-md">Datos del Solicitante y Responsable</h3>
                     <div className="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
-                        <FormItem className="md:col-span-1">
-                            <FormLabel>Cédula del Usuario</FormLabel>
+                        <FormItem className="md:col-span-2">
+                            <FormLabel>Buscar por Cédula, Serial o Placa</FormLabel>
                             <div className="flex gap-2">
-                                <Input value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} onKeyDown={(e) => {if(e.key === 'Enter') {e.preventDefault(); handleSearch()}}} />
+                                <Input value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} onKeyDown={(e) => {if(e.key === 'Enter') {e.preventDefault(); handleSearch()}}} placeholder="Cédula, serial o placa..." />
                                 <Button type="button" size="icon" onClick={handleSearch} disabled={isSearching}><Search className="h-4 w-4"/></Button>
                             </div>
                         </FormItem>
-                        <FormField control={control} name="nombreUsuario" render={({ field }) => (<FormItem className="md:col-span-3"><FormLabel>Nombre del Usuario</FormLabel><FormControl><Input {...field} value={field.value || ''} /></FormControl><FormMessage/></FormItem>)}/>
+                        <FormField control={control} name="nombreUsuario" render={({ field }) => (<FormItem className="md:col-span-2"><FormLabel>Nombre del Usuario</FormLabel><FormControl><Input {...field} value={field.value || ''} /></FormControl><FormMessage/></FormItem>)}/>
                         <FormField control={control} name="responsable" render={({ field }) => (<FormItem className="md:col-span-2"><FormLabel>Responsable</FormLabel><FormControl><Input {...field} value={field.value || ''} /></FormControl></FormItem>)} />
                         <FormField control={control} name="idUsuarioRed" render={({ field }) => (<FormItem><FormLabel>ID Usuario en Red</FormLabel><FormControl><Input {...field} value={field.value || ''} placeholder="usuario.red"/></FormControl></FormItem>)} />
                         <FormField control={control} name="tel" render={({ field }) => (<FormItem><FormLabel>Teléfono</FormLabel><FormControl><Input {...field} value={field.value || ''} placeholder="Celular o fijo"/></FormControl></FormItem>)} />
@@ -374,3 +394,5 @@ export function ActaForm({ initialData, readOnly, onSaveDraft, onFinalize, isLoa
     </FormProvider>
   );
 }
+
+    
