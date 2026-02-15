@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useRef, useState, useEffect, useCallback, useMemo } from 'react';
@@ -113,40 +114,51 @@ const Step1 = ({ isReadOnly }: { isReadOnly?: boolean }) => {
         // 1. Try to find by identifier (serial/placa)
         const equipoPorIdentificador = await findInventarioByIdentifier(trimmedSearchTerm);
         
-        let cedulaParaBuscar: string | undefined = undefined;
-
         if (equipoPorIdentificador) {
-            cedulaParaBuscar = equipoPorIdentificador.cedula;
-        } else {
-            // If not found by identifier, assume search term is a cedula
-            cedulaParaBuscar = trimmedSearchTerm;
-        }
-        
-        let equiposInventario: (InventarioEquipoData & { id: string })[] = [];
-        if (cedulaParaBuscar) {
-            equiposInventario = await getInventarioEquiposByCedula(cedulaParaBuscar);
-        }
-
-        if (equiposInventario.length > 0) {
-            const eqPrincipal = equiposInventario.find(e => ["PORTATIL", "ESCRITORIO", "TODO EN UNO"].includes(e.tipo || '')) || equiposInventario[0];
+            // Found a specific equipment by serial/placa. Use only this one and its peripherals.
+            const equipo = equipoPorIdentificador;
             dataToSet = {
-                nombreUsuario: eqPrincipal.usuarioAsignado,
-                cedula: eqPrincipal.cedula,
-                cargo: eqPrincipal.cargo,
-                sede: eqPrincipal.ubicacion,
-                area: eqPrincipal.area,
-                nombreEquipo: eqPrincipal.nombreEquipo,
-                responsable: eqPrincipal.usuarioAsignado,
-                idUsuarioRed: eqPrincipal.email,
-                equipos: equiposInventario.map(e => ({ tipo: e.tipo, marca: e.marca, modelo: e.modelo, serial: e.serial, placa: e.placa }))
+                nombreUsuario: equipo.usuarioAsignado,
+                cedula: equipo.cedula,
+                cargo: equipo.cargo,
+                sede: equipo.ubicacion,
+                area: equipo.area,
+                nombreEquipo: equipo.nombreEquipo,
+                responsable: equipo.usuarioAsignado,
+                idUsuarioRed: equipo.email,
+                // The 'equipos' array will contain the main equipment and its peripherals
+                equipos: [
+                    { tipo: equipo.tipo, marca: equipo.marca, modelo: equipo.modelo, serial: equipo.serial, placa: equipo.placa }, 
+                    ...(equipo.dispositivosAdicionales || [])
+                ]
             };
-            toast({ title: "Datos de Inventario Cargados", description: `Se encontró información para la búsqueda.` });
-        } else if (cedulaParaBuscar) {
-            // Fallback to searching old actas by cedula
-            const acta = await findLatestActaByCedula(cedulaParaBuscar);
-            if (acta) {
-                dataToSet = acta;
-                toast({ title: "Datos de Acta Anterior Cargados", description: `Se cargó la última acta para la cédula ${cedulaParaBuscar}.` });
+            toast({ title: "Equipo Específico Encontrado", description: `Se cargó la información del equipo con S/N: ${equipo.serial}.` });
+        } else {
+            // If not found by identifier, assume search term is a cedula and find all user's equipment.
+            const cedulaParaBuscar = trimmedSearchTerm;
+            const equiposInventario = await getInventarioEquiposByCedula(cedulaParaBuscar);
+
+            if (equiposInventario.length > 0) {
+                const eqPrincipal = equiposInventario.find(e => ["PORTATIL", "ESCRITORIO", "TODO EN UNO"].includes(e.tipo || '')) || equiposInventario[0];
+                dataToSet = {
+                    nombreUsuario: eqPrincipal.usuarioAsignado,
+                    cedula: eqPrincipal.cedula,
+                    cargo: eqPrincipal.cargo,
+                    sede: eqPrincipal.ubicacion,
+                    area: eqPrincipal.area,
+                    nombreEquipo: eqPrincipal.nombreEquipo,
+                    responsable: eqPrincipal.usuarioAsignado,
+                    idUsuarioRed: eqPrincipal.email,
+                    equipos: equiposInventario.map(e => ({ tipo: e.tipo, marca: e.marca, modelo: e.modelo, serial: e.serial, placa: e.placa }))
+                };
+                toast({ title: "Datos de Usuario Encontrados", description: `Se encontraron ${equiposInventario.length} equipos para el usuario.` });
+            } else {
+                 // Fallback to searching old actas by cedula
+                const acta = await findLatestActaByCedula(cedulaParaBuscar);
+                if (acta) {
+                    dataToSet = acta;
+                    toast({ title: "Datos de Acta Anterior Cargados", description: `Se cargó la última acta para la cédula ${cedulaParaBuscar}.` });
+                }
             }
         }
         
