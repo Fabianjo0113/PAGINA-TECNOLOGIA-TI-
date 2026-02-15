@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import React, { useRef, useState, useEffect, useCallback, useMemo } from 'react';
@@ -90,7 +91,7 @@ const TaskGroup = ({ title, tasks, control, readOnly, taskListName }: { title: s
 );
 
 const Step1 = ({ isReadOnly }: { isReadOnly?: boolean }) => {
-    const { control, setValue, getValues, watch } = useFormContext<ActaData>();
+    const { control, setValue, getValues, watch, reset } = useFormContext<ActaData>();
     const { toast } = useToast();
     const [isSearching, setIsSearching] = useState(false);
     const [searchTerm, setSearchTerm] = useState('');
@@ -111,68 +112,55 @@ const Step1 = ({ isReadOnly }: { isReadOnly?: boolean }) => {
 
         let dataToSet: Partial<ActaData> | null = null;
         
-        // 1. Try to find by identifier (serial/placa)
         const equipoPorIdentificador = await findInventarioByIdentifier(trimmedSearchTerm);
         
         if (equipoPorIdentificador) {
-            // Found a specific equipment by serial/placa. Use only this one and its peripherals.
-            const equipo = equipoPorIdentificador;
             dataToSet = {
-                nombreUsuario: equipo.usuarioAsignado,
-                cedula: equipo.cedula,
-                cargo: equipo.cargo,
-                sede: equipo.ubicacion,
-                area: equipo.area,
-                nombreEquipo: equipo.nombreEquipo,
-                responsable: equipo.usuarioAsignado,
-                idUsuarioRed: equipo.email,
-                // The 'equipos' array will contain the main equipment and its peripherals
+                nombreUsuario: equipoPorIdentificador.usuarioAsignado,
+                cedula: equipoPorIdentificador.cedula,
+                cargo: equipoPorIdentificador.cargo,
+                sede: equipoPorIdentificador.ubicacion,
                 equipos: [
-                    { tipo: equipo.tipo, marca: equipo.marca, modelo: equipo.modelo, serial: equipo.serial, placa: equipo.placa }, 
-                    ...(equipo.dispositivosAdicionales || [])
+                    { tipo: equipoPorIdentificador.tipo, marca: equipoPorIdentificador.marca, modelo: equipoPorIdentificador.modelo, serial: equipoPorIdentificador.serial, placa: equipoPorIdentificador.placa }, 
+                    ...(equipoPorIdentificador.dispositivosAdicionales || [])
                 ]
             };
-            toast({ title: "Equipo Específico Encontrado", description: `Se cargó la información del equipo con S/N: ${equipo.serial}.` });
-        } else {
-            // If not found by identifier, assume search term is a cedula and find all user's equipment.
-            const cedulaParaBuscar = trimmedSearchTerm;
-            const equiposInventario = await getInventarioEquiposByCedula(cedulaParaBuscar);
-
-            if (equiposInventario.length > 0) {
-                const eqPrincipal = equiposInventario.find(e => ["PORTATIL", "ESCRITORIO", "TODO EN UNO"].includes(e.tipo || '')) || equiposInventario[0];
-                dataToSet = {
-                    nombreUsuario: eqPrincipal.usuarioAsignado,
-                    cedula: eqPrincipal.cedula,
-                    cargo: eqPrincipal.cargo,
-                    sede: eqPrincipal.ubicacion,
-                    area: eqPrincipal.area,
-                    nombreEquipo: eqPrincipal.nombreEquipo,
-                    responsable: eqPrincipal.usuarioAsignado,
-                    idUsuarioRed: eqPrincipal.email,
-                    equipos: equiposInventario.map(e => ({ tipo: e.tipo, marca: e.marca, modelo: e.modelo, serial: e.serial, placa: e.placa }))
-                };
-                toast({ title: "Datos de Usuario Encontrados", description: `Se encontraron ${equiposInventario.length} equipos para el usuario.` });
+            
+            const actaAnterior = await findLatestActaByCedula(equipoPorIdentificador.cedula || trimmedSearchTerm);
+            if (actaAnterior) {
+                dataToSet = { ...actaAnterior, equipos: dataToSet.equipos }; // Combine, keeping equipment from inventory
+                toast({ title: "Datos Combinados", description: `Se cargó el equipo y se completó con datos del acta anterior.` });
             } else {
-                 // Fallback to searching old actas by cedula
-                const acta = await findLatestActaByCedula(cedulaParaBuscar);
-                if (acta) {
-                    dataToSet = acta;
-                    toast({ title: "Datos de Acta Anterior Cargados", description: `Se cargó la última acta para la cédula ${cedulaParaBuscar}.` });
+                toast({ title: "Equipo Encontrado", description: `Se cargó la información del equipo y su usuario.` });
+            }
+        } else {
+            const actaAnterior = await findLatestActaByCedula(trimmedSearchTerm);
+            if (actaAnterior) {
+                dataToSet = actaAnterior;
+                toast({ title: "Datos de Acta Anterior Cargados", description: `Se cargó la última acta para la cédula ${trimmedSearchTerm}.` });
+            } else {
+                const equiposInventario = await getInventarioEquiposByCedula(trimmedSearchTerm);
+                 if (equiposInventario.length > 0) {
+                     const eqPrincipal = equiposInventario.find(e => ["PORTATIL", "ESCRITORIO", "TODO EN UNO"].includes(e.tipo || '')) || equiposInventario[0];
+                     dataToSet = {
+                        nombreUsuario: eqPrincipal.usuarioAsignado,
+                        cedula: eqPrincipal.cedula,
+                        cargo: eqPrincipal.cargo,
+                        sede: eqPrincipal.ubicacion,
+                        equipos: equiposInventario.map(e => ({ tipo: e.tipo, marca: e.marca, modelo: e.modelo, serial: e.serial, placa: e.placa }))
+                    };
+                    toast({ title: "Datos de Usuario Encontrados", description: `Se encontraron ${equiposInventario.length} equipos para el usuario.` });
                 }
             }
         }
         
         if (dataToSet) {
-            Object.entries(dataToSet).forEach(([key, value]) => {
-                 if (key === 'fechaMantenimiento' && value) {
-                    setValue(key as keyof ActaData, new Date(value as string));
-                } else if(key !== 'equipos') {
-                    setValue(key as keyof ActaData, value as any);
-                }
+            reset({
+              ...getValues(),
+              ...dataToSet,
+              fechaMantenimiento: getValues('fechaMantenimiento') || new Date(),
+              status: 'Borrador'
             });
-            if(dataToSet.equipos){
-                 setValue('equipos', dataToSet.equipos);
-            }
         } else {
             toast({ title: "Sin resultados", description: "No se encontró información para la búsqueda.", variant: "default" });
         }
@@ -182,45 +170,32 @@ const Step1 = ({ isReadOnly }: { isReadOnly?: boolean }) => {
     return (
       <div className="space-y-6">
         <Card>
-            <CardHeader>
-                <CardTitle>Paso 1: Información General</CardTitle>
-                <CardDescription>Diligencia los datos del usuario y equipo. Puedes buscar por cédula, serial o placa para autocompletar la información.</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-6">
-                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 items-end">
-                    <FormField control={control} name="fechaMantenimiento" render={({ field }) => (
-                      <FormItem className="flex flex-col"><FormLabel>Fecha de Mantenimiento</FormLabel><DatePicker date={field.value ? new Date(field.value) : undefined} setDate={(d) => field.onChange(d?.toISOString())} /></FormItem>
-                    )} />
+          <CardHeader>
+            <CardTitle>Paso 1: Información del Usuario y Equipo</CardTitle>
+            <CardDescription>Busca por cédula, serial o placa para autocompletar la información, o diligencia manualmente.</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-6">
+            <div className="flex flex-col sm:flex-row gap-2 items-end">
+                <div className="flex-grow w-full sm:w-auto">
+                    <Label>Buscar por Cédula, Serial o Placa</Label>
+                    <Input value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} onKeyDown={(e) => {if(e.key === 'Enter') {e.preventDefault(); handleSearch()}}} placeholder="Cédula, serial o placa..." />
                 </div>
-
-                <div className="space-y-4 p-4 border rounded-lg bg-muted/30">
-                    <h3 className="font-semibold text-md">Datos del Solicitante y Responsable</h3>
-                    <div className="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
-                        <FormItem className="md:col-span-2">
-                            <FormLabel>Buscar por Cédula, Serial o Placa</FormLabel>
-                            <div className="flex gap-2">
-                                <Input value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} onKeyDown={(e) => {if(e.key === 'Enter') {e.preventDefault(); handleSearch()}}} placeholder="Cédula, serial o placa..." />
-                                <Button type="button" size="icon" onClick={handleSearch} disabled={isSearching}><Search className="h-4 w-4"/></Button>
-                            </div>
-                        </FormItem>
-                        <FormField control={control} name="nombreUsuario" render={({ field }) => (<FormItem className="md:col-span-2"><FormLabel>Nombre del Usuario</FormLabel><FormControl><Input {...field} value={field.value || ''} /></FormControl><FormMessage/></FormItem>)}/>
-                        <FormField control={control} name="responsable" render={({ field }) => (<FormItem className="md:col-span-2"><FormLabel>Responsable</FormLabel><FormControl><Input {...field} value={field.value || ''} /></FormControl></FormItem>)} />
-                        <FormField control={control} name="idUsuarioRed" render={({ field }) => (<FormItem><FormLabel>ID Usuario en Red</FormLabel><FormControl><Input {...field} value={field.value || ''} placeholder="usuario.red"/></FormControl></FormItem>)} />
-                        <FormField control={control} name="tel" render={({ field }) => (<FormItem><FormLabel>Teléfono</FormLabel><FormControl><Input {...field} value={field.value || ''} placeholder="Celular o fijo"/></FormControl></FormItem>)} />
-                    </div>
-                </div>
-
-                <div className="space-y-4 p-4 border rounded-lg bg-muted/30">
-                    <h3 className="font-semibold text-md">Datos de Ubicación y Equipo</h3>
-                     <div className="grid grid-cols-1 md:grid-cols-5 gap-4 items-end">
-                        <FormField control={control} name="nombreEquipo" render={({ field }) => (<FormItem className="md:col-span-2"><FormLabel>Nombre del Equipo</FormLabel><FormControl><Input {...field} value={field.value || ''} /></FormControl></FormItem>)} />
-                        <FormField control={control} name="area" render={({ field }) => (<FormItem><FormLabel>Ubicación/Área</FormLabel><FormControl><Input {...field} value={field.value || ''} placeholder="Ej. Gestión y Soporte"/></FormControl></FormItem>)} />
-                        <FormField control={control} name="sede" render={({ field }) => (<FormItem><FormLabel>Sede</FormLabel><FormControl><Input {...field} value={field.value || ''} /></FormControl></FormItem>)} />
-                        <FormField control={control} name="piso" render={({ field }) => (<FormItem><FormLabel>Piso</FormLabel><FormControl><Input {...field} value={field.value || ''} /></FormControl></FormItem>)} />
-                        <FormField control={control} name="puesto" render={({ field }) => (<FormItem><FormLabel>Puesto</FormLabel><FormControl><Input {...field} value={field.value || ''} /></FormControl></FormItem>)} />
-                     </div>
-                </div>
-            </CardContent>
+                <Button type="button" className="w-full sm:w-auto" onClick={handleSearch} disabled={isSearching}>
+                    {isSearching ? <Loader2 className="mr-2 h-4 w-4 animate-spin"/> : <Search className="mr-2 h-4 w-4"/>}
+                    Buscar
+                </Button>
+            </div>
+            
+            <div className="grid grid-cols-1 md:grid-cols-4 gap-4 border-t pt-6">
+                <FormField control={control} name="nombreUsuario" render={({ field }) => (<FormItem className="md:col-span-2"><FormLabel>Nombre de Usuario</FormLabel><FormControl><Input {...field} value={field.value || ''} /></FormControl><FormMessage/></FormItem>)}/>
+                <FormField control={control} name="cedula" render={({ field }) => (<FormItem className="md:col-span-2"><FormLabel>Cédula</FormLabel><FormControl><Input {...field} value={field.value || ''} /></FormControl><FormMessage/></FormItem>)}/>
+                <FormField control={control} name="cargo" render={({ field }) => (<FormItem className="md:col-span-3"><FormLabel>Cargo</FormLabel><FormControl><Input {...field} value={field.value || ''} /></FormControl><FormMessage/></FormItem>)}/>
+                <FormField control={control} name="nivel" render={({ field }) => (<FormItem><FormLabel>Nivel</FormLabel><FormControl><Input {...field} value={field.value || ''} /></FormControl><FormMessage/></FormItem>)}/>
+                <FormField control={control} name="sede" render={({ field }) => (<FormItem className="md:col-span-2"><FormLabel>Sede</FormLabel><FormControl><Input {...field} value={field.value || ''} /></FormControl><FormMessage/></FormItem>)}/>
+                <FormField control={control} name="piso" render={({ field }) => (<FormItem><FormLabel>Piso</FormLabel><FormControl><Input {...field} value={field.value || ''} /></FormControl><FormMessage/></FormItem>)}/>
+                <FormField control={control} name="tel" render={({ field }) => (<FormItem><FormLabel>Teléfono</FormLabel><FormControl><Input {...field} value={field.value || ''} /></FormControl><FormMessage/></FormItem>)}/>
+            </div>
+          </CardContent>
         </Card>
         
         <Card>
