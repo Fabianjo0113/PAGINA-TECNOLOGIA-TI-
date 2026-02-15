@@ -128,10 +128,10 @@ type ComponenteKey = typeof ComponentesEnum[number];
 
 const ComponentesSchema = z.object(
   Object.fromEntries(
-    ComponentesEnum.map(key => [key, z.boolean().optional().default(true)])
+    ComponentesEnum.map(key => [key, z.boolean().optional().default(false)])
   ) as Record<ComponenteKey, z.ZodOptional<z.ZodDefault<z.ZodBoolean>>>
 ).default(Object.fromEntries(
-  ComponentesEnum.map(key => [key, true])
+  ComponentesEnum.map(key => [key, false])
 ) as Record<ComponenteKey, boolean>);
 
 const TaskItemSchema = z.object({
@@ -919,4 +919,3 @@ export const MaintenancePlanSchema = z.object({
   tasks: z.array(z.string()).describe("Una lista de tareas específicas y accionables para la visita."),
 });
 export type MaintenancePlan = z.infer<typeof MaintenancePlanSchema>;
-

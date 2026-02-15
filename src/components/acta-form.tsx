@@ -1,11 +1,10 @@
 
-
 "use client";
 
 import React, { useRef, useState, useEffect, useCallback, useMemo } from 'react';
 import { useForm, Controller, UseFormReturn, useFieldArray, FormProvider, useFormContext, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { ActaDataSchema, type ActaData, hardwareSoftwareTasksList, conectividadTasksList, capacitacionTasksList, evidenciasTasksList, sanitizeTaskKey, equipoMarcas, equipoTipos } from '@/lib/schema';
+import { ActaDataSchema, type ActaData, hardwareSoftwareTasksList, conectividadTasksList, capacitacionTasksList, evidenciasTasksList, sanitizeTaskKey, equipoMarcas, equipoTipos, ComponentesEnum } from '@/lib/schema';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -120,19 +119,29 @@ const Step1 = ({ isReadOnly }: { isReadOnly?: boolean }) => {
                 cedula: equipoPorIdentificador.cedula,
                 cargo: equipoPorIdentificador.cargo,
                 sede: equipoPorIdentificador.ubicacion,
-                equipos: [
-                    { tipo: equipoPorIdentificador.tipo, marca: equipoPorIdentificador.marca, modelo: equipoPorIdentificador.modelo, serial: equipoPorIdentificador.serial, placa: equipoPorIdentificador.placa }, 
-                    ...(equipoPorIdentificador.dispositivosAdicionales || [])
-                ]
+                equipos: [{
+                    tipo: equipoPorIdentificador.tipo,
+                    marca: equipoPorIdentificador.marca,
+                    modelo: equipoPorIdentificador.modelo,
+                    serial: equipoPorIdentificador.serial,
+                    placa: equipoPorIdentificador.placa,
+                }, ...(equipoPorIdentificador.dispositivosAdicionales || [])]
             };
             
-            const actaAnterior = await findLatestActaByCedula(equipoPorIdentificador.cedula || trimmedSearchTerm);
-            if (actaAnterior) {
-                dataToSet = { ...actaAnterior, equipos: dataToSet.equipos }; // Combine, keeping equipment from inventory
-                toast({ title: "Datos Combinados", description: `Se cargó el equipo y se completó con datos del acta anterior.` });
+            // Prioritize data from a previous act if available
+            const cedulaParaBuscar = equipoPorIdentificador.cedula || (dataToSet.cedula);
+            if(cedulaParaBuscar) {
+                const actaAnterior = await findLatestActaByCedula(cedulaParaBuscar);
+                if (actaAnterior) {
+                    dataToSet = { ...actaAnterior, equipos: dataToSet.equipos }; // Combine, keeping equipment from inventory
+                    toast({ title: "Datos Combinados", description: `Se cargó el equipo y se completó con datos del acta anterior.` });
+                } else {
+                    toast({ title: "Equipo Encontrado", description: `Se cargó la información del equipo y su usuario.` });
+                }
             } else {
-                toast({ title: "Equipo Encontrado", description: `Se cargó la información del equipo y su usuario.` });
+                 toast({ title: "Equipo Encontrado", description: `Se cargó la información del equipo y su usuario.` });
             }
+
         } else {
             const actaAnterior = await findLatestActaByCedula(trimmedSearchTerm);
             if (actaAnterior) {
@@ -240,6 +249,35 @@ const Step1 = ({ isReadOnly }: { isReadOnly?: boolean }) => {
                 <Button type="button" variant="outline" onClick={() => append({ tipo: '', marca: '', modelo: '', serial: '', placa: '' })}>
                     <PlusCircle className="mr-2 h-4 w-4" /> Añadir Equipo Manualmente
                 </Button>
+
+                 <div className="border-t pt-6 mt-6">
+                    <Label className="text-base font-semibold text-foreground">Componentes</Label>
+                    <p className="text-sm text-muted-foreground mb-4">Selecciona los componentes que se incluyen o revisan con el equipo.</p>
+                    <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2">
+                        {ComponentesEnum.map((componente) => (
+                            <FormField
+                                key={componente}
+                                control={control}
+                                name={`componentes.${componente}`}
+                                render={({ field }) => (
+                                    <FormItem className="flex flex-row items-center space-x-2 space-y-0 rounded-lg border bg-muted/30 p-3">
+                                        <FormControl>
+                                            <Checkbox
+                                                checked={field.value}
+                                                onCheckedChange={field.onChange}
+                                                disabled={isReadOnly}
+                                            />
+                                        </FormControl>
+                                        <FormLabel className="text-sm font-normal cursor-pointer">
+                                            {componente}
+                                        </FormLabel>
+                                    </FormItem>
+                                )}
+                            />
+                        ))}
+                    </div>
+                </div>
+
             </CardContent>
         </Card>
       </div>
