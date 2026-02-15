@@ -1,8 +1,8 @@
 
 "use client";
 
-import { findActas, saveActa, getInventarioEquiposByCedula } from '@/lib/actions/actas';
-import { findInventarioByIdentifier } from '@/lib/actions/inventory';
+import { findActas, saveActa } from '@/lib/actions/actas';
+import { findInventarioByIdentifier, getInventarioEquiposByCedula } from '@/lib/actions/inventory';
 import { findPersonalByCedula } from '@/lib/actions/planta-personal';
 import { saveEntregaRetiroActa } from '@/lib/actions/actas-entrega-retiro';
 import { saveInformeTecnico } from '@/lib/actions/informes-tecnicos';
