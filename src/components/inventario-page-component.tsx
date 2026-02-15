@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
@@ -25,7 +24,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuCheckboxItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
-import { MoreHorizontal, PlusCircle, User, FileDown, FileUp, Pencil, Trash2, Loader2, Calendar, ChevronRight, Wrench, CheckCircle, Package, AlertTriangle, XCircle, SlidersHorizontal, MapPin, Building, ShieldCheck, Info, Barcode, Eye, QrCode, X, ChevronDown, List, LayoutGrid, Mail, Copy, Check, HeartPulse, Barcode as BarcodeIcon, FileText, Printer, BarChart } from 'lucide-react';
+import { MoreHorizontal, PlusCircle, User, FileDown, FileUp, Pencil, Trash2, Loader2, Calendar, ChevronRight, Wrench, CheckCircle, Package, AlertTriangle, XCircle, SlidersHorizontal, MapPin, Building, ShieldCheck, Info, Barcode, Eye, QrCode, X, ChevronDown, List, LayoutGrid, Mail, Copy, Check, HeartPulse, Barcode as BarcodeIcon, FileText, Printer, BarChart, ChevronLeft } from 'lucide-react';
 import Link from 'next/link';
 import { useToast } from "@/hooks/use-toast";
 import {
@@ -71,7 +70,7 @@ import { DataTableViewOptions } from '@/components/ui/data-table-view-options';
 import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
 import { InventarioForm } from '@/components/inventario-form';
 import { EquipoCard } from '@/components/equipo-card';
-import { differenceInDays, format, isToday, isValid } from 'date-fns';
+import { differenceInDays, format, isToday, isValid, addMonths, startOfWeek, endOfWeek, startOfMonth, endOfMonth, eachDayOfInterval, isSameMonth, isSameDay } from 'date-fns';
 import { jsPDF } from 'jspdf';
 import 'jspdf-autotable';
 import type { UserOptions } from 'jspdf-autotable';
@@ -89,6 +88,8 @@ import { Cpu, HardDrive } from 'lucide-react';
 import { writeBatch, doc } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { saveAs } from 'file-saver';
+import { es } from 'date-fns/locale';
+import { Skeleton } from '@/components/ui/skeleton';
 
 
 interface jsPDFWithAutoTable extends jsPDF {
@@ -150,6 +151,125 @@ const perifericosConfig = [
 ];
 
 const allExportHeaders = [...mainHeadersOrdered, ...perifericosConfig.flatMap(p => Object.keys(p.headers))];
+
+interface MaintenanceScheduleProps {
+  equipos: (InventarioEquipoData & { id: string })[];
+  onSedeClick: (sede: string) => void;
+  panicMode: boolean;
+  overdueItems: string[];
+}
+
+function MaintenanceSchedule({ equipos, onSedeClick, panicMode, overdueItems }: MaintenanceScheduleProps) {
+  const [currentDate, setCurrentDate] = useState(new Date());
+  const [scheduledVisits, setScheduledVisits] = useState<(MantenimientoProgramadoData & { id: string })[]>([]);
+  const [loadingSchedule, setLoadingSchedule] = useState(true);
+
+  useEffect(() => {
+    const fetchSchedule = async () => {
+      setLoadingSchedule(true);
+      const visits = await getMantenimientosProgramados();
+      setScheduledVisits(visits);
+      setLoadingSchedule(false);
+    };
+    fetchSchedule();
+  }, []);
+
+  const start = startOfWeek(startOfMonth(currentDate), { weekStartsOn: 1 });
+  const end = endOfWeek(endOfMonth(currentDate), { weekStartsOn: 1 });
+  const days = eachDayOfInterval({ start, end });
+  const weekdays = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"];
+
+  const changeMonth = (amount: number) => {
+    setCurrentDate(prev => addMonths(prev, amount));
+  };
+  
+  if (loadingSchedule) {
+    return <Skeleton className="h-[500px] w-full" />;
+  }
+
+  // Group overdue items by 'ubicacion'
+  const overdueByLocation = overdueItems.reduce((acc, itemId) => {
+    const item = equipos.find(e => e.id === itemId);
+    if (item && item.ubicacion) {
+        if (!acc[item.ubicacion]) {
+            acc[item.ubicacion] = 0;
+        }
+        acc[item.ubicacion]++;
+    }
+    return acc;
+  }, {} as Record<string, number>);
+
+  return (
+    <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div className="md:col-span-2">
+            <Card>
+                <CardHeader>
+                    <div className="flex justify-between items-center">
+                        <div>
+                            <CardTitle>Cronograma de Mantenimiento</CardTitle>
+                            <CardDescription>Visualización de visitas programadas.</CardDescription>
+                        </div>
+                        <div className="flex items-center gap-2">
+                            <Button variant="outline" size="icon" onClick={() => changeMonth(-1)}><ChevronLeft className="h-4 w-4" /></Button>
+                            <h2 className="text-lg font-semibold capitalize w-36 text-center">
+                                {format(currentDate, 'MMMM yyyy', { locale: es })}
+                            </h2>
+                            <Button variant="outline" size="icon" onClick={() => changeMonth(1)}><ChevronRight className="h-4 w-4" /></Button>
+                        </div>
+                    </div>
+                </CardHeader>
+                <CardContent>
+                    <div className="grid grid-cols-7 border-t border-l">
+                        {weekdays.map(day => (
+                            <div key={day} className="text-center font-semibold text-xs p-2 border-b border-r bg-muted">
+                                {day}
+                            </div>
+                        ))}
+                        {days.map(day => {
+                            const isCurrentMonth = isSameMonth(day, currentDate);
+                            const isTodayFlag = isSameDay(day, new Date());
+                            const dayVisits = scheduledVisits.filter(v => isSameDay(new Date(v.startDate), day));
+                            
+                            return (
+                                <div key={day.toString()} className={cn("h-24 border-b border-r p-1 flex flex-col gap-1 overflow-y-auto text-xs", !isCurrentMonth && "bg-gray-50 text-muted-foreground")}>
+                                     <span className={cn("font-medium", isTodayFlag && "bg-primary text-primary-foreground rounded-full w-5 h-5 flex items-center justify-center")}>
+                                        {format(day, 'd')}
+                                    </span>
+                                    <div className="space-y-1">
+                                        {dayVisits.map(visit => (
+                                            <div key={visit.id} className="p-1 rounded bg-blue-100 text-blue-800 text-[10px] truncate cursor-pointer" onClick={() => onSedeClick(visit.municipio)}>
+                                                {visit.title}
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+                            );
+                        })}
+                    </div>
+                </CardContent>
+            </Card>
+        </div>
+        <div className="md:col-span-1">
+             <Card className={cn(panicMode && 'panic-mode')}>
+                <CardHeader>
+                    <CardTitle className="flex items-center gap-2 text-destructive"><AlertTriangle/> Alertas de Mantenimiento</CardTitle>
+                </CardHeader>
+                <CardContent>
+                    <p className="text-sm mb-4">Sedes con equipos que tienen más de 180 días sin mantenimiento.</p>
+                    <div className="space-y-2">
+                        {Object.entries(overdueByLocation).length > 0 ? Object.entries(overdueByLocation).map(([sede, count]) => (
+                            <div key={sede} onClick={() => onSedeClick(sede)} className="flex justify-between items-center p-2 rounded-md bg-red-50 hover:bg-red-100 cursor-pointer">
+                                <span className="font-semibold text-red-800">{sede}</span>
+                                <Badge variant="destructive">{count} {count > 1 ? 'equipos' : 'equipo'}</Badge>
+                            </div>
+                        )) : <p className="text-sm text-muted-foreground text-center py-4">¡Todo al día! No hay equipos con mantenimiento vencido.</p>}
+                    </div>
+                </CardContent>
+            </Card>
+        </div>
+    </div>
+  );
+}
 
 
 export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescription, customColumns }: InventarioPageComponentProps) {
