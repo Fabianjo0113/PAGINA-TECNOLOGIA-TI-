@@ -63,13 +63,18 @@ export function TaskForm({ task, onSuccess, userId }: TaskFormProps) {
     const status = watch('status');
     const watchedRegional = watch('regional');
 
+    const userInventory = useMemo(() => {
+        if (!userId || !inventory.length) return [];
+        return inventory; // Allowing all inventory for now
+    }, [userId, inventory]);
+
     const inventoryOptions = useMemo(() => {
         if (inventoryLoading) return [];
-        return inventory.map(item => ({
+        return userInventory.map(item => ({
             value: item.id,
-            label: `${item.nombreEquipo || item.nombre} (S/N: ${item.serial || 'N/A'})`,
+            label: `${item.nombreEquipo} (S/N: ${item.serial || 'N/A'})`,
         }));
-    }, [inventory, inventoryLoading]);
+    }, [userInventory, inventoryLoading]);
 
     useEffect(() => {
         async function loadUsers() {
@@ -187,13 +192,13 @@ export function TaskForm({ task, onSuccess, userId }: TaskFormProps) {
             </DialogHeader>
             <Form {...form}>
                 <form onSubmit={handleHookSubmit(onSubmit)} className="space-y-4 py-4 max-h-[70vh] overflow-y-auto pr-4">
-                    <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-                        <div className="md:col-span-4">
+                   <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div className="md:col-span-3">
                             <FormField control={form.control} name="title" render={({ field }) => (
                                 <FormItem><FormLabel>Título</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
                             )} />
                         </div>
-                        <div className="md:col-span-2">
+                         <div className="md:col-span-1">
                              <FormField
                                 control={form.control}
                                 name="regional"
@@ -215,7 +220,7 @@ export function TaskForm({ task, onSuccess, userId }: TaskFormProps) {
                                 )}
                             />
                         </div>
-                        <div className="md:col-span-2">
+                        <div className="md:col-span-1">
                             <FormField
                                 control={form.control}
                                 name="municipio"
@@ -237,31 +242,51 @@ export function TaskForm({ task, onSuccess, userId }: TaskFormProps) {
                                 )}
                             />
                         </div>
-                        <div className="md:col-span-4">
-                            <FormField
-                                control={form.control}
-                                name="assetId"
-                                render={({ field }) => (
-                                    <FormItem>
-                                        <FormLabel>Activo del Inventario (Opcional)</FormLabel>
-                                        <Select onValueChange={(value) => field.onChange(value === "none" ? null : value)} value={field.value || 'none'}>
-                                            <FormControl><SelectTrigger><SelectValue placeholder="Selecciona un equipo..." /></SelectTrigger></FormControl>
-                                            <SelectContent>
-                                                <ScrollArea className="h-60">
-                                                    <SelectItem value="none">Ninguno</SelectItem>
-                                                    {inventoryOptions.map(option => (
-                                                        <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>
-                                                    ))}
-                                                </ScrollArea>
-                                            </SelectContent>
-                                        </Select>
-                                        <FormMessage />
-                                    </FormItem>
-                                )}
-                            />
+                        <div className="md:col-span-1">
+                            <FormField control={form.control} name="assigneeId" render={({ field }) => (
+                                <FormItem>
+                                    <FormLabel>Asignado a</FormLabel>
+                                    <Select
+                                        onValueChange={(value) => {
+                                            field.onChange(value === "UNASSIGNED" ? null : value);
+                                        }}
+                                        value={field.value || 'UNASSIGNED'}
+                                    >
+                                        <FormControl><SelectTrigger><SelectValue placeholder="Sin asignar"/></SelectTrigger></FormControl>
+                                        <SelectContent>
+                                            <SelectItem value="UNASSIGNED">Sin asignar</SelectItem>
+                                            {users.map(u => (
+                                                <SelectItem key={u.id} value={u.id!}>
+                                                    {u.displayName}
+                                                </SelectItem>
+                                            ))}
+                                        </SelectContent>
+                                    </Select>
+                                    <FormMessage />
+                                </FormItem>
+                            )} />
+                        </div>
+                        <div className="md:col-span-3">
+                            <FormField control={form.control} name="assetId" render={({ field }) => (
+                                <FormItem>
+                                    <FormLabel>Activo del Inventario (Opcional)</FormLabel>
+                                    <Select onValueChange={(value) => field.onChange(value === "none" ? null : value)} value={field.value || 'none'}>
+                                        <FormControl><SelectTrigger><SelectValue placeholder="Selecciona un equipo..." /></SelectTrigger></FormControl>
+                                        <SelectContent>
+                                            <ScrollArea className="h-60">
+                                                <SelectItem value="none">Ninguno</SelectItem>
+                                                {inventoryOptions.map(option => (
+                                                    <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>
+                                                ))}
+                                            </ScrollArea>
+                                        </SelectContent>
+                                    </Select>
+                                    <FormMessage />
+                                </FormItem>
+                            )} />
                         </div>
                         {selectedAssetInfo && (
-                             <div className="md:col-span-4">
+                             <div className="md:col-span-3">
                                 <Card className="bg-muted/50">
                                     <CardContent className="p-3 text-xs grid grid-cols-2 gap-x-4 gap-y-1">
                                         <div className="flex items-center gap-2 text-muted-foreground">
@@ -277,35 +302,24 @@ export function TaskForm({ task, onSuccess, userId }: TaskFormProps) {
                             </div>
                         )}
                         {selectedAssetInfo && selectedAssetInfo.dispositivosAdicionales && selectedAssetInfo.dispositivosAdicionales.length > 0 && (
-                            <div className="md:col-span-4">
-                                <FormField
-                                    control={form.control}
-                                    name="peripheralSerial"
-                                    render={({ field }) => (
-                                        <FormItem>
-                                            <FormLabel>Periférico Específico (Opcional)</FormLabel>
-                                            <Select
-                                                onValueChange={(value) => field.onChange(value === "NONE" ? null : value)}
-                                                value={field.value || "NONE"}
-                                            >
-                                                <FormControl>
-                                                    <SelectTrigger>
-                                                        <SelectValue placeholder="Seleccionar un periférico..."/>
-                                                    </SelectTrigger>
-                                                </FormControl>
-                                                <SelectContent>
-                                                    <SelectItem value="NONE">Ninguno (Tarea para el equipo principal)</SelectItem>
-                                                    {selectedAssetInfo.dispositivosAdicionales.map((p, index) => (
-                                                        <SelectItem key={p.serial || `perif-${index}`} value={p.serial || `no-serial-${index}`}>
-                                                            {p.tipo} {p.marca} (S/N: {p.serial || 'No especificado'})
-                                                        </SelectItem>
-                                                    ))}
-                                                </SelectContent>
-                                            </Select>
-                                            <FormMessage />
-                                        </FormItem>
-                                    )}
-                                />
+                            <div className="md:col-span-3">
+                                <FormField control={form.control} name="peripheralSerial" render={({ field }) => (
+                                    <FormItem>
+                                        <FormLabel>Periférico Específico (Opcional)</FormLabel>
+                                        <Select onValueChange={(value) => field.onChange(value === "NONE" ? null : value)} value={field.value || "NONE"}>
+                                            <FormControl><SelectTrigger><SelectValue placeholder="Seleccionar un periférico..."/></SelectTrigger></FormControl>
+                                            <SelectContent>
+                                                <SelectItem value="NONE">Ninguno (Tarea para el equipo principal)</SelectItem>
+                                                {selectedAssetInfo.dispositivosAdicionales.map((p, index) => (
+                                                    <SelectItem key={p.serial || `perif-${index}`} value={p.serial || `no-serial-${index}`}>
+                                                        {p.tipo} {p.marca} (S/N: {p.serial || 'No especificado'})
+                                                    </SelectItem>
+                                                ))}
+                                            </SelectContent>
+                                        </Select>
+                                        <FormMessage />
+                                    </FormItem>
+                                )} />
                             </div>
                         )}
                         <div className="md:col-span-1">
@@ -318,50 +332,18 @@ export function TaskForm({ task, onSuccess, userId }: TaskFormProps) {
                                 <FormItem><FormLabel>Prioridad</FormLabel><Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger><SelectValue/></SelectTrigger></FormControl><SelectContent><SelectItem value="BAJA">Baja</SelectItem><SelectItem value="MEDIA">Media</SelectItem><SelectItem value="ALTA">Alta</SelectItem><SelectItem value="URGENTE">Urgente</SelectItem></SelectContent></Select><FormMessage /></FormItem>
                             )} />
                         </div>
-                        <div className="md:col-span-1">
-                            <FormField
-                                control={form.control}
-                                name="assigneeId"
-                                render={({ field }) => (
-                                    <FormItem>
-                                        <FormLabel>Asignado a</FormLabel>
-                                        <Select
-                                            onValueChange={(value) => {
-                                                field.onChange(value === "UNASSIGNED" ? null : value);
-                                            }}
-                                            value={field.value || 'UNASSIGNED'}
-                                        >
-                                            <FormControl>
-                                                <SelectTrigger>
-                                                    <SelectValue placeholder="Sin asignar"/>
-                                                </SelectTrigger>
-                                            </FormControl>
-                                            <SelectContent>
-                                                <SelectItem value="UNASSIGNED">Sin asignar</SelectItem>
-                                                {users.map(u => (
-                                                    <SelectItem key={u.id} value={u.id!}>
-                                                        {u.displayName}
-                                                    </SelectItem>
-                                                ))}
-                                            </SelectContent>
-                                        </Select>
-                                        <FormMessage />
-                                    </FormItem>
-                                )}
-                            />
-                        </div>
-                        <div className="md:col-span-1">
+                         <div className="md:col-span-1">
                             <FormField control={form.control} name="dueDate" render={({ field }) => (
                                 <FormItem className="flex flex-col"><FormLabel>Fecha Límite</FormLabel><DatePicker date={field.value || undefined} setDate={(date) => field.onChange(date)} /></FormItem>
                             )} />
                         </div>
-                        <div className="md:col-span-4">
+                        <div className="md:col-span-3">
                             <FormField control={form.control} name="description" render={({ field }) => (
                                 <FormItem><FormLabel>Descripción</FormLabel><FormControl><Textarea {...field} rows={4} /></FormControl><FormMessage /></FormItem>
                             )} />
                         </div>
                         {(status === 'EN CURSO' || status === 'COMPLETADO' || status === 'EN ESPERA') && (
-                            <div className="md:col-span-4">
+                            <div className="md:col-span-3">
                                 <FormField control={form.control} name="resolutionDetails" render={({ field }) => (
                                     <FormItem>
                                         <FormLabel>Observaciones de la Revisión</FormLabel>
