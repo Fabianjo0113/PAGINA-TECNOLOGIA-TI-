@@ -136,6 +136,21 @@ const AlertaFallasCard = ({ data }: { data: { name: string, value: number }[] })
     )
 }
 
+const KpiCard = ({ title, value, icon: Icon, colorClass, description }: { title: string; value: string | number | React.ReactNode; icon: React.ElementType; colorClass: string, description?: string }) => (
+    <div className="flex items-center justify-between rounded-lg border bg-card p-4 shadow-sm">
+        <div>
+            <p className="text-sm font-medium text-muted-foreground">{title}</p>
+            <div className="flex items-baseline gap-x-2">
+                <span className="text-2xl font-bold text-foreground">{value}</span>
+                {description && <p className="text-xs text-muted-foreground">{description}</p>}
+            </div>
+        </div>
+        <div className="kpi-icon opacity-80">
+            <Icon className={cn("h-6 w-6", colorClass)} />
+        </div>
+    </div>
+);
+
 function DashboardPageContent() {
   const { userProfile, loading: authLoading } = useAuth();
   const { products: inventario, loading: inventoryLoading, sedes } = useInventory();
