@@ -1,6 +1,7 @@
+
 'use client';
 
-import React, { useEffect, useState, useMemo } from 'react';
+import React, { useEffect, useState, useMemo, useRef } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { TaskSchema, type TaskData, type UserProfileData, type InventarioEquipoData } from '@/lib/schema';
@@ -24,6 +25,7 @@ import { es } from 'date-fns/locale';
 import { useInventory } from '@/contexts/inventory-context';
 import { getInitials } from '@/lib/utils';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+import { ScrollArea } from '../ui/scroll-area';
 
 interface TaskFormProps {
     task?: (TaskData & { id: string }) | null;
@@ -35,7 +37,7 @@ export function TaskForm({ task, onSuccess, userId }: TaskFormProps) {
     const { toast } = useToast();
     const [isLoading, setIsLoading] = useState(false);
     const [users, setUsers] = useState<UserProfileData[]>([]);
-    const { products: inventory, loading: inventoryLoading } = useInventory();
+    const { products: inventory, loading: inventoryLoading, sedes } = useInventory();
     const [selectedAssetInfo, setSelectedAssetInfo] = useState<InventarioEquipoData | null>(null);
 
     const form = useForm<TaskData>({
@@ -50,11 +52,16 @@ export function TaskForm({ task, onSuccess, userId }: TaskFormProps) {
             assetId: null,
             peripheralSerial: null,
             dueDate: null,
+            regional: '',
+            municipio: '',
         },
     });
     
-    const assetId = form.watch('assetId');
-    const status = form.watch('status');
+    const { control, handleSubmit: handleHookSubmit, setValue, getValues, watch, trigger, reset } = form;
+    
+    const assetId = watch('assetId');
+    const status = watch('status');
+    const watchedRegional = watch('regional');
 
     useEffect(() => {
         async function loadUsers() {
@@ -86,10 +93,36 @@ export function TaskForm({ task, onSuccess, userId }: TaskFormProps) {
                 assetId: null,
                 peripheralSerial: null,
                 dueDate: null,
+                regional: '',
+                municipio: '',
             });
             setSelectedAssetInfo(null);
         }
     }, [task, form, inventory]);
+    
+    const regionalOptions = useMemo(() => {
+        if (!sedes) return [];
+        const uniqueRegionales = [...new Set(sedes.map(s => s.regional).filter(Boolean))];
+        return uniqueRegionales.sort().map(r => ({ label: r, value: r }));
+    }, [sedes]);
+
+    const prevRegional = useRef(watchedRegional);
+
+    useEffect(() => {
+        // If regional changes, reset municipio
+        if (prevRegional.current !== watchedRegional) {
+            setValue('municipio', '');
+        }
+        prevRegional.current = watchedRegional;
+    }, [watchedRegional, setValue]);
+
+    const municipioOptions = useMemo(() => {
+        if (!watchedRegional || !sedes) return [];
+        return sedes
+            .filter(s => s.regional === watchedRegional && s.municipio)
+            .map(s => ({ label: s.municipio, value: s.municipio }))
+            .sort((a, b) => a.label.localeCompare(b.label));
+    }, [watchedRegional, sedes]);
     
     useEffect(() => {
         const fetchAssetInfo = async () => {
@@ -102,20 +135,15 @@ export function TaskForm({ task, onSuccess, userId }: TaskFormProps) {
                     if (!currentDescription || currentDescription.startsWith('Revisión para el equipo:')) {
                        form.setValue('description', `Revisión para el equipo: ${asset.nombreEquipo || 'Equipo sin nombre'} (S/N: ${asset.serial || 'N/A'}) ubicado en ${asset.ubicacion || 'N/A'}.`);
                     }
+                    if (asset.regional) setValue('regional', asset.regional);
+                    if (asset.ubicacion) setValue('municipio', asset.ubicacion);
                 }
             } else {
                 setSelectedAssetInfo(null);
             }
         };
         fetchAssetInfo();
-    }, [assetId, form, inventory]);
-
-    const inventoryOptions = useMemo(() => {
-        return inventory.map(item => ({
-            value: item.id,
-            label: `${item.nombreEquipo || 'Equipo sin nombre'} (Asignado a: ${item.usuarioAsignado || 'N/A'}) - S/N: ${item.serial || 'N/A'}, Placa: ${item.placa || 'N/A'}`,
-        }));
-    }, [inventory]);
+    }, [assetId, form, inventory, getValues, setValue]);
 
     const onSubmit = async (data: TaskData) => {
         if (!userId) {
@@ -150,10 +178,53 @@ export function TaskForm({ task, onSuccess, userId }: TaskFormProps) {
                 </DialogDescription>
             </DialogHeader>
             <Form {...form}>
-                <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4 py-4 max-h-[70vh] overflow-y-auto pr-4">
+                <form onSubmit={handleHookSubmit(onSubmit)} className="space-y-4 py-4 max-h-[70vh] overflow-y-auto pr-4">
                     <FormField control={form.control} name="title" render={({ field }) => (
                         <FormItem><FormLabel>Título</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
                     )} />
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <FormField
+                            control={form.control}
+                            name="regional"
+                            render={({ field }) => (
+                                <FormItem>
+                                    <FormLabel>Regional</FormLabel>
+                                    <Select onValueChange={field.onChange} value={field.value || ''}>
+                                        <FormControl><SelectTrigger><SelectValue placeholder="Seleccionar regional..." /></SelectTrigger></FormControl>
+                                        <SelectContent>
+                                            <ScrollArea className="h-60">
+                                                {regionalOptions.map(option => (
+                                                    <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>
+                                                ))}
+                                            </ScrollArea>
+                                        </SelectContent>
+                                    </Select>
+                                    <FormMessage />
+                                </FormItem>
+                            )}
+                        />
+                        <FormField
+                            control={form.control}
+                            name="municipio"
+                            render={({ field }) => (
+                                <FormItem>
+                                    <FormLabel>Municipio</FormLabel>
+                                    <Select onValueChange={field.onChange} value={field.value || ''} disabled={!watchedRegional}>
+                                        <FormControl><SelectTrigger><SelectValue placeholder={!watchedRegional ? 'Selecciona una regional' : 'Seleccionar municipio...'} /></SelectTrigger></FormControl>
+                                        <SelectContent>
+                                            <ScrollArea className="h-60">
+                                            {municipioOptions.map(option => (
+                                                <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>
+                                            ))}
+                                            </ScrollArea>
+                                        </SelectContent>
+                                    </Select>
+                                    <FormMessage />
+                                </FormItem>
+                            )}
+                        />
+                    </div>
                     
                     <FormField
                         control={form.control}
@@ -164,8 +235,12 @@ export function TaskForm({ task, onSuccess, userId }: TaskFormProps) {
                                 <Select onValueChange={(value) => field.onChange(value === "none" ? null : value)} value={field.value || 'none'}>
                                     <FormControl><SelectTrigger><SelectValue placeholder="Selecciona un equipo..." /></SelectTrigger></FormControl>
                                     <SelectContent>
-                                        <SelectItem value="none">Ninguno</SelectItem>
-                                        {inventoryOptions.map(option => <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>)}
+                                         <ScrollArea className="h-60">
+                                            <SelectItem value="none">Ninguno</SelectItem>
+                                            {inventoryOptions.map(option => (
+                                                <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>
+                                            ))}
+                                        </ScrollArea>
                                     </SelectContent>
                                 </Select>
                                 <FormMessage />

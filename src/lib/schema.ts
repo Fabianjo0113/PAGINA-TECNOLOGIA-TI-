@@ -854,6 +854,8 @@ export const TaskSchema = z.object({
   title: z.string().min(1, "El título es requerido."),
   description: z.string().optional().default(''),
   resolutionDetails: z.string().optional().default(''),
+  regional: z.string().optional(),
+  municipio: z.string().optional(),
   history: z.array(TaskHistoryEntrySchema).optional().default([]),
   status: z.enum(["PENDIENTE", "EN CURSO", "EN ESPERA", "COMPLETADO"]).default("PENDIENTE"),
   priority: z.enum(["BAJA", "MEDIA", "ALTA", "URGENTE"]).default("MEDIA"),
