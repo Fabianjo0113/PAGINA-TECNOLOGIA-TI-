@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { createContext, useContext, ReactNode, useEffect, useState, useCallback } from 'react';
@@ -28,14 +29,12 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
     const [loading, setLoading] = useState(true);
 
     const refreshProducts = useCallback(async () => {
-        setLoading(true);
         try {
             const fetchedProducts = await getInventarioEquipos();
             setProducts(fetchedProducts);
         } catch (error) {
             console.error("Context fetchProducts error:", error);
-        } finally {
-            setLoading(false);
+            setProducts([]);
         }
     }, []);
     
@@ -45,6 +44,7 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
             setMovements(fetchedMovements);
         } catch (error) {
             console.error("Context fetchMovements error:", error);
+            setMovements([]);
         }
     }, []);
 
@@ -54,14 +54,28 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
             setSedes(fetchedSedes);
         } catch (error) {
             console.error("Context fetchSedes error:", error);
+            setSedes([]);
         }
     }, []);
 
     useEffect(() => {
+        const loadAllData = async () => {
+            setLoading(true);
+            try {
+                await Promise.all([
+                    refreshProducts(),
+                    refreshMovements(),
+                    refreshSedes(),
+                ]);
+            } catch (error) {
+                console.error("Error loading inventory context data:", error);
+            } finally {
+                setLoading(false);
+            }
+        };
+
         if (user && !authLoading) {
-            refreshProducts();
-            refreshMovements();
-            refreshSedes();
+            loadAllData();
         } else if (!authLoading) {
             setLoading(false);
         }
