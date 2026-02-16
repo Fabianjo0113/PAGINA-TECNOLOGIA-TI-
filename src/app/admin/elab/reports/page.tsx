@@ -2,7 +2,8 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from 'react';
-import { getOrders, getProducts } from '@/lib/actions/elab-products';
+import { getOrders } from '@/lib/actions/elab-orders';
+import { getProducts } from '@/lib/actions/elab-products';
 import type { OrderData, ProductData } from '@/lib/schema';
 import { PageHeader } from '@/components/page-header';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -20,6 +21,7 @@ import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import Papa from 'papaparse';
+import { useToast } from '@/hooks/use-toast';
 
 const COLORS = ["hsl(var(--chart-1))", "hsl(var(--chart-2))", "hsl(var(--chart-3))", "hsl(var(--chart-4))", "hsl(var(--chart-5))"];
 
@@ -71,6 +73,7 @@ export default function ElabReportsPage() {
     const [statusFilter, setStatusFilter] = useState('all');
     const [categoryFilter, setCategoryFilter] = useState('all');
     const [searchTerm, setSearchTerm] = useState('');
+    const { toast } = useToast();
 
     useEffect(() => {
         async function fetchData() {
@@ -278,7 +281,7 @@ export default function ElabReportsPage() {
                         <BarChart data={topProducts} layout="vertical" margin={{ left: 10, right: 10 }}>
                              <CartesianGrid strokeDasharray="3 3" horizontal={false} />
                              <XAxis type="number" hide />
-                             <YAxis type="category" dataKey="name" width={150} style={{fontSize: 12}} stroke="hsl(var(--muted-foreground))" />
+                             <YAxis dataKey="name" type="category" width={150} style={{fontSize: 12}} stroke="hsl(var(--muted-foreground))" />
                              <Tooltip cursor={{fill: 'hsl(var(--muted))'}} contentStyle={{ backgroundColor: 'hsl(var(--background))' }} formatter={(value: number) => [value, 'Cantidad']} />
                              <Bar dataKey="quantity" fill="hsl(var(--primary))" radius={[0, 4, 4, 0]} name="Unidades"/>
                         </BarChart>
@@ -303,5 +306,3 @@ export default function ElabReportsPage() {
     </div>
   );
 }
-
-    
