@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
@@ -837,7 +838,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
             setIsImporting(false);
         }
     });
-};
+  };
   
   const handleJsonFileChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -976,7 +977,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
               </div>
               
               <Tabs defaultValue={viewMode} onValueChange={(value) => setViewMode(value as any)}>
-                <div className="toolbar-container flex flex-col md:flex-row gap-4 mb-4 items-center">
+                  <div className="toolbar-container sticky top-0 z-10 bg-background/95 backdrop-blur-sm -mx-6 px-6 py-4 mb-4 flex flex-col md:flex-row gap-4 items-center border-b">
                     <div className="relative flex-grow">
                         <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
                         <Input
@@ -1012,7 +1013,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                                 {uniqueRegionalesOptions.map(r => <SelectItem key={r.value} value={r.value}>{r.label}</SelectItem>)}
                             </SelectContent>
                         </Select>
-                        <Select onValueChange={(value) => table.getColumn('ubicacion')?.setFilterValue(value === 'Todos' ? undefined : value)}>
+                        <Select onValueChange={(value) => table.getColumn('ubicacion')?.setFilterValue(value === 'Todos' ? undefined : value)} disabled={!selectedRegional}>
                             <SelectTrigger className="h-12 flex-1 min-w-[150px]">
                                 <SelectValue placeholder="📍 Todas las Sedes" />
                             </SelectTrigger>
@@ -1029,7 +1030,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                 <TabsContent value="grid">
                     {inventoryLoading ? <div className="loader-container"><div className="spinner"></div></div> : (
                       <>
-                        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 2xl:grid-cols-6 gap-4">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-4">
                             {table.getRowModel().rows.length > 0 ? (
                                 table.getRowModel().rows.map(row => (
                                     <EquipoCard key={row.id} equipo={row.original} onSelect={() => handleOpenModal(row.original)} />
@@ -1236,3 +1237,4 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     </>
   );
 }
+
