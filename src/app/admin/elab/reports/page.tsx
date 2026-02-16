@@ -22,6 +22,7 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import Papa from 'papaparse';
 import { useToast } from '@/hooks/use-toast';
+import { AppShell } from '@/components/app-shell';
 
 const COLORS = ["hsl(var(--chart-1))", "hsl(var(--chart-2))", "hsl(var(--chart-3))", "hsl(var(--chart-4))", "hsl(var(--chart-5))"];
 
@@ -62,7 +63,7 @@ function SalesReportsLoading() {
     )
 }
 
-export default function ElabReportsPage() {
+function ElabReportsPageComponent() {
     const [orders, setOrders] = useState<(OrderData & { id: string })[]>([]);
     const [products, setProducts] = useState<(ProductData & { id: string })[]>([]);
     const [loading, setLoading] = useState(true);
@@ -306,3 +307,14 @@ export default function ElabReportsPage() {
     </div>
   );
 }
+
+
+export default function ElabReportsPage() {
+    return (
+        <AppShell>
+            <ElabReportsPageComponent />
+        </AppShell>
+    );
+}
+
+    
