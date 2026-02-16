@@ -61,7 +61,7 @@ export function SedeForm({ sede, onSave, onCancel, isSaving }: SedeFormProps) {
         onSave(data as SedeData);
     };
 
-    const uniqueRegionales = useMemo(() => [...new Set(regionalData.map(item => item.departamento))].map(r => ({label: r, value: r})), []);
+    const uniqueRegionales = useMemo(() => [...new Set(regionalData.map(item => item.departamento).filter(Boolean))].map(r => ({label: r, value: r})), []);
 
     return (
         <Form {...form}>
