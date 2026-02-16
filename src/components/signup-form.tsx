@@ -2,6 +2,8 @@
 "use client";
 
 import React, { useState } from 'react';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -16,7 +18,8 @@ import { useToast } from "@/hooks/use-toast";
 import { UserPlus, Eye, EyeOff, LogIn, Loader2 } from 'lucide-react';
 import { findPersonalByEmail } from '@/lib/actions/planta-personal';
 import Image from 'next/image';
-import Link from 'next/link';
+import { AnimatedBackground } from '@/components/ui/animated-background';
+import { AnimatedParticles } from '@/components/ui/animated-particles';
 
 const ADMIN_EMAIL = 'soporteti.mutualser@gmail.com';
 
@@ -78,7 +81,7 @@ export function SignupForm({ onSignupSuccess }: SignupFormProps) {
         lastName: personalData?.apellidos || '',
         cargo: isSuperAdmin ? 'Administrador del Sistema' : (personalData?.descripcion_cargo || "Sin Cargo"),
         documentoIdentidad: personalData?.identificacion || '',
-        role: userRole,
+        role: [userRole],
       });
       
       toast({

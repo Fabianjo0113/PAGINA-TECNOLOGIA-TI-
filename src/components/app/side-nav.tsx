@@ -32,17 +32,32 @@ const isChildActive = (items: any[], pathname: string): boolean => {
 const NavItem = ({ item, pathname, level = 0 }: { item: any, pathname: string, level?: number }) => {
     const { userPermissions } = useAuth();
     
-    // Permission check
-    if (item.permissions && !userPermissions.has('*') && !userPermissions.has(item.permissions)) {
-        return null;
-    }
-    
+    const hasPermission = (permissions: string | undefined): boolean => {
+        if (!permissions) return true; // Items without permission are always visible
+        if (userPermissions.has('*')) return true;
+        return userPermissions.has(permissions);
+    };
+
+    const hasVisibleChildren = (items: any[]): boolean => {
+        return items.some(child => {
+            if (child.subItems) {
+                return hasVisibleChildren(child.subItems);
+            }
+            return hasPermission(child.permissions);
+        });
+    };
+
     const isGroup = item.subItems && item.subItems.length > 0;
-    const Icon = item.icon;
-    const isActive = item.href && pathname === item.href;
-    const hasActiveChild = isGroup && isChildActive(item.subItems, pathname);
 
     if (isGroup) {
+        // If user is not admin and has no visible children in this group, hide the group.
+        if (!userPermissions.has('*') && !hasVisibleChildren(item.subItems)) {
+            return null;
+        }
+
+        const Icon = item.icon;
+        const hasActiveChild = isChildActive(item.subItems, pathname);
+
         return (
             <AccordionItem value={item.label} className="border-b-0">
                 <AccordionTrigger className={cn(
@@ -64,6 +79,13 @@ const NavItem = ({ item, pathname, level = 0 }: { item: any, pathname: string, l
     }
 
     if (item.href) {
+        if (!hasPermission(item.permissions)) {
+            return null; // Hide link if no permission
+        }
+        
+        const Icon = item.icon;
+        const isActive = pathname === item.href;
+        
         return (
             <Link
                 href={item.href}

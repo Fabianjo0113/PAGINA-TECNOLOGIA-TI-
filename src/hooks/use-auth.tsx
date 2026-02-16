@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { createContext, useContext, useState, useEffect, ReactNode, useCallback } from 'react';
@@ -21,7 +22,7 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
-export function AuthProvider({ children }: { children: ReactNode }) {
+export function AuthProvider({ children }: { children: React.ReactNode }) {
     const { auth } = useFirebase();
     const [user, setUser] = useState<User | null>(null);
     const [userProfile, setUserProfile] = useState<UserProfileData | null>(null);
@@ -30,14 +31,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const router = useRouter();
 
     const fetchUserPermissions = useCallback(async (profile: UserProfileData | null, loggedInUser: User | null) => {
-        // Super-admin check
-        if (profile?.role?.includes('admin')) {
+        const userRoles = profile?.role ? (Array.isArray(profile.role) ? profile.role : [profile.role]) : [];
+        
+        // Super-admin check (case-insensitive)
+        if (userRoles.some(r => r.toLowerCase() === 'admin')) {
             return new Set(['*']);
         }
         
-        if (!profile || !profile.role) return new Set<string>();
-
-        const userRoles = Array.isArray(profile.role) ? profile.role : [profile.role];
+        if (!profile || userRoles.length === 0) return new Set<string>();
 
         try {
             const { roles } = await getRolesAndPermissions();
