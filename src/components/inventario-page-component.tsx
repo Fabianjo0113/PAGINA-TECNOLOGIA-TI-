@@ -401,10 +401,9 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
       accessorKey: 'regional', 
       header: ({ column }) => <DataTableColumnHeader column={column} title={t('regional')} />,
       filterFn: (row, id, value) => {
-        if (!value) return true; // if no filter value, include all rows
+        if (!value || value === 'Todos') return true;
         const rowValue = row.getValue(id) as string | undefined;
-        if (!rowValue) return false; // if row has no value, exclude it
-        // Case-insensitive and accent-insensitive comparison
+        if (!rowValue) return false;
         return rowValue.toLocaleLowerCase('es').normalize("NFD").replace(/[\u0300-\u036f]/g, "") === (value as string).toLocaleLowerCase('es').normalize("NFD").replace(/[\u0300-\u036f]/g, "");
       },
     },
@@ -414,7 +413,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
         accessorKey: 'ubicacion', 
         header: ({ column }) => <DataTableColumnHeader column={column} title={t('location')} />,
         filterFn: (row, id, value) => {
-            if (!value) return true;
+            if (!value || value === 'Todos') return true;
             const rowValue = row.getValue(id) as string | undefined;
             if (!rowValue) return false;
             // Case-insensitive and accent-insensitive comparison
@@ -473,6 +472,8 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     let data = inventario || [];
     if (categoryFilter) {
       data = data.filter(item => item.category === categoryFilter);
+    } else {
+      data = data.filter(item => item.category !== 'Telecomunicaciones');
     }
     return data;
   }, [inventario, categoryFilter]);
@@ -797,7 +798,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                         processorType: limpiar(typedRow['Processor Type']),
                         memoria: limpiar(typedRow['Memoria']),
                         sistemaOperativo: limpiar(typedRow['Sistema operativo']),
-                        category: categoryFilter || limpiar(typedRow['Categoria']),
+                        category: categoryFilter || limpiar(typedRow['Categoria']) || 'General',
                         
                         estado: 'ASIGNADO',
                         padreId: null,
@@ -1028,7 +1029,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                 <TabsContent value="grid">
                     {inventoryLoading ? <div className="loader-container"><div className="spinner"></div></div> : (
                       <>
-                        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-4">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 2xl:grid-cols-6 gap-4">
                             {table.getRowModel().rows.length > 0 ? (
                                 table.getRowModel().rows.map(row => (
                                     <EquipoCard key={row.id} equipo={row.original} onSelect={() => handleOpenModal(row.original)} />
