@@ -24,7 +24,7 @@ import {
   Pie,
   Cell,
   Legend,
-  CartesianGrid
+  CartesianGrid,
 } from 'recharts';
 import { cn } from "@/lib/utils";
 import Link from 'next/link';
@@ -45,6 +45,20 @@ import { PendingApprovalPage } from "@/components/pending-approval-page";
 import { regions } from "@/lib/regional-data";
 import { useInventory } from "@/contexts/inventory-context";
 import { AppShell } from "@/components/app-shell";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+} from "@/components/ui/tabs";
+
 
 const COLORS = {
     'Asignados': "hsl(var(--chart-1))",
@@ -85,20 +99,29 @@ const StatCard = ({ title, value, icon: Icon, href }: { title: string; value: st
     return href ? <Link href={href}>{cardContent}</Link> : cardContent;
 };
 
-const KpiCard = ({ title, value, icon: Icon, colorClass, description }: { title: string; value: string | number | React.ReactNode; icon: React.ElementType; colorClass: string, description?: string }) => (
-    <div className="flex items-center justify-between rounded-lg border bg-card p-4 shadow-sm">
-        <div>
-            <p className="text-sm font-medium text-muted-foreground">{title}</p>
-            <div className="flex items-baseline gap-x-2">
-                <span className="text-2xl font-bold text-foreground">{value}</span>
-                {description && <p className="text-xs text-muted-foreground">{description}</p>}
+const KpiCard = ({ title, value, icon: Icon, colorClass, description, onClick }: { title: string; value: string | number | React.ReactNode; icon: React.ElementType; colorClass: string, description?: string, onClick?: () => void }) => {
+    const Component = onClick ? "button" : "div";
+    return (
+        <Component 
+            className={cn(
+                "flex w-full items-center justify-between rounded-lg border bg-card p-4 shadow-sm text-left", 
+                onClick && "cursor-pointer hover:border-primary/50 transition-all"
+            )} 
+            onClick={onClick}
+        >
+            <div>
+                <p className="text-sm font-medium text-muted-foreground">{title}</p>
+                <div className="flex items-baseline gap-x-2">
+                    <span className="text-2xl font-bold text-foreground">{value}</span>
+                    {description && <p className="text-xs text-muted-foreground">{description}</p>}
+                </div>
             </div>
-        </div>
-        <div className="kpi-icon opacity-80">
-            <Icon className={cn("h-6 w-6", colorClass)} />
-        </div>
-    </div>
-);
+            <div className="kpi-icon opacity-80">
+                <Icon className={cn("h-6 w-6", colorClass)} />
+            </div>
+        </Component>
+    );
+};
 
 
 const ChartCard = ({ title, children, isLoading }: { title: string, children: React.ReactNode, isLoading: boolean }) => (
@@ -160,6 +183,7 @@ function DashboardPageContent() {
   const [dateRange, setDateRange] = useState<DateRange | undefined>({ from: subDays(new Date(), 30), to: new Date() });
   const [regionalFilter, setRegionalFilter] = useState('Todos');
   const [sedeFilter, setSedeFilter] = useState('Todos');
+  const [printerDetailsOpen, setPrinterDetailsOpen] = useState(false);
 
   const [actas, setActas] = useState<ActaData[]>([]);
   const [mantenimientos, setMantenimientos] = useState<MantenimientoProgramadoData[]>([]);
@@ -260,6 +284,35 @@ function DashboardPageContent() {
     return stats;
   }, [filteredInventory]);
 
+  const printerData = useMemo(() => {
+    const printers = filteredInventory.filter(p => (p.tipo || '').toUpperCase().includes('IMPRESORA'));
+
+    const byBrand = printers.reduce((acc, p) => {
+        const brand = p.marca || 'Sin Marca';
+        acc[brand] = (acc[brand] || 0) + 1;
+        return acc;
+    }, {} as Record<string, number>);
+
+    const byLocation = printers.reduce((acc, p) => {
+        const location = p.ubicacion || 'Sin Ubicación';
+        acc[location] = (acc[location] || 0) + 1;
+        return acc;
+    }, {} as Record<string, number>);
+
+    const byModel = printers.reduce((acc, p) => {
+        const model = p.modelo || 'Sin Modelo';
+        acc[model] = (acc[model] || 0) + 1;
+        return acc;
+    }, {} as Record<string, number>);
+
+    return {
+        printers,
+        byBrand: Object.entries(byBrand).map(([name, value]) => ({ name, value })).sort((a,b) => b.value - a.value),
+        byLocation: Object.entries(byLocation).map(([name, value]) => ({ name, value })).sort((a,b) => b.value - a.value),
+        byModel: Object.entries(byModel).map(([name, value]) => ({ name, value })).sort((a,b) => b.value - a.value),
+    };
+}, [filteredInventory]);
+
   const statusDistributionData = useMemo(() => [
     { name: 'Asignados', value: inventoryStats.asignado },
     { name: 'En Bodega', value: inventoryStats.bodega },
@@ -324,7 +377,7 @@ function DashboardPageContent() {
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
             <KpiCard title="Total Activos" value={inventoryStats.total} icon={Network} colorClass="text-blue-500" description={regionalFilter !== 'Todos' || sedeFilter !== 'Todos' ? `de ${inventario.length} total` : undefined} />
             <KpiCard title="Computadores" value={inventoryStats.computadores} icon={Laptop} colorClass="text-green-500" />
-            <KpiCard title="Impresoras" value={inventoryStats.impresoras} icon={Printer} colorClass="text-orange-500" />
+            <KpiCard title="Impresoras" value={inventoryStats.impresoras} icon={Printer} colorClass="text-orange-500" onClick={() => setPrinterDetailsOpen(true)} />
             <KpiCard title="Escáneres" value={inventoryStats.escaneres} icon={Scan} colorClass="text-purple-500" />
         </div>
 
@@ -360,6 +413,72 @@ function DashboardPageContent() {
                 </ChartCard>
             </div>
         </div>
+        <Dialog open={printerDetailsOpen} onOpenChange={setPrinterDetailsOpen}>
+            <DialogContent className="max-w-4xl">
+                <DialogHeader>
+                    <DialogTitle>Detalle de Impresoras</DialogTitle>
+                    <DialogDescription>
+                        Desglose de las {printerData.printers.length} impresoras encontradas según los filtros activos.
+                    </DialogDescription>
+                </DialogHeader>
+                <Tabs defaultValue="marca">
+                    <TabsList>
+                        <TabsTrigger value="marca">Por Marca</TabsTrigger>
+                        <TabsTrigger value="ubicacion">Por Ubicación</TabsTrigger>
+                        <TabsTrigger value="modelo">Por Modelo</TabsTrigger>
+                    </TabsList>
+                    <TabsContent value="marca">
+                        <ChartCard title="Impresoras por Marca" isLoading={inventoryLoading}>
+                            <ResponsiveContainer width="100%" height={300}>
+                                <PieChart>
+                                    <Pie data={printerData.byBrand} dataKey="value" nameKey="name" cx="50%" cy="50%" outerRadius={100} label>
+                                        {printerData.byBrand.map((entry, index) => (
+                                            <Cell key={`cell-${index}`} fill={TYPE_COLORS[index % TYPE_COLORS.length]} />
+                                        ))}
+                                    </Pie>
+                                    <Tooltip />
+                                    <Legend />
+                                </PieChart>
+                            </ResponsiveContainer>
+                        </ChartCard>
+                    </TabsContent>
+                    <TabsContent value="ubicacion">
+                         <ChartCard title="Impresoras por Ubicación (Top 10)" isLoading={inventoryLoading}>
+                            <ResponsiveContainer width="100%" height={300}>
+                                <RechartsBarChart data={printerData.byLocation.slice(0, 10)} layout="vertical">
+                                    <CartesianGrid strokeDasharray="3 3" horizontal={false} />
+                                    <XAxis type="number" />
+                                    <YAxis dataKey="name" type="category" width={120} />
+                                    <Tooltip />
+                                    <Bar dataKey="value" name="Cantidad">
+                                        {printerData.byLocation.map((entry, index) => (
+                                            <Cell key={`cell-${index}`} fill={TYPE_COLORS[index % TYPE_COLORS.length]} />
+                                        ))}
+                                    </Bar>
+                                </RechartsBarChart>
+                            </ResponsiveContainer>
+                        </ChartCard>
+                    </TabsContent>
+                    <TabsContent value="modelo">
+                         <ChartCard title="Impresoras por Modelo (Top 10)" isLoading={inventoryLoading}>
+                            <ResponsiveContainer width="100%" height={300}>
+                                <RechartsBarChart data={printerData.byModel.slice(0, 10)} layout="vertical">
+                                    <CartesianGrid strokeDasharray="3 3" horizontal={false} />
+                                    <XAxis type="number" />
+                                    <YAxis dataKey="name" type="category" width={120} />
+                                    <Tooltip />
+                                    <Bar dataKey="value" name="Cantidad">
+                                        {printerData.byModel.map((entry, index) => (
+                                            <Cell key={`cell-${index}`} fill={TYPE_COLORS[index % TYPE_COLORS.length]} />
+                                        ))}
+                                    </Bar>
+                                </RechartsBarChart>
+                            </ResponsiveContainer>
+                        </ChartCard>
+                    </TabsContent>
+                </Tabs>
+            </DialogContent>
+        </Dialog>
     </div>
   );
 }
@@ -371,3 +490,4 @@ export default function DashboardPage() {
         </AppShell>
     );
 }
+
