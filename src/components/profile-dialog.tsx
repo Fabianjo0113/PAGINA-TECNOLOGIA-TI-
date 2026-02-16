@@ -49,9 +49,10 @@ const regionOptions = regions
     region.subRegions
       ? region.subRegions.map(sub => ({ value: sub.name.toUpperCase(), label: sub.name }))
       : [{ value: region.name.toUpperCase(), label: region.name }]
-  );
+  )
+  .filter(option => option.value);
   
-const cargoOptions = nomenclatureData.map(item => ({ value: item.cargo, label: item.cargo }));
+const cargoOptions = nomenclatureData.map(item => ({ value: item.cargo, label: item.cargo })).filter(option => option.value);
 
 
 export function ProfileDialog({ user, onClose }: { user: UserProfileData; onClose: () => void }) {
