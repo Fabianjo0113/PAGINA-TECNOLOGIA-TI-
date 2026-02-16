@@ -4,7 +4,8 @@
 import { useAuth } from "@/hooks/use-auth";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useMemo, useCallback } from "react";
-import { Loader2, Calendar as CalendarIcon, ArrowUp, ArrowDown, ExternalLink, Package, Handshake, Plane, Wrench, BarChart, Check, AlertCircle, TrendingUp, TrendingDown, Clock, XCircle, ListTodo, WrenchIcon, Zap, CheckCircle, PieChart as PieChartIcon, AlertTriangle, Laptop, Monitor, Printer, Scan, Boxes, Network, User as UserIcon, Cpu } from "lucide-react";
+import { motion, AnimatePresence } from "framer-motion"; // Add framer-motion
+import { Loader2, Calendar as CalendarIcon, ArrowUp, ArrowDown, ExternalLink, Package, Handshake, Plane, Wrench, BarChart, Check, AlertCircle, TrendingUp, TrendingDown, Clock, XCircle, ListTodo, WrenchIcon, Zap, CheckCircle, PieChart as PieChartIcon, AlertTriangle, Laptop, Monitor, Printer, Scan, Boxes, Network, User as UserIcon, Cpu, X } from "lucide-react"; // Add X
 import {
   Card,
   CardContent,
@@ -45,13 +46,7 @@ import { PendingApprovalPage } from "@/components/pending-approval-page";
 import { regions } from "@/lib/regional-data";
 import { useInventory } from "@/contexts/inventory-context";
 import { AppShell } from "@/components/app-shell";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+// No Dialog for printer details anymore
 import {
   Tabs,
   TabsContent,
@@ -183,7 +178,7 @@ function DashboardPageContent() {
   const [dateRange, setDateRange] = useState<DateRange | undefined>({ from: subDays(new Date(), 30), to: new Date() });
   const [regionalFilter, setRegionalFilter] = useState('Todos');
   const [sedeFilter, setSedeFilter] = useState('Todos');
-  const [printerDetailsOpen, setPrinterDetailsOpen] = useState(false);
+  const [showPrinterDetails, setShowPrinterDetails] = useState(false);
 
   const [actas, setActas] = useState<ActaData[]>([]);
   const [mantenimientos, setMantenimientos] = useState<MantenimientoProgramadoData[]>([]);
@@ -205,7 +200,7 @@ function DashboardPageContent() {
   
   const sedeOptions = useMemo(() => {
     if (regionalFilter === 'Todos') {
-        return [{ value: 'Todos', label: 'Todas las Sedes' }, ...[...new Set(sedes.map(s => s.municipio))].sort().map(m => ({ value: m, label: m }))];
+        return [{ value: 'Todos', label: 'Todas las Sedes' }, ...[...new Set(sedes.map(s => s.municipio).filter(Boolean))].sort().map(m => ({ value: m, label: m }))];
     }
     return [{ value: 'Todos', label: 'Todas las Sedes' }, ...sedes.filter(s => s.regional === regionalFilter).map(s => ({ value: s.municipio, label: s.municipio })).sort((a,b) => a.label.localeCompare(b.label))];
   }, [sedes, regionalFilter]);
@@ -268,7 +263,6 @@ function DashboardPageContent() {
     };
 
     filteredInventory.forEach(p => {
-        // Count main item
         stats.total++;
         const estado = p.estado?.toUpperCase() || 'INDEFINIDO';
         const tipo = p.tipo?.toUpperCase() || 'OTRO';
@@ -279,26 +273,26 @@ function DashboardPageContent() {
         else if (estado.includes('BAJA') || estado.includes('HURTADO')) stats.baja++;
 
         if (tipo.includes('LAPTOP') || tipo.includes('PORTATIL') || tipo.includes('ESCRITORIO') || tipo.includes('TODO EN UNO') || tipo.includes('CPU')) stats.computadores++;
-        else if (tipo.includes('IMPRESORA')) stats.impresoras++;
-        else if (tipo.includes('ESCANER')) stats.escaneres++;
-        else if (tipo.includes('MONITOR')) stats.monitores++;
-
-        // Count peripherals
+        
         if (p.dispositivosAdicionales && p.dispositivosAdicionales.length > 0) {
-            stats.total += p.dispositivosAdicionales.length;
             p.dispositivosAdicionales.forEach(dispositivo => {
+                stats.total++;
                 const tipoPeriferico = dispositivo.tipo?.toUpperCase() || 'OTRO';
                 if (tipoPeriferico.includes('IMPRESORA')) stats.impresoras++;
                 else if (tipoPeriferico.includes('ESCANER')) stats.escaneres++;
                 else if (tipoPeriferico.includes('MONITOR')) stats.monitores++;
             });
         }
+
+        if (tipo.includes('IMPRESORA')) stats.impresoras++;
+        else if (tipo.includes('ESCANER')) stats.escaneres++;
+        else if (tipo.includes('MONITOR')) stats.monitores++;
     });
     return stats;
   }, [filteredInventory]);
 
   const printerData = useMemo(() => {
-    const printers: InventarioEquipoData[] = [];
+    const printers: (InventarioEquipoData & { id: string })[] = [];
     filteredInventory.forEach(p => {
         if ((p.tipo || '').toUpperCase().includes('IMPRESORA')) {
             printers.push(p);
@@ -306,14 +300,12 @@ function DashboardPageContent() {
         if (p.dispositivosAdicionales) {
             p.dispositivosAdicionales.forEach(dispositivo => {
                 if ((dispositivo.tipo || '').toUpperCase().includes('IMPRESORA')) {
-                    // Create a pseudo-inventory item for the printer peripheral
                     printers.push({
                         ...dispositivo,
-                        id: `${p.id}-${dispositivo.serial || 'p'}`, // create a unique id
+                        id: `${p.id}-${dispositivo.serial || 'p'}`,
                         nombreEquipo: `${dispositivo.tipo} ${dispositivo.marca} ${dispositivo.modelo}`,
-                        // inherit location from parent
                         ubicacion: p.ubicacion
-                    });
+                    } as any);
                 }
             });
         }
@@ -409,9 +401,95 @@ function DashboardPageContent() {
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
             <KpiCard title="Total Activos" value={inventoryStats.total} icon={Network} colorClass="text-blue-500" description={regionalFilter !== 'Todos' || sedeFilter !== 'Todos' ? `de ${inventario.length} total` : undefined} />
             <KpiCard title="Computadores" value={inventoryStats.computadores} icon={Laptop} colorClass="text-green-500" />
-            <KpiCard title="Impresoras" value={inventoryStats.impresoras} icon={Printer} colorClass="text-orange-500" onClick={() => setPrinterDetailsOpen(true)} />
+            <KpiCard title="Impresoras" value={inventoryStats.impresoras} icon={Printer} colorClass="text-orange-500" onClick={() => setShowPrinterDetails(prev => !prev)} />
             <KpiCard title="Escáneres" value={inventoryStats.escaneres} icon={Scan} colorClass="text-purple-500" />
         </div>
+
+        <AnimatePresence>
+          {showPrinterDetails && (
+            <motion.div
+              initial={{ height: 0, opacity: 0, marginTop: 0 }}
+              animate={{ height: "auto", opacity: 1, marginTop: "24px" }}
+              exit={{ height: 0, opacity: 0, marginTop: 0 }}
+              transition={{ duration: 0.5, ease: "easeInOut" }}
+              className="overflow-hidden"
+            >
+              <Card>
+                <CardHeader>
+                    <div className="flex justify-between items-center">
+                        <div>
+                            <CardTitle>Análisis Detallado de Impresoras</CardTitle>
+                            <CardDescription>
+                                Desglose de las {printerData.printers.length} impresoras encontradas según los filtros activos.
+                            </CardDescription>
+                        </div>
+                        <Button variant="ghost" size="icon" onClick={() => setShowPrinterDetails(false)}>
+                            <X className="h-4 w-4" />
+                        </Button>
+                    </div>
+                </CardHeader>
+                <CardContent>
+                    <Tabs defaultValue="marca">
+                        <TabsList className="grid w-full grid-cols-3">
+                            <TabsTrigger value="marca">Por Marca</TabsTrigger>
+                            <TabsTrigger value="ubicacion">Por Ubicación</TabsTrigger>
+                            <TabsTrigger value="modelo">Por Modelo</TabsTrigger>
+                        </TabsList>
+                        <TabsContent value="marca" className="mt-4">
+                            <div className="h-[300px] w-full">
+                                <ResponsiveContainer width="100%" height={300}>
+                                    <PieChart>
+                                        <Pie data={printerData.byBrand} dataKey="value" nameKey="name" cx="50%" cy="50%" outerRadius={100} label>
+                                            {printerData.byBrand.map((entry, index) => (
+                                                <Cell key={`cell-${index}`} fill={TYPE_COLORS[index % TYPE_COLORS.length]} />
+                                            ))}
+                                        </Pie>
+                                        <Tooltip />
+                                        <Legend />
+                                    </PieChart>
+                                </ResponsiveContainer>
+                            </div>
+                        </TabsContent>
+                        <TabsContent value="ubicacion" className="mt-4">
+                             <div className="h-[300px] w-full">
+                                <ResponsiveContainer width="100%" height={300}>
+                                    <RechartsBarChart data={printerData.byLocation.slice(0, 10)} layout="vertical">
+                                        <CartesianGrid strokeDasharray="3 3" horizontal={false} />
+                                        <XAxis type="number" />
+                                        <YAxis dataKey="name" type="category" width={120} />
+                                        <Tooltip />
+                                        <Bar dataKey="value" name="Cantidad">
+                                            {printerData.byLocation.map((entry, index) => (
+                                                <Cell key={`cell-${index}`} fill={TYPE_COLORS[index % TYPE_COLORS.length]} />
+                                            ))}
+                                        </Bar>
+                                    </RechartsBarChart>
+                                </ResponsiveContainer>
+                            </div>
+                        </TabsContent>
+                        <TabsContent value="modelo" className="mt-4">
+                            <div className="h-[300px] w-full">
+                                <ResponsiveContainer width="100%" height={300}>
+                                    <RechartsBarChart data={printerData.byModel.slice(0, 10)} layout="vertical">
+                                        <CartesianGrid strokeDasharray="3 3" horizontal={false} />
+                                        <XAxis type="number" />
+                                        <YAxis dataKey="name" type="category" width={120} />
+                                        <Tooltip />
+                                        <Bar dataKey="value" name="Cantidad">
+                                            {printerData.byModel.map((entry, index) => (
+                                                <Cell key={`cell-${index}`} fill={TYPE_COLORS[index % TYPE_COLORS.length]} />
+                                            ))}
+                                        </Bar>
+                                    </RechartsBarChart>
+                                </ResponsiveContainer>
+                            </div>
+                        </TabsContent>
+                    </Tabs>
+                </CardContent>
+              </Card>
+            </motion.div>
+          )}
+        </AnimatePresence>
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
             <ChartCard title="Distribución por Estado" isLoading={inventoryLoading}>
@@ -445,72 +523,6 @@ function DashboardPageContent() {
                 </ChartCard>
             </div>
         </div>
-        <Dialog open={printerDetailsOpen} onOpenChange={setPrinterDetailsOpen}>
-            <DialogContent className="max-w-4xl">
-                <DialogHeader>
-                    <DialogTitle>Detalle de Impresoras</DialogTitle>
-                    <DialogDescription>
-                        Desglose de las {printerData.printers.length} impresoras encontradas según los filtros activos.
-                    </DialogDescription>
-                </DialogHeader>
-                <Tabs defaultValue="marca">
-                    <TabsList>
-                        <TabsTrigger value="marca">Por Marca</TabsTrigger>
-                        <TabsTrigger value="ubicacion">Por Ubicación</TabsTrigger>
-                        <TabsTrigger value="modelo">Por Modelo</TabsTrigger>
-                    </TabsList>
-                    <TabsContent value="marca">
-                        <ChartCard title="Impresoras por Marca" isLoading={inventoryLoading}>
-                            <ResponsiveContainer width="100%" height={300}>
-                                <PieChart>
-                                    <Pie data={printerData.byBrand} dataKey="value" nameKey="name" cx="50%" cy="50%" outerRadius={100} label>
-                                        {printerData.byBrand.map((entry, index) => (
-                                            <Cell key={`cell-${index}`} fill={TYPE_COLORS[index % TYPE_COLORS.length]} />
-                                        ))}
-                                    </Pie>
-                                    <Tooltip />
-                                    <Legend />
-                                </PieChart>
-                            </ResponsiveContainer>
-                        </ChartCard>
-                    </TabsContent>
-                    <TabsContent value="ubicacion">
-                         <ChartCard title="Impresoras por Ubicación (Top 10)" isLoading={inventoryLoading}>
-                            <ResponsiveContainer width="100%" height={300}>
-                                <RechartsBarChart data={printerData.byLocation.slice(0, 10)} layout="vertical">
-                                    <CartesianGrid strokeDasharray="3 3" horizontal={false} />
-                                    <XAxis type="number" />
-                                    <YAxis dataKey="name" type="category" width={120} />
-                                    <Tooltip />
-                                    <Bar dataKey="value" name="Cantidad">
-                                        {printerData.byLocation.map((entry, index) => (
-                                            <Cell key={`cell-${index}`} fill={TYPE_COLORS[index % TYPE_COLORS.length]} />
-                                        ))}
-                                    </Bar>
-                                </RechartsBarChart>
-                            </ResponsiveContainer>
-                        </ChartCard>
-                    </TabsContent>
-                    <TabsContent value="modelo">
-                         <ChartCard title="Impresoras por Modelo (Top 10)" isLoading={inventoryLoading}>
-                            <ResponsiveContainer width="100%" height={300}>
-                                <RechartsBarChart data={printerData.byModel.slice(0, 10)} layout="vertical">
-                                    <CartesianGrid strokeDasharray="3 3" horizontal={false} />
-                                    <XAxis type="number" />
-                                    <YAxis dataKey="name" type="category" width={120} />
-                                    <Tooltip />
-                                    <Bar dataKey="value" name="Cantidad">
-                                        {printerData.byModel.map((entry, index) => (
-                                            <Cell key={`cell-${index}`} fill={TYPE_COLORS[index % TYPE_COLORS.length]} />
-                                        ))}
-                                    </Bar>
-                                </RechartsBarChart>
-                            </ResponsiveContainer>
-                        </ChartCard>
-                    </TabsContent>
-                </Tabs>
-            </DialogContent>
-        </Dialog>
     </div>
   );
 }
@@ -522,3 +534,4 @@ export default function DashboardPage() {
         </AppShell>
     );
 }
+
