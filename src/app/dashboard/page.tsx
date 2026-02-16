@@ -4,7 +4,7 @@
 import { useAuth } from "@/hooks/use-auth";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useMemo, useCallback } from "react";
-import { Loader2, Calendar as CalendarIcon, ArrowUp, ArrowDown, ExternalLink, Package, Handshake, Plane, Wrench, BarChart, Check, AlertCircle, TrendingUp, TrendingDown, Clock, XCircle, ListTodo, WrenchIcon, Zap, CheckCircle, PieChart as PieChartIcon, AlertTriangle, Laptop, Monitor, Printer, Scan, Boxes, Network, User as UserIcon } from "lucide-react";
+import { Loader2, Calendar as CalendarIcon, ArrowUp, ArrowDown, ExternalLink, Package, Handshake, Plane, Wrench, BarChart, Check, AlertCircle, TrendingUp, TrendingDown, Clock, XCircle, ListTodo, WrenchIcon, Zap, CheckCircle, PieChart as PieChartIcon, AlertTriangle, Laptop, Monitor, Printer, Scan, Boxes, Network, User as UserIcon, Cpu } from "lucide-react";
 import {
   Card,
   CardContent,
@@ -266,7 +266,9 @@ function DashboardPageContent() {
         total: 0, asignado: 0, bodega: 0, taller: 0, baja: 0,
         computadores: 0, impresoras: 0, escaneres: 0, monitores: 0,
     };
+
     filteredInventory.forEach(p => {
+        // Count main item
         stats.total++;
         const estado = p.estado?.toUpperCase() || 'INDEFINIDO';
         const tipo = p.tipo?.toUpperCase() || 'OTRO';
@@ -276,16 +278,46 @@ function DashboardPageContent() {
         else if (estado.includes('REPARACIÓN') || estado.includes('DIAGNÓSTICO')) stats.taller++;
         else if (estado.includes('BAJA') || estado.includes('HURTADO')) stats.baja++;
 
-        if (tipo.includes('LAPTOP') || tipo.includes('PORTATIL') || tipo.includes('ESCRITORIO') || tipo.includes('TODO EN UNO')) stats.computadores++;
+        if (tipo.includes('LAPTOP') || tipo.includes('PORTATIL') || tipo.includes('ESCRITORIO') || tipo.includes('TODO EN UNO') || tipo.includes('CPU')) stats.computadores++;
         else if (tipo.includes('IMPRESORA')) stats.impresoras++;
         else if (tipo.includes('ESCANER')) stats.escaneres++;
         else if (tipo.includes('MONITOR')) stats.monitores++;
+
+        // Count peripherals
+        if (p.dispositivosAdicionales && p.dispositivosAdicionales.length > 0) {
+            stats.total += p.dispositivosAdicionales.length;
+            p.dispositivosAdicionales.forEach(dispositivo => {
+                const tipoPeriferico = dispositivo.tipo?.toUpperCase() || 'OTRO';
+                if (tipoPeriferico.includes('IMPRESORA')) stats.impresoras++;
+                else if (tipoPeriferico.includes('ESCANER')) stats.escaneres++;
+                else if (tipoPeriferico.includes('MONITOR')) stats.monitores++;
+            });
+        }
     });
     return stats;
   }, [filteredInventory]);
 
   const printerData = useMemo(() => {
-    const printers = filteredInventory.filter(p => (p.tipo || '').toUpperCase().includes('IMPRESORA'));
+    const printers: InventarioEquipoData[] = [];
+    filteredInventory.forEach(p => {
+        if ((p.tipo || '').toUpperCase().includes('IMPRESORA')) {
+            printers.push(p);
+        }
+        if (p.dispositivosAdicionales) {
+            p.dispositivosAdicionales.forEach(dispositivo => {
+                if ((dispositivo.tipo || '').toUpperCase().includes('IMPRESORA')) {
+                    // Create a pseudo-inventory item for the printer peripheral
+                    printers.push({
+                        ...dispositivo,
+                        id: `${p.id}-${dispositivo.serial || 'p'}`, // create a unique id
+                        nombreEquipo: `${dispositivo.tipo} ${dispositivo.marca} ${dispositivo.modelo}`,
+                        // inherit location from parent
+                        ubicacion: p.ubicacion
+                    });
+                }
+            });
+        }
+    });
 
     const byBrand = printers.reduce((acc, p) => {
         const brand = p.marca || 'Sin Marca';
@@ -490,4 +522,3 @@ export default function DashboardPage() {
         </AppShell>
     );
 }
-
