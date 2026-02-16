@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useEffect, useState, useMemo } from 'react';
@@ -134,14 +135,14 @@ export default function AdminOrdersPage() {
                 </div>
                 <div className="w-auto min-w-[150px]">
                     <Select
-                        value={(table.getColumn('status')?.getFilterValue() as string) ?? ''}
-                        onValueChange={(value) => table.getColumn('status')?.setFilterValue(value === '' ? null : value)}
+                        value={(table.getColumn('status')?.getFilterValue() as string) ?? 'all'}
+                        onValueChange={(value) => table.getColumn('status')?.setFilterValue(value === 'all' ? null : value)}
                     >
                         <SelectTrigger className="h-9">
                             <SelectValue placeholder="Filtrar por estado..." />
                         </SelectTrigger>
                         <SelectContent>
-                            <SelectItem value="">Todos los Estados</SelectItem>
+                            <SelectItem value="all">Todos los Estados</SelectItem>
                             {statusOptions.map((option) => (
                                 <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>
                             ))}

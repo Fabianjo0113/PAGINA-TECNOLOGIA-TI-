@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
@@ -129,9 +130,9 @@ function AdminProductsPageComponent() {
     setDeletingProduct(null);
   };
   
-  const uniqueCategories = useMemo(() => [{ label: 'Todas', value: '' }, ...new Set((products || []).map(p => p.category).filter(Boolean)).map(c => ({ label: c, value: c }))], [products]);
-  const uniqueConditions = useMemo(() => [{ label: 'Todas', value: '' }, ...new Set((products || []).map(p => p.condition).filter(Boolean)).map(c => ({ label: c, value: c }))], [products]);
-  const uniqueOrigins = useMemo(() => [{ label: 'Todos', value: '' }, ...new Set((products || []).map(p => p.origen).filter(Boolean)).map(o => ({ label: o, value: o }))], [products]);
+  const uniqueCategories = useMemo(() => [{ label: 'Todas', value: 'all' }, ...new Set((products || []).map(p => p.category).filter(Boolean)).map(c => ({ label: c, value: c }))], [products]);
+  const uniqueConditions = useMemo(() => [{ label: 'Todas', value: 'all' }, ...new Set((products || []).map(p => p.condition).filter(Boolean)).map(c => ({ label: c, value: c }))], [products]);
+  const uniqueOrigins = useMemo(() => [{ label: 'Todos', value: 'all' }, ...new Set((products || []).map(p => p.origen).filter(Boolean)).map(o => ({ label: o, value: o }))], [products]);
   
   const openEditForm = (product: ProductData & { id: string }) => {
     setEditingProduct(product);
@@ -218,19 +219,19 @@ function AdminProductsPageComponent() {
            <div className="flex flex-wrap items-center gap-2">
                <div className="relative flex-1 min-w-[200px] sm:min-w-[250px]"><Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" /><Input placeholder="Buscar..." value={globalFilter} onChange={(event) => setGlobalFilter(event.target.value)} className="pl-10 h-9 w-full" /></div>
                 <div className="w-auto min-w-[150px]">
-                  <Select value={(table.getColumn('category')?.getFilterValue() as string) ?? ''} onValueChange={(value) => table.getColumn('category')?.setFilterValue(value === '' ? null : value)}>
+                  <Select value={(table.getColumn('category')?.getFilterValue() as string) ?? 'all'} onValueChange={(value) => table.getColumn('category')?.setFilterValue(value === 'all' ? null : value)}>
                     <SelectTrigger className="h-9"><SelectValue placeholder="Categoría" /></SelectTrigger>
                     <SelectContent>{uniqueCategories.map(cat => <SelectItem key={cat.value} value={cat.value}>{cat.label}</SelectItem>)}</SelectContent>
                   </Select>
                 </div>
                 <div className="w-auto min-w-[150px]">
-                  <Select value={(table.getColumn('condition')?.getFilterValue() as string) ?? ''} onValueChange={(value) => table.getColumn('condition')?.setFilterValue(value === '' ? null : value)}>
+                  <Select value={(table.getColumn('condition')?.getFilterValue() as string) ?? 'all'} onValueChange={(value) => table.getColumn('condition')?.setFilterValue(value === 'all' ? null : value)}>
                     <SelectTrigger className="h-9"><SelectValue placeholder="Condición" /></SelectTrigger>
                     <SelectContent>{uniqueConditions.map(c => <SelectItem key={c.value} value={c.value}>{c.label}</SelectItem>)}</SelectContent>
                   </Select>
                 </div>
                 <div className="w-auto min-w-[150px]">
-                  <Select value={(table.getColumn('origen')?.getFilterValue() as string) ?? ''} onValueChange={(value) => table.getColumn('origen')?.setFilterValue(value === '' ? null : value)}>
+                  <Select value={(table.getColumn('origen')?.getFilterValue() as string) ?? 'all'} onValueChange={(value) => table.getColumn('origen')?.setFilterValue(value === 'all' ? null : value)}>
                       <SelectTrigger className="h-9"><SelectValue placeholder="Origen" /></SelectTrigger>
                       <SelectContent>{uniqueOrigins.map(o => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}</SelectContent>
                   </Select>
