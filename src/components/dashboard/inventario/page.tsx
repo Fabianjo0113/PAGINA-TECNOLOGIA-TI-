@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useMemo, useState, useEffect } from 'react';
@@ -10,6 +11,8 @@ import { Input } from '@/components/ui/input';
 import { PageHeader } from '@/components/page-header';
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '../ui/select';
 import { regions } from '@/lib/regional-data';
+import { cn } from '@/lib/utils';
+import { ScrollArea } from '../ui/scroll-area';
 
 const COLORS = {
     'Asignados': "hsl(var(--chart-1))",

@@ -4,7 +4,7 @@
 import { useAuth } from "@/hooks/use-auth";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useMemo, useCallback } from "react";
-import { Loader2, Calendar as CalendarIcon, ArrowUp, ArrowDown, ExternalLink, Package, Handshake, Plane, Wrench, BarChart, Check, AlertCircle, TrendingUp, TrendingDown, Clock, XCircle, ListTodo, WrenchIcon, Zap, CheckCircle, PieChart as PieChartIcon, AlertTriangle } from "lucide-react";
+import { Loader2, Calendar as CalendarIcon, ArrowUp, ArrowDown, ExternalLink, Package, Handshake, Plane, Wrench, BarChart, Check, AlertCircle, TrendingUp, TrendingDown, Clock, XCircle, ListTodo, WrenchIcon, Zap, CheckCircle, PieChart as PieChartIcon, AlertTriangle, Laptop, Monitor, Printer, Scan, Boxes, Network, User as UserIcon } from "lucide-react";
 import {
   Card,
   CardContent,
@@ -23,6 +23,7 @@ import {
   PieChart,
   Pie,
   Cell,
+  Legend
 } from 'recharts';
 import { cn } from "@/lib/utils";
 import Link from 'next/link';
@@ -44,7 +45,14 @@ import { regions } from "@/lib/regional-data";
 import { useInventory } from "@/contexts/inventory-context";
 import { AppShell } from "@/components/app-shell";
 
-const COLORS = ["hsl(var(--chart-1))", "hsl(var(--chart-2))", "hsl(var(--chart-3))", "hsl(var(--chart-4))", "hsl(var(--chart-5))"];
+const COLORS = {
+    'Asignados': "hsl(var(--chart-1))",
+    'En Bodega': "hsl(var(--chart-2))",
+    'En Taller': "hsl(var(--chart-3))",
+    'De Baja': "hsl(var(--chart-4))",
+};
+const TYPE_COLORS = ["#16a34a", "#2563eb", "#f97316", "#dc2626", "#64748b", "#9333ea"];
+
 const RADIAN = Math.PI / 180;
 
 const renderCustomizedLabel = ({ cx, cy, midAngle, innerRadius, outerRadius, percent }: any) => {
@@ -77,22 +85,12 @@ const StatCard = ({ title, value, icon: Icon, href }: { title: string; value: st
 };
 
 const ChartCard = ({ title, children, isLoading }: { title: string, children: React.ReactNode, isLoading: boolean }) => (
-    <Card className="col-span-1 md:col-span-2 lg:col-span-1">
+    <Card className="col-span-1 lg:col-span-1">
         <CardHeader>
             <CardTitle className="text-base font-semibold">{title}</CardTitle>
         </CardHeader>
-        <CardContent className="h-[200px]">
+        <CardContent className="h-[250px]">
             {isLoading ? <Skeleton className="w-full h-full" /> : children}
-        </CardContent>
-    </Card>
-);
-
-const PlaceholderCard = ({ title }: { title: string }) => (
-    <Card className="col-span-1 md:col-span-2 lg:col-span-1">
-        <CardHeader><CardTitle className="text-base font-semibold">{title}</CardTitle></CardHeader>
-        <CardContent className="h-[200px] flex flex-col items-center justify-center text-center text-muted-foreground">
-            <BarChart className="h-10 w-10 opacity-50 mb-2" />
-            <p className="text-sm">Sin datos para mostrar</p>
         </CardContent>
     </Card>
 );
@@ -105,15 +103,7 @@ function DashboardLoadingSkeleton() {
                 <Skeleton className="h-10 w-64" />
             </header>
              <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                {[...Array(4)].map((_, i) => <Skeleton key={i} className="h-24" />)}
-            </div>
-             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                 <Skeleton className="h-72 lg:col-span-1" />
-                 <Skeleton className="h-72 lg:col-span-1" />
-                 <Skeleton className="h-72 lg:col-span-1" />
-            </div>
-             <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                {[...Array(4)].map((_, i) => <Skeleton key={i} className="h-24" />)}
+                {[...Array(8)].map((_, i) => <Skeleton key={i} className="h-24" />)}
             </div>
              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                  <Skeleton className="h-72 lg:col-span-1" />
@@ -148,18 +138,22 @@ const AlertaFallasCard = ({ data }: { data: { name: string, value: number }[] })
 
 function DashboardPageContent() {
   const { userProfile, loading: authLoading } = useAuth();
-  const { products: inventario, loading: inventoryLoading } = useInventory();
+  const { products: inventario, loading: inventoryLoading, sedes } = useInventory();
   const [dataLoading, setDataLoading] = useState(true);
   const [dateRange, setDateRange] = useState<DateRange | undefined>({ from: subDays(new Date(), 30), to: new Date() });
-  
+  const [regionalFilter, setRegionalFilter] = useState('Todos');
+  const [sedeFilter, setSedeFilter] = useState('Todos');
+
   const [actas, setActas] = useState<ActaData[]>([]);
-  const [prestamos, setPrestamos] = useState<PrestamoEquipoData[]>([]);
   const [mantenimientos, setMantenimientos] = useState<MantenimientoProgramadoData[]>([]);
   const [pendingViaticos, setPendingViaticos] = useState(0);
   const [pendingOrders, setPendingOrders] = useState(0);
   const [overdueMaintenance, setOverdueMaintenance] = useState<InventarioEquipoData[]>([]);
 
-
+  useEffect(() => {
+    setSedeFilter('Todos');
+  }, [regionalFilter]);
+  
   const regionalOptions = useMemo(() => {
     return regions.flatMap(region => 
       region.subRegions 
@@ -167,19 +161,25 @@ function DashboardPageContent() {
         : (region.slug !== 'general' ? [{ label: region.name, value: region.name }] : [])
     ).sort((a,b) => a.label.localeCompare(b.label));
   }, []);
+  
+  const sedeOptions = useMemo(() => {
+    if (regionalFilter === 'Todos') {
+        return [{ value: 'Todos', label: 'Todas las Sedes' }, ...[...new Set(sedes.map(s => s.municipio))].sort().map(m => ({ value: m, label: m }))];
+    }
+    return [{ value: 'Todos', label: 'Todas las Sedes' }, ...sedes.filter(s => s.regional === regionalFilter).map(s => ({ value: s.municipio, label: s.municipio })).sort((a,b) => a.label.localeCompare(b.label))];
+  }, [sedes, regionalFilter]);
+
 
   const fetchData = useCallback(async () => {
     setDataLoading(true);
-    const [actasData, prestamosData, mantenimientosData, viaticosCount, ordersCount, overdueResult] = await Promise.all([
+    const [actasData, mantenimientosData, viaticosCount, ordersCount, overdueResult] = await Promise.all([
       getActas(),
-      getPrestamosEquipos(),
       getMaintenanceVisits(),
       getPendingViaticosCount(),
       getPendingOrdersCount(),
       checkOverdueMaintenance(),
     ]);
     setActas(actasData || []);
-    setPrestamos(prestamosData || []);
     setMantenimientos(mantenimientosData || []);
     setPendingViaticos(viaticosCount);
     setPendingOrders(ordersCount);
@@ -193,70 +193,71 @@ function DashboardPageContent() {
     fetchData();
   }, [fetchData]);
 
-  const filteredData = useMemo(() => {
+  const filteredActas = useMemo(() => {
     const from = dateRange?.from ? startOfToday(dateRange.from) : null;
     const to = dateRange?.to ? endOfDay(dateRange.to) : from ? endOfDay(from) : null;
-    
-    if (!from || !to) {
-        return { filteredActas: actas, filteredPrestamos: prestamos, filteredMantenimientos: mantenimientos };
+    if (!from || !to) return actas;
+    return (actas || []).filter(a => a.fechaCreacion && new Date(a.fechaCreacion) >= from && new Date(a.fechaCreacion) <= to);
+  }, [actas, dateRange]);
+
+  const filteredInventory = useMemo(() => {
+    let filtered = inventario || [];
+    if (regionalFilter !== 'Todos') {
+        filtered = filtered.filter(p => p.regional === regionalFilter);
     }
+    if (sedeFilter !== 'Todos') {
+        filtered = filtered.filter(p => p.ubicacion === sedeFilter);
+    }
+    return filtered;
+  }, [inventario, regionalFilter, sedeFilter]);
 
+  const generalStats = useMemo(() => {
     return {
-        filteredActas: (actas || []).filter(a => a.fechaCreacion && new Date(a.fechaCreacion) >= from && new Date(a.fechaCreacion) <= to),
-        filteredPrestamos: (prestamos || []).filter(p => p.fechaSolicitud && new Date(p.fechaSolicitud) >= from && new Date(p.fechaSolicitud) <= to),
-        filteredMantenimientos: (mantenimientos || []).filter(m => m.startDate && new Date(m.startDate) >= from && new Date(m.startDate) <= to),
-    };
-  }, [actas, prestamos, mantenimientos, dateRange]);
-
-
-  const stats = useMemo(() => {
-    const today = startOfToday();
-    const { filteredActas, filteredPrestamos, filteredMantenimientos } = filteredData;
-    
-    const finalizadas = (filteredActas || []).filter(a => a.status === 'Finalizado').length;
-    const enProceso = (filteredMantenimientos || []).filter(t => t.status === 'En Progreso').length;
-    const pendientesBorrador = (filteredActas || []).filter(a => a.status === 'Borrador').length;
-    const atrasadas = (filteredMantenimientos || []).filter(t => t.status === 'Pendiente' && t.startDate && new Date(t.startDate) < today).length;
-    const totalTareas = (filteredMantenimientos || []).length;
-
-    const prestamosActivos = (filteredPrestamos || []).filter(p => p.status === 'Entregado').length;
-    const prestamosDevueltos = (filteredPrestamos || []).filter(p => p.status === 'Devuelto').length;
-    const totalPrestamosConcluidos = prestamosActivos + prestamosDevueltos;
-    const cumplimiento = totalPrestamosConcluidos > 0 ? (prestamosDevueltos / totalPrestamosConcluidos) * 100 : 0;
-
-    return {
-        otsEnProceso: enProceso,
-        otsFinalizadas: finalizadas,
-        otsPendientes: pendientesBorrador,
-        tareasAtrasadas: atrasadas,
-        
-        tareasPlanificadas: totalTareas,
-        tareasNoPlanificadas: 0, 
-        
-        cumplimiento,
-        
-        actasCreadas: (filteredActas || []).length,
-
-        fallas: 0,
-        equiposDetenidos: 0,
-        paradasPlanificadas: 0,
-        paradasNoPlanificadas: 0,
-        
+        otsFinalizadas: filteredActas.filter(a => a.status === 'Finalizado').length,
         viaticosPendientes: pendingViaticos,
         pedidosPendientes: pendingOrders,
+        mantenimientosAtrasados: overdueMaintenance.length,
     };
-  }, [filteredData, pendingViaticos, pendingOrders]);
+  }, [filteredActas, pendingViaticos, pendingOrders, overdueMaintenance]);
 
-  const ordenesDeTrabajoData = [
-      { name: 'OTs Creadas', value: stats.actasCreadas, fill: 'var(--color-creadas)'},
-      { name: 'OTs Finalizadas', value: stats.otsFinalizadas, fill: 'var(--color-finalizadas)' },
-      { name: 'OTs Pendientes', value: stats.otsPendientes, fill: 'var(--color-pendientes)' },
-  ];
+  const inventoryStats = useMemo(() => {
+    const stats = {
+        total: 0, asignado: 0, bodega: 0, taller: 0, baja: 0,
+        computadores: 0, impresoras: 0, escaneres: 0, monitores: 0,
+    };
+    filteredInventory.forEach(p => {
+        stats.total++;
+        const estado = p.estado?.toUpperCase() || 'INDEFINIDO';
+        const tipo = p.tipo?.toUpperCase() || 'OTRO';
 
-  const cumplimientoData = [
-      { name: 'Cumplido', value: stats.cumplimiento },
-      { name: 'Pendiente', value: 100 - stats.cumplimiento },
-  ];
+        if (estado === 'ASIGNADO' || estado === 'ACTIVO') stats.asignado++;
+        else if (estado.includes('BODEGA')) stats.bodega++;
+        else if (estado.includes('REPARACIÓN') || estado.includes('DIAGNÓSTICO')) stats.taller++;
+        else if (estado.includes('BAJA') || estado.includes('HURTADO')) stats.baja++;
+
+        if (tipo.includes('LAPTOP') || tipo.includes('PORTATIL') || tipo.includes('ESCRITORIO') || tipo.includes('TODO EN UNO')) stats.computadores++;
+        else if (tipo.includes('IMPRESORA')) stats.impresoras++;
+        else if (tipo.includes('ESCANER')) stats.escaneres++;
+        else if (tipo.includes('MONITOR')) stats.monitores++;
+    });
+    return stats;
+  }, [filteredInventory]);
+
+  const statusDistributionData = useMemo(() => [
+    { name: 'Asignados', value: inventoryStats.asignado },
+    { name: 'En Bodega', value: inventoryStats.bodega },
+    { name: 'En Taller', value: inventoryStats.taller },
+    { name: 'De Baja', value: inventoryStats.baja },
+  ].filter(item => item.value > 0), [inventoryStats]);
+
+  const typeDistributionData = useMemo(() => {
+    const typeMap: { [key: string]: number } = {};
+    filteredInventory.forEach(p => {
+        const tipo = p.tipo || 'Sin Tipo';
+        typeMap[tipo] = (typeMap[tipo] || 0) + 1;
+    });
+    return Object.entries(typeMap).map(([name, value]) => ({ name, value })).sort((a,b) => b.value - a.value).slice(0, 10);
+  }, [filteredInventory]);
 
   const equiposConFallas = useMemo(() => {
     const conteo = (inventario || []).reduce((acc, eq) => {
@@ -266,7 +267,6 @@ function DashboardPageContent() {
         }
         return acc;
     }, {} as Record<string, number>);
-
     return Object.entries(conteo).map(([name, value]) => ({ name, value }));
   }, [inventario]);
 
@@ -280,108 +280,69 @@ function DashboardPageContent() {
   
   return (
     <div className="w-full space-y-6">
-        <style jsx global>{`
-            :root {
-                --color-creadas: hsl(var(--chart-1));
-                --color-finalizadas: hsl(var(--chart-2));
-                --color-pendientes: hsl(var(--chart-3));
-            }
-        `}</style>
         <header className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2">
             <h1 className="text-2xl font-bold">Dashboard</h1>
             <div className="flex items-center gap-2">
                 <DateRangePicker date={dateRange} setDate={setDateRange} />
-                 <Select defaultValue="todos">
-                    <SelectTrigger className="w-[180px]">
-                        <SelectValue placeholder="Todas las Regionales" />
-                    </SelectTrigger>
-                    <SelectContent>
-                        <SelectItem value="todos">Todas las Regionales</SelectItem>
-                        {regionalOptions.map(region => (
-                            <SelectItem key={region.value} value={region.value}>{region.label}</SelectItem>
-                        ))}
-                    </SelectContent>
-                </Select>
+                 <Select onValueChange={setRegionalFilter} value={regionalFilter}>
+                    <SelectTrigger className="w-[180px]"><SelectValue placeholder="Todas las Regionales" /></SelectTrigger>
+                    <SelectContent>{regionalOptions.map(r => <SelectItem key={r.value} value={r.value}>{r.label}</SelectItem>)}</SelectContent>
+                 </Select>
+                 <Select onValueChange={setSedeFilter} value={sedeFilter} disabled={regionalFilter === 'Todos'}>
+                    <SelectTrigger className="w-[180px]"><SelectValue placeholder="Todas las Sedes" /></SelectTrigger>
+                    <SelectContent>{sedeOptions.map(s => <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>)}</SelectContent>
+                 </Select>
             </div>
         </header>
 
         <AlertaFallasCard data={equiposConFallas} />
 
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-            <StatCard title="Viáticos Pendientes" value={stats.viaticosPendientes} icon={Clock} href="/financiera/viaticos/gestion" />
-            <StatCard title="Pedidos e-lab" value={stats.pedidosPendientes} icon={ListTodo} href="/admin/elab/orders" />
-            <StatCard title="OTs Finalizadas" value={stats.otsFinalizadas} icon={CheckCircle} href="/actas/historial" />
-            <StatCard title="Mantenimientos Atrasados" value={overdueMaintenance.length} icon={AlertCircle} href="/inventario" />
+            <StatCard title="Viáticos Pendientes" value={generalStats.viaticosPendientes} icon={Clock} href="/financiera/viaticos/gestion" />
+            <StatCard title="Pedidos e-lab" value={generalStats.pedidosPendientes} icon={ListTodo} href="/admin/elab/orders" />
+            <StatCard title="OTs Finalizadas" value={generalStats.otsFinalizadas} icon={CheckCircle} href="/actas/historial" />
+            <StatCard title="Mantenimientos Atrasados" value={generalStats.mantenimientosAtrasados} icon={AlertCircle} href="/inventario" />
+        </div>
+        
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+            <KpiCard title="Total Activos" value={inventoryStats.total} icon={Network} colorClass="text-blue-500" description={regionalFilter !== 'Todos' || sedeFilter !== 'Todos' ? `de ${inventario.length} total` : undefined} />
+            <KpiCard title="Computadores" value={inventoryStats.computadores} icon={Laptop} colorClass="text-green-500" />
+            <KpiCard title="Impresoras" value={inventoryStats.impresoras} icon={Printer} colorClass="text-orange-500" />
+            <KpiCard title="Escáneres" value={inventoryStats.escaneres} icon={Scan} colorClass="text-purple-500" />
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-           <ChartCard title="Tareas Planificadas vs No Planificadas" isLoading={dataLoading}>
-             <ResponsiveContainer width="100%" height="100%"><PieChart><Pie data={[{name: 'Planificadas', value: stats.tareasPlanificadas}, {name: 'No Planificadas', value: stats.tareasNoPlanificadas}]} dataKey="value" nameKey="name" cx="50%" cy="50%" innerRadius={60} outerRadius={80} startAngle={90} endAngle={450} label={renderCustomizedLabel}><Cell fill="hsl(var(--primary))"/><Cell fill="hsl(var(--muted))"/></Pie><Tooltip/></PieChart></ResponsiveContainer>
-           </ChartCard>
-            <ChartCard title="Porcentaje de Cumplimiento (Préstamos)" isLoading={dataLoading}>
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <ChartCard title="Distribución por Estado" isLoading={inventoryLoading}>
                 <ResponsiveContainer width="100%" height="100%">
                     <PieChart>
-                        <text x="50%" y="50%" textAnchor="middle" dominantBaseline="middle" className="text-2xl font-bold fill-foreground">{stats.cumplimiento.toFixed(1)}%</text>
-                        <Pie data={cumplimientoData} dataKey="value" nameKey="name" cx="50%" cy="50%" innerRadius={60} outerRadius={80} startAngle={90} endAngle={450}>
-                            <Cell fill="hsl(var(--primary))" />
-                            <Cell fill="hsl(var(--muted))" />
+                        <Pie data={statusDistributionData} dataKey="value" nameKey="name" cx="50%" cy="50%" outerRadius={80} labelLine={false} label={renderCustomizedLabel}>
+                            {statusDistributionData.map((entry, index) => (
+                                <Cell key={`cell-${index}`} fill={COLORS[entry.name as keyof typeof COLORS]} />
+                            ))}
                         </Pie>
-                        <Tooltip />
+                        <Tooltip formatter={(value) => `${value} equipos`} />
+                        <Legend />
                     </PieChart>
                 </ResponsiveContainer>
-           </ChartCard>
-            <ChartCard title="Órdenes de Trabajo (Actas)" isLoading={dataLoading}>
-                <ResponsiveContainer width="100%" height="100%">
-                    <RechartsBarChart data={ordenesDeTrabajoData} layout="vertical" margin={{ left: 10 }}>
-                        <XAxis type="number" hide />
-                        <YAxis type="category" dataKey="name" hide />
-                        <Tooltip cursor={{ fill: 'hsl(var(--muted))' }} />
-                        <Bar dataKey="value" radius={[0, 4, 4, 0]} >
-                           {ordenesDeTrabajoData.map((entry) => <Cell key={entry.name} fill={entry.fill} />)}
-                        </Bar>
-                    </RechartsBarChart>
-                </ResponsiveContainer>
             </ChartCard>
+            <div className="lg:col-span-2">
+                <ChartCard title="Top 10 Tipos de Equipos en Inventario" isLoading={inventoryLoading}>
+                     <ResponsiveContainer width="100%" height="100%">
+                        <RechartsBarChart data={typeDistributionData} layout="vertical" margin={{ left: 10, right: 10, top: 5, bottom: 5 }}>
+                            <CartesianGrid strokeDasharray="3 3" horizontal={false} />
+                            <XAxis type="number" fontSize={11}/>
+                            <YAxis dataKey="name" type="category" width={80} fontSize={10} tick={{ textAnchor: 'end' }} interval={0} />
+                            <Tooltip />
+                            <Bar dataKey="value" name="Cantidad">
+                                {typeDistributionData.map((entry, index) => (
+                                    <Cell key={`cell-${index}`} fill={TYPE_COLORS[index % TYPE_COLORS.length]} />
+                                ))}
+                            </Bar>
+                        </RechartsBarChart>
+                    </ResponsiveContainer>
+                </ChartCard>
+            </div>
         </div>
-        
-         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-            <StatCard title="Fallas Causaron Daños" value={stats.fallas} icon={Zap} />
-            <StatCard title="Equipos Detenidos" value={stats.equiposDetenidos} icon={XCircle} />
-            <StatCard title="Paradas Planificadas" value={stats.paradasPlanificadas} icon={Clock} />
-            <StatCard title="Paradas no planificadas" value={stats.paradasNoPlanificadas} icon={AlertCircle} />
-        </div>
-        
-         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-             <ChartCard title="Prioridades en Tareas" isLoading={dataLoading}>
-                <ResponsiveContainer width="100%" height="100%"><PieChart><Pie data={[{name: 'Alta', value: 97.7}]} dataKey="value" nameKey="name" cx="50%" cy="50%" innerRadius={60} outerRadius={80} label={renderCustomizedLabel}><Cell fill="#ef4444" /></Pie><Tooltip/></PieChart></ResponsiveContainer>
-             </ChartCard>
-             <PlaceholderCard title="Solicitudes de Trabajo" />
-             <PlaceholderCard title="Severidad de las Fallas" />
-        </div>
-
-        {overdueMaintenance.length > 0 && (
-            <Card className="border-destructive">
-                <CardHeader>
-                    <CardTitle className="text-destructive flex items-center gap-2">
-                        <AlertTriangle /> Alertas de Mantenimiento Vencido
-                    </CardTitle>
-                </CardHeader>
-                <CardContent>
-                    <p className="text-sm mb-4">Los siguientes equipos tienen más de 180 días sin un mantenimiento preventivo registrado:</p>
-                    <ul className="list-disc pl-5 space-y-1 text-sm">
-                        {overdueMaintenance.slice(0, 5).map(item => (
-                            <li key={item.id}>
-                                <Link href={`/inventario/${item.id}`} className="font-semibold hover:underline">{item.nombreEquipo}</Link>
-                                <span className="text-muted-foreground"> (Usuario: {item.usuarioAsignado}, Sede: {item.ubicacion})</span>
-                            </li>
-                        ))}
-                    </ul>
-                    {overdueMaintenance.length > 5 && (
-                        <p className="text-sm text-muted-foreground mt-2">... y {overdueMaintenance.length - 5} más.</p>
-                    )}
-                </CardContent>
-            </Card>
-        )}
     </div>
   );
 }

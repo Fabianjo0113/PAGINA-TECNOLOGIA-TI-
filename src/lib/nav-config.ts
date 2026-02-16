@@ -154,7 +154,6 @@ export const navConfig = [
                     { href: '/dashboard', label: 'Dashboard Principal', icon: Home, permissions: 'view:dashboard' },
                     { href: '/dashboard/operaciones', label: 'Reporte de Operaciones', icon: Wrench, permissions: 'view:dashboard' },
                     { href: '/dashboard/financiero', label: 'Reporte Financiero', icon: DollarSign, permissions: 'view:dashboard' },
-                    { href: '/dashboard/inventario', label: 'Reporte de Inventario', icon: Archive, permissions: 'view:dashboard' },
                     { href: '/dashboard/operaciones/reporte-semanal', label: 'Reporte Semanal Eficiencia', icon: BarChart, permissions: 'view:dashboard' },
                 ]
             },
