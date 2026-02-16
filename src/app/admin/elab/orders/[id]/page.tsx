@@ -13,6 +13,7 @@ import { AlertTriangle, Mail, ArrowLeft } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
 import { formatCurrency } from '@/lib/utils';
+import { AppShell } from '@/components/app-shell';
 
 const statusColors: { [key: string]: string } = {
   pending: 'bg-yellow-100 text-yellow-800 border-yellow-200',
@@ -36,7 +37,7 @@ interface OrderDetailPageProps {
   };
 }
 
-export default async function OrderDetailPage({ params }: OrderDetailPageProps) {
+async function OrderDetailPageContent({ params }: OrderDetailPageProps) {
   const order = await getOrder(params.id);
 
   if (!order) {
@@ -174,4 +175,12 @@ export default async function OrderDetailPage({ params }: OrderDetailPageProps) 
       </div>
     </div>
   );
+}
+
+export default function OrderDetailPage({ params }: OrderDetailPageProps) {
+  return (
+    <AppShell>
+      <OrderDetailPageContent params={params} />
+    </AppShell>
+  )
 }

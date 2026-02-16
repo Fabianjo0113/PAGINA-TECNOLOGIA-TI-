@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { Suspense } from 'react';
@@ -240,7 +239,7 @@ function NewTransferDialogContent({ onClose }: { onClose: () => void }) {
     );
 }
 
-export default function TransferenciasComponent() {
+function TransferenciasPageComponent() {
     const { products, movements } = useInventoryStore();
     const [isModalOpen, setIsModalOpen] = useState(false);
     
@@ -353,3 +352,10 @@ export default function TransferenciasComponent() {
     );
 }
 
+export default function TransferenciasPage() {
+  return (
+    <AppShell>
+      <TransferenciasComponent />
+    </AppShell>
+  );
+}

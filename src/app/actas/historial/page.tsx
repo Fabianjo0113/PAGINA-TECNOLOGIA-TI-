@@ -1,4 +1,3 @@
-
 "use client";
 import { getActas, updateActa } from '@/lib/actions/actas';
 import { Button } from '@/components/ui/button';
@@ -23,6 +22,7 @@ import DynamicActaPreviewLoader from '@/components/dynamic-mantenimiento-preview
 import { useAuth } from '@/hooks/use-auth';
 import { useToast } from "@/hooks/use-toast";
 import { ActaForm } from '@/components/acta-form';
+import { AppShell } from '@/components/app-shell';
 
 import {
   Dialog,
@@ -35,7 +35,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 
-export default function HistorialActasPage() {
+function HistorialActasPageComponent() {
   const [actas, setActas] = useState<(ActaData & { id: string })[]>([]);
   const [loading, setLoading] = useState(true);
   const { userProfile } = useAuth();
@@ -56,7 +56,7 @@ export default function HistorialActasPage() {
     if (!userProfile) return;
     setLoading(true);
     
-    const userNameToFilter = userProfile.role === 'admin' ? null : userProfile.displayName;
+    const userNameToFilter = userProfile.role?.includes('admin') ? null : userProfile.displayName;
     const data = await getActas(userNameToFilter);
     
     setActas(data);
@@ -299,6 +299,13 @@ export default function HistorialActasPage() {
   );
 }
 
+export default function HistorialActasPage() {
+    return (
+        <AppShell>
+            <HistorialActasPageComponent />
+        </AppShell>
+    );
+}
     
 
     

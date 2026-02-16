@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useEffect } from 'react';
@@ -10,8 +9,9 @@ import { useRouter, useParams, notFound } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
 import { ArrowLeft, Loader2 } from 'lucide-react';
+import { AppShell } from '@/components/app-shell';
 
-export default function EditProductPage() {
+function EditProductPageComponent() {
   const { toast } = useToast();
   const router = useRouter();
   const params = useParams<{ id: string }>();
@@ -77,4 +77,12 @@ export default function EditProductPage() {
       />
     </div>
   );
+}
+
+export default function EditProductPage() {
+    return (
+        <AppShell>
+            <EditProductPageComponent />
+        </AppShell>
+    );
 }

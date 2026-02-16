@@ -10,6 +10,7 @@ import { getUserCourseProgress } from '@/lib/actions/course-progress';
 import { useAuth } from '@/hooks/use-auth';
 import { cn } from '@/lib/utils';
 import { PageHeader } from '@/components/page-header';
+import { AppShell } from '@/components/app-shell';
 
 const lessons = [
     { id: 'sistemas', title: 'Sistemas de Información', description: 'Conoce los sistemas clave que utilizamos.' },
@@ -31,7 +32,7 @@ const lessons = [
     { id: 'evaluacion', title: 'Evaluación Final', description: 'Demuestra lo que has aprendido.' },
 ];
 
-export default function CursoInduccionPage() {
+function CursoInduccionPageComponent() {
     const { user } = useAuth();
     const [completedLessons, setCompletedLessons] = useState<string[]>([]);
     const [loading, setLoading] = useState(true);
@@ -94,5 +95,14 @@ export default function CursoInduccionPage() {
                 </div>
             </div>
         </div>
+    );
+}
+
+
+export default function CursoInduccionPage() {
+    return (
+        <AppShell>
+            <CursoInduccionPageComponent />
+        </AppShell>
     );
 }

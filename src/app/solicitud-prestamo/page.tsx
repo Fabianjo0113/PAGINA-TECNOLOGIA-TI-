@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useEffect, useState } from 'react';
@@ -25,6 +24,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import Link from 'next/link';
 import { PageHeader } from '@/components/page-header';
+import { AppShell } from '@/components/app-shell';
 
 const defaultFormValues: Partial<PrestamoEquipoData> = {
   fechaPrestamo: new Date(),
@@ -58,8 +58,7 @@ const equipoTipos = [
     { id: "Teléfono IP", label: "Teléfono IP", icon: Phone }
 ] as const;
 
-
-export default function SolicitudPrestamoPage() {
+function SolicitudPrestamoPageComponent() {
   const { toast } = useToast();
   const router = useRouter();
   const [isLoading, setIsLoading] = React.useState(false);
@@ -328,4 +327,12 @@ export default function SolicitudPrestamoPage() {
       </Form>
     </div>
   );
+}
+
+export default function SolicitudPrestamoPage() {
+    return (
+        <AppShell>
+            <SolicitudPrestamoPageComponent />
+        </AppShell>
+    );
 }

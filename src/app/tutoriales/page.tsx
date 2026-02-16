@@ -1,18 +1,18 @@
-
 "use client";
 
-import Link from "next/link";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { ArrowRight, PlusCircle, Loader2, BookOpenText, Trash2, Edit, Calendar } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { getTutorials, getUserProfile, deleteTutorial } from "@/lib/actions";
-import { type TutorialData } from "@/lib/schema";
-import { useState, useEffect } from 'react';
-import { useAuth } from "@/hooks/use-auth";
-import { PageHeader } from "@/components/page-header";
-import { useToast } from "@/hooks/use-toast";
+import React, { useState, useEffect } from 'react';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import Link from 'next/link';
+import { ArrowRight, PlusCircle, Loader2, BookOpenText, Trash2, Edit, Calendar } from 'lucide-react';
+import { useAuth } from '@/hooks/use-auth';
+import { getTutorials, getUserProfile, deleteTutorial } from '@/lib/actions';
+import { type TutorialData } from '@/lib/schema';
+import { useToast } from '@/hooks/use-toast';
+import { PageHeader } from '@/components/page-header';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
+import { AppShell } from '@/components/app-shell';
 
 interface Presentation {
   id: string;
@@ -22,7 +22,7 @@ interface Presentation {
   createdAt?: string | Date;
 }
 
-export default function TutorialsPage() {
+function TutorialsPageComponent() {
   const [tutorials, setTutorials] = useState<(TutorialData & { id: string })[]>([]);
   const [loading, setLoading] = useState(true);
   const { user } = useAuth();
@@ -40,7 +40,7 @@ export default function TutorialsPage() {
     const checkAdmin = async () => {
         if (user) {
             const profile = await getUserProfile(user.uid);
-            setIsAdmin(profile?.role === 'admin');
+            setIsAdmin(profile?.role?.includes('admin'));
         }
     };
     checkAdmin();
@@ -127,4 +127,12 @@ export default function TutorialsPage() {
       )}
     </div>
   );
+}
+
+export default function TutorialsPage() {
+    return (
+        <AppShell>
+            <TutorialsPageComponent />
+        </AppShell>
+    );
 }

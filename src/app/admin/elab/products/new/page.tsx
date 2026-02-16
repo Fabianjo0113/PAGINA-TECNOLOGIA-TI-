@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState } from 'react';
@@ -11,8 +10,9 @@ import { Button } from '@/components/ui/button';
 import { ArrowLeft } from 'lucide-react';
 import Link from 'next/link';
 import { PageHeader } from '@/components/page-header';
+import { AppShell } from '@/components/app-shell';
 
-export default function NewProductPage() {
+function NewProductPageComponent() {
   const { toast } = useToast();
   const router = useRouter();
   const [isLoading, setIsLoading] = useState(false);
@@ -46,4 +46,12 @@ export default function NewProductPage() {
       <ProductForm onSubmit={handleSubmit} isLoading={isLoading} />
     </div>
   );
+}
+
+export default function NewProductPage() {
+    return (
+        <AppShell>
+            <NewProductPageComponent />
+        </AppShell>
+    );
 }

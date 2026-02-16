@@ -1,4 +1,3 @@
-
 "use client";
 
 import 'react-quill/dist/quill.snow.css';
@@ -22,9 +21,10 @@ import { QuillEditor } from '@/components/quill-editor';
 import { Label } from '@/components/ui/label';
 import Image from 'next/image';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { AppShell } from '@/components/app-shell';
 
 
-export default function TutorialPage() {
+function TutorialPageComponent() {
     const { toast } = useToast();
     const router = useRouter();
     const params = useParams<{ slug: string }>();
@@ -49,7 +49,7 @@ export default function TutorialPage() {
         const checkAdmin = async () => {
             if (user) {
                 const profile = await getUserProfile(user.uid);
-                setIsAdmin(profile?.role === 'admin');
+                setIsAdmin(profile?.role?.includes('admin'));
             }
         };
         checkAdmin();
@@ -212,4 +212,12 @@ export default function TutorialPage() {
             </Form>
         </div>
     );
+}
+
+export default function TutorialPageWrapper() {
+  return (
+    <AppShell>
+      <TutorialPageComponent />
+    </AppShell>
+  );
 }

@@ -11,6 +11,7 @@ import { PageHeader } from '@/components/page-header';
 import { DollarSign, Clock, Plane, CheckCircle } from 'lucide-react';
 import { formatCurrency } from '@/lib/utils';
 import { Skeleton } from '@/components/ui/skeleton';
+import { AppShell } from '@/components/app-shell';
 
 const COLORS = ["#0088FE", "#00C49F", "#FFBB28", "#FF8042"];
 
@@ -32,7 +33,7 @@ const calculateTotal = (items: ViaticosData['items']) => {
   return items.reduce((total, item) => total + (Number(item.transporteIntermunicipal) || 0) + (Number(item.transporteUrbano) || 0) + (Number(item.viaticoPernoctado) || 0) + (Number(item.viaticosSinPernotar) || 0) + (Number(item.alimentacion) || 0), 0);
 };
 
-export default function FinancieroDashboardPage() {
+function FinancieroDashboardPageComponent() {
     const [viaticos, setViaticos] = useState<(ViaticosData & { id: string})[]>([]);
     const [loading, setLoading] = useState(true);
 
@@ -116,5 +117,13 @@ export default function FinancieroDashboardPage() {
                 </CardContent>
             </Card>
         </div>
+    );
+}
+
+export default function FinancieroDashboardPage() {
+    return (
+        <AppShell>
+            <FinancieroDashboardPageComponent />
+        </AppShell>
     );
 }
