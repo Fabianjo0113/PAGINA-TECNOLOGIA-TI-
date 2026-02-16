@@ -870,7 +870,6 @@ export const GenerateSupportResponseOutputSchema = z.object({
 });
 export type GenerateSupportResponseOutput = z.infer<typeof GenerateSupportResponseOutputSchema>;
 
-
 export const TaskHistoryEntrySchema = z.object({
   timestamp: z.union([z.date(), z.string()]),
   userId: z.string(),
