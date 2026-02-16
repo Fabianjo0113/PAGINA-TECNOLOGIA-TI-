@@ -54,7 +54,6 @@ import {
   TabsTrigger,
 } from "@/components/ui/tabs";
 
-
 const COLORS = {
     'Asignados': "hsl(var(--chart-1))",
     'En Bodega': "hsl(var(--chart-2))",
@@ -119,7 +118,7 @@ const KpiCard = ({ title, value, icon: Icon, colorClass, description, onClick, a
     );
 };
 
-const DetailView = ({ type, onClose, printerData, computerData, scannerData, statusDistributionData, typeDistributionData, computerAnalysis, printerAnalysis, scannerAnalysis, totalAnalysis }: any) => {
+const DetailView = ({ type, onClose, printerData, computerData, scannerData, totalData, totalAnalysis, computerAnalysis, printerAnalysis, scannerAnalysis }: any) => {
     
     const renderContent = () => {
         switch (type) {
@@ -161,8 +160,8 @@ const DetailView = ({ type, onClose, printerData, computerData, scannerData, sta
              case 'total':
                 return (
                      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                        <Card><CardHeader><CardTitle>Distribución por Estado</CardTitle></CardHeader><CardContent className="h-[250px]"><ResponsiveContainer width="100%" height="100%"><PieChart><Pie data={statusDistributionData} dataKey="value" nameKey="name" cx="50%" cy="50%" outerRadius={80} labelLine={false} label={renderCustomizedLabel}>{statusDistributionData.map((entry: any, index: number) => (<Cell key={`cell-${index}`} fill={COLORS[entry.name as keyof typeof COLORS]} />))}</Pie><Tooltip formatter={(value: any) => `${value} equipos`} /><Legend /></PieChart></ResponsiveContainer></CardContent></Card>
-                        <Card><CardHeader><CardTitle>Top 10 Tipos de Equipos</CardTitle></CardHeader><CardContent className="h-[250px]"><ResponsiveContainer width="100%" height="100%"><RechartsBarChart data={typeDistributionData} layout="vertical" margin={{ left: 10, right: 10, top: 5, bottom: 5 }}><CartesianGrid strokeDasharray="3 3" horizontal={false} /><XAxis type="number" fontSize={11}/><YAxis dataKey="name" type="category" width={80} fontSize={10} tick={{ textAnchor: 'end' }} interval={0} /><Tooltip /><Bar dataKey="value" name="Cantidad">{typeDistributionData.map((entry: any, index: number) => (<Cell key={`cell-${index}`} fill={TYPE_COLORS[index % TYPE_COLORS.length]} />))}</Bar></RechartsBarChart></ResponsiveContainer></CardContent></Card>
+                        <Card><CardHeader><CardTitle>Distribución por Estado</CardTitle></CardHeader><CardContent className="h-[250px]"><ResponsiveContainer width="100%" height="100%"><PieChart><Pie data={totalData.statusDistributionData} dataKey="value" nameKey="name" cx="50%" cy="50%" outerRadius={80} labelLine={false} label={renderCustomizedLabel}>{totalData.statusDistributionData.map((entry: any, index: number) => (<Cell key={`cell-${index}`} fill={COLORS[entry.name as keyof typeof COLORS]} />))}</Pie><Tooltip formatter={(value: any) => `${value} equipos`} /><Legend /></PieChart></ResponsiveContainer></CardContent></Card>
+                        <Card><CardHeader><CardTitle>Top 10 Tipos de Equipos</CardTitle></CardHeader><CardContent className="h-[250px]"><ResponsiveContainer width="100%" height="100%"><RechartsBarChart data={totalData.typeDistributionData} layout="vertical" margin={{ left: 10, right: 10, top: 5, bottom: 5 }}><CartesianGrid strokeDasharray="3 3" horizontal={false} /><XAxis type="number" fontSize={11}/><YAxis dataKey="name" type="category" width={80} fontSize={10} tick={{ textAnchor: 'end' }} interval={0} /><Tooltip /><Bar dataKey="value" name="Cantidad">{totalData.typeDistributionData.map((entry: any, index: number) => (<Cell key={`cell-${index}`} fill={TYPE_COLORS[index % TYPE_COLORS.length]} />))}</Bar></RechartsBarChart></ResponsiveContainer></CardContent></Card>
                      </div>
                 );
             default:
@@ -245,17 +244,17 @@ function DashboardPageContent() {
   const [pendingOrders, setPendingOrders] = useState(0);
   const [overdueMaintenance, setOverdueMaintenance] = useState<InventarioEquipoData[]>([]);
 
-  useEffect(() => {
-    setSedeFilter('Todos');
-  }, [regionalFilter]);
-  
   const regionalOptions = useMemo(() => {
     return regions.flatMap(region => 
       region.subRegions 
         ? region.subRegions.map(sub => ({ label: sub.name, value: sub.name }))
         : (region.slug !== 'general' ? [{ label: region.name, value: region.name }] : [])
-    ).sort((a,b) => a.label.localeCompare(b.label));
+    ).filter(option => option.value).sort((a,b) => a.label.localeCompare(b.label));
   }, []);
+
+  useEffect(() => {
+    setSedeFilter('Todos');
+  }, [regionalFilter]);
   
   const sedeOptions = useMemo(() => {
     if (regionalFilter === 'Todos') {
@@ -316,47 +315,52 @@ function DashboardPageContent() {
   }, [filteredActas, pendingViaticos, pendingOrders, overdueMaintenance]);
 
   const inventoryStats = useMemo(() => {
-    const stats = {
-        total: 0, asignado: 0, bodega: 0, taller: 0, baja: 0,
-        computadores: 0, impresoras: 0, escaneres: 0, monitores: 0,
-    };
-    
-    filteredInventory.forEach(p => {
-        const processDevice = (device: Partial<InventarioEquipoData>) => {
-            stats.total++;
-            const estado = device.estado?.toUpperCase() || 'INDEFINIDO';
-            const tipo = device.tipo?.toUpperCase() || 'OTRO';
-
-            if (estado === 'ASIGNADO' || estado === 'ACTIVO') stats.asignado++;
-            else if (estado.includes('BODEGA')) stats.bodega++;
-            else if (estado.includes('REPARACIÓN') || estado.includes('DIAGNÓSTICO')) stats.taller++;
-            else if (estado.includes('BAJA') || estado.includes('HURTADO')) stats.baja++;
-
-            const computerTypes = ['LAPTOP', 'PORTATIL', 'ESCRITORIO', 'TODO EN UNO', 'CPU'];
-            if (computerTypes.includes(tipo)) stats.computadores++;
-            else if (tipo.includes('IMPRESORA')) stats.impresoras++;
-            else if (tipo.includes('ESCANER')) stats.escaneres++;
-            else if (tipo.includes('MONITOR')) stats.monitores++;
+        const stats = {
+            total: 0, asignado: 0, bodega: 0, taller: 0, baja: 0,
+            computadores: 0, impresoras: 0, escaneres: 0, monitores: 0,
         };
         
-        processDevice(p);
-        (p.dispositivosAdicionales || []).forEach(processDevice);
-    });
-    return stats;
-  }, [filteredInventory]);
+        filteredInventory.forEach(p => {
+            const processDevice = (device: Partial<InventarioEquipoData>) => {
+                stats.total++;
+                const estado = device.estado?.toUpperCase() || 'INDEFINIDO';
+                const tipo = device.tipo?.toUpperCase() || 'OTRO';
+
+                if (estado === 'ASIGNADO' || estado === 'ACTIVO') stats.asignado++;
+                else if (estado.includes('BODEGA')) stats.bodega++;
+                else if (estado.includes('REPARACIÓN') || estado.includes('DIAGNÓSTICO')) stats.taller++;
+                else if (estado.includes('BAJA') || estado.includes('HURTADO')) stats.baja++;
+
+                const computerTypes = ['LAPTOP', 'PORTATIL', 'ESCRITORIO', 'TODO EN UNO', 'CPU'];
+                if (computerTypes.some(ct => tipo.includes(ct))) stats.computadores++;
+                else if (tipo.includes('IMPRESORA')) stats.impresoras++;
+                else if (tipo.includes('ESCANER')) stats.escaneres++;
+                else if (tipo.includes('MONITOR')) stats.monitores++;
+            };
+            
+            processDevice(p);
+            (p.dispositivosAdicionales || []).forEach(d => {
+                const tipo = d.tipo?.toUpperCase() || 'OTRO';
+                if (tipo.includes('IMPRESORA')) stats.impresoras++;
+                else if (tipo.includes('ESCANER')) stats.escaneres++;
+                else if (tipo.includes('MONITOR')) stats.monitores++;
+            });
+        });
+        return stats;
+    }, [filteredInventory]);
   
   const handleKpiClick = (detail: string) => {
     setActiveDetail(prev => (prev === detail ? null : detail));
   };
   
-    const statusDistributionData = useMemo(() => [
-    { name: 'Asignados', value: inventoryStats.asignado },
-    { name: 'En Bodega', value: inventoryStats.bodega },
-    { name: 'En Taller', value: inventoryStats.taller },
-    { name: 'De Baja', value: inventoryStats.baja },
-  ].filter(item => item.value > 0), [inventoryStats]);
+  const totalData = useMemo(() => {
+    const statusDistributionData = [
+        { name: 'Asignados', value: inventoryStats.asignado },
+        { name: 'En Bodega', value: inventoryStats.bodega },
+        { name: 'En Taller', value: inventoryStats.taller },
+        { name: 'De Baja', value: inventoryStats.baja },
+    ].filter(item => item.value > 0);
 
-  const typeDistributionData = useMemo(() => {
     const typeMap: { [key: string]: number } = {};
     filteredInventory.forEach(p => {
         const processDevice = (device: Partial<InventarioEquipoData>) => {
@@ -366,46 +370,35 @@ function DashboardPageContent() {
         processDevice(p);
         (p.dispositivosAdicionales || []).forEach(processDevice);
     });
-    return Object.entries(typeMap).map(([name, value]) => ({ name, value })).sort((a,b) => b.value - a.value).slice(0, 10);
-  }, [filteredInventory]);
-
-  const printerData = useMemo(() => {
-    const printers: (Partial<InventarioEquipoData> & { id?: string })[] = [];
+    const typeDistributionData = Object.entries(typeMap).map(([name, value]) => ({ name, value })).sort((a,b) => b.value - a.value).slice(0, 10);
+    return { statusDistributionData, typeDistributionData };
+  }, [filteredInventory, inventoryStats]);
+  
+  const extractPeripheralData = useCallback((peripheralType: string) => {
+    const peripherals: (Partial<InventarioEquipoData> & { id?: string })[] = [];
     filteredInventory.forEach(p => {
-        if ((p.tipo || '').toUpperCase().includes('IMPRESORA')) printers.push(p);
+        if ((p.tipo || '').toUpperCase().includes(peripheralType.toUpperCase())) peripherals.push(p);
         (p.dispositivosAdicionales || []).forEach(d => {
-            if ((d.tipo || '').toUpperCase().includes('IMPRESORA')) {
-                 printers.push({ ...d, id: `${p.id}-perif-${d.serial || Math.random()}`, ubicacion: p.ubicacion });
+            if ((d.tipo || '').toUpperCase().includes(peripheralType.toUpperCase())) {
+                 peripherals.push({ ...d, id: `${p.id}-perif-${d.serial || Math.random()}`, ubicacion: p.ubicacion });
             }
         });
     });
-    const byBrand = printers.reduce((acc, p) => { const brand = p.marca || 'Sin Marca'; acc[brand] = (acc[brand] || 0) + 1; return acc; }, {} as Record<string, number>);
-    const byLocation = printers.reduce((acc, p) => { const loc = p.ubicacion || 'Sin Ubicación'; acc[loc] = (acc[loc] || 0) + 1; return acc; }, {} as Record<string, number>);
-    const byModel = printers.reduce((acc, p) => { const model = p.modelo || 'Sin Modelo'; acc[model] = (acc[model] || 0) + 1; return acc; }, {} as Record<string, number>);
+    const byBrand = peripherals.reduce((acc, p) => { const brand = p.marca || 'Sin Marca'; acc[brand] = (acc[brand] || 0) + 1; return acc; }, {} as Record<string, number>);
+    const byLocation = peripherals.reduce((acc, p) => { const loc = p.ubicacion || 'Sin Ubicación'; acc[loc] = (acc[loc] || 0) + 1; return acc; }, {} as Record<string, number>);
+    const byModel = peripherals.reduce((acc, p) => { const model = p.modelo || 'Sin Modelo'; acc[model] = (acc[model] || 0) + 1; return acc; }, {} as Record<string, number>);
     return { byBrand: Object.entries(byBrand).map(([name, value]) => ({ name, value })).sort((a,b) => b.value - a.value), byLocation: Object.entries(byLocation).map(([name, value]) => ({ name, value })).sort((a,b) => b.value - a.value), byModel: Object.entries(byModel).map(([name, value]) => ({ name, value })).sort((a,b) => b.value - a.value) };
   }, [filteredInventory]);
+
+  const printerData = useMemo(() => extractPeripheralData('IMPRESORA'), [extractPeripheralData]);
+  const scannerData = useMemo(() => extractPeripheralData('ESCANER'), [extractPeripheralData]);
   
   const computerData = useMemo(() => {
     const computerTypes = ['LAPTOP', 'PORTATIL', 'ESCRITORIO', 'TODO EN UNO', 'CPU'];
-    const computers = filteredInventory.filter(p => computerTypes.includes((p.tipo || '').toUpperCase()));
+    const computers = filteredInventory.filter(p => computerTypes.some(ct => (p.tipo || '').toUpperCase().includes(ct)));
     const byBrand = computers.reduce((acc, p) => { const brand = p.marca || 'Sin Marca'; acc[brand] = (acc[brand] || 0) + 1; return acc; }, {} as Record<string, number>);
     const byEstado = computers.reduce((acc, p) => { const estado = p.estado || 'Indefinido'; acc[estado] = (acc[estado] || 0) + 1; return acc; }, {} as Record<string, number>);
     return { computers, byBrand: Object.entries(byBrand).map(([name, value]) => ({ name, value })).sort((a,b) => b.value - a.value), byEstado: Object.entries(byEstado).map(([name, value]) => ({ name, value })).sort((a,b) => b.value - a.value) };
-  }, [filteredInventory]);
-
-  const scannerData = useMemo(() => {
-    const scanners: (Partial<InventarioEquipoData> & { id?: string })[] = [];
-    filteredInventory.forEach(p => {
-        if ((p.tipo || '').toUpperCase().includes('ESCANER')) scanners.push(p);
-        (p.dispositivosAdicionales || []).forEach(d => {
-            if ((d.tipo || '').toUpperCase().includes('ESCANER')) {
-                 scanners.push({ ...d, id: `${p.id}-perif-${d.serial || Math.random()}`, ubicacion: p.ubicacion });
-            }
-        });
-    });
-    const byBrand = scanners.reduce((acc, p) => { const brand = p.marca || 'Sin Marca'; acc[brand] = (acc[brand] || 0) + 1; return acc; }, {} as Record<string, number>);
-    const byLocation = scanners.reduce((acc, p) => { const loc = p.ubicacion || 'Sin Ubicación'; acc[loc] = (acc[loc] || 0) + 1; return acc; }, {} as Record<string, number>);
-    return { scanners, byBrand: Object.entries(byBrand).map(([name, value]) => ({ name, value })).sort((a,b) => b.value - a.value), byLocation: Object.entries(byLocation).map(([name, value]) => ({ name, value })).sort((a,b) => b.value - a.value) };
   }, [filteredInventory]);
   
   const computerAnalysis = useMemo(() => {
@@ -416,16 +409,18 @@ function DashboardPageContent() {
   }, [computerData]);
   
   const printerAnalysis = useMemo(() => {
-    if (printerData.byBrand.length === 0) return "No hay datos de impresoras para analizar.";
+    const totalPrinters = printerData.byBrand.reduce((sum, item) => sum + item.value, 0);
+    if (totalPrinters === 0) return "No hay datos de impresoras para analizar.";
     const topBrand = printerData.byBrand[0];
     const topLocation = printerData.byLocation[0];
-    return `La marca dominante es ${topBrand.name}. La mayoría de las impresoras se encuentran en ${topLocation.name} (${topLocation.value} unidades).`;
+    return `Hay ${totalPrinters} impresoras, siendo ${topBrand.name} la marca dominante. La mayoría se encuentra en ${topLocation.name} (${topLocation.value} unidades).`;
   }, [printerData]);
   
   const scannerAnalysis = useMemo(() => {
-    if (scannerData.scanners.length === 0) return "No hay datos de escáneres para analizar.";
+    const totalScanners = scannerData.byBrand.reduce((sum, item) => sum + item.value, 0);
+    if (totalScanners === 0) return "No hay datos de escáneres para analizar.";
     const topBrand = scannerData.byBrand[0];
-    return `Hay un total de ${scannerData.scanners.length} escáneres, siendo ${topBrand.name} la marca más frecuente.`;
+    return `Se registran ${totalScanners} escáneres, con ${topBrand.name} como la marca más frecuente.`;
   }, [scannerData]);
 
   const totalAnalysis = useMemo(() => {
@@ -450,7 +445,10 @@ function DashboardPageContent() {
                 <DateRangePicker date={dateRange} setDate={setDateRange} />
                  <Select onValueChange={setRegionalFilter} value={regionalFilter}>
                     <SelectTrigger className="w-[180px]"><SelectValue placeholder="Todas las Regionales" /></SelectTrigger>
-                    <SelectContent>{regionalOptions.map(r => <SelectItem key={r.value} value={r.value}>{r.label}</SelectItem>)}</SelectContent>
+                    <SelectContent>
+                        <SelectItem value="Todos">Todas las Regionales</SelectItem>
+                        {regionalOptions.map(r => <SelectItem key={r.value} value={r.value}>{r.label}</SelectItem>)}
+                    </SelectContent>
                  </Select>
                  <Select onValueChange={setSedeFilter} value={sedeFilter} disabled={regionalFilter === 'Todos'}>
                     <SelectTrigger className="w-[180px]"><SelectValue placeholder="Todas las Sedes" /></SelectTrigger>
@@ -468,9 +466,9 @@ function DashboardPageContent() {
         
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
             <KpiCard title="Total Activos" value={inventoryStats.total} icon={Network} colorClass="text-blue-500" description={regionalFilter !== 'Todos' || sedeFilter !== 'Todos' ? `de ${inventario.length} total` : undefined} onClick={() => handleKpiClick('total')} active={activeDetail === 'total'} />
-            <KpiCard title="Computadores" value={inventoryStats.computadores} icon={Laptop} colorClass="text-green-500" onClick={() => handleKpiClick('computadores')} active={activeDetail === 'computadores'} />
-            <KpiCard title="Impresoras" value={inventoryStats.impresoras} icon={Printer} colorClass="text-orange-500" onClick={() => handleKpiClick('impresoras')} active={activeDetail === 'impresoras'} />
-            <KpiCard title="Escáneres" value={inventoryStats.escaneres} icon={Scan} colorClass="text-purple-500" onClick={() => handleKpiClick('escaneres')} active={activeDetail === 'escaneres'} />
+            <KpiCard title="Computadores" value={inventoryStats.computadores} icon={Laptop} colorClass="text-cyan-500" onClick={() => handleKpiClick('computadores')} active={activeDetail === 'computadores'} />
+            <KpiCard title="Impresoras" value={inventoryStats.impresoras} icon={Printer} colorClass="text-fuchsia-500" onClick={() => handleKpiClick('impresoras')} active={activeDetail === 'impresoras'} />
+            <KpiCard title="Escáneres" value={inventoryStats.escaneres} icon={Scan} colorClass="text-indigo-500" onClick={() => handleKpiClick('escaneres')} active={activeDetail === 'escaneres'} />
         </div>
 
         <AnimatePresence>
@@ -489,8 +487,7 @@ function DashboardPageContent() {
                 printerData={printerData}
                 computerData={computerData}
                 scannerData={scannerData}
-                statusDistributionData={statusDistributionData}
-                typeDistributionData={typeDistributionData}
+                totalData={totalData}
                 computerAnalysis={computerAnalysis}
                 printerAnalysis={printerAnalysis}
                 scannerAnalysis={scannerAnalysis}
@@ -510,5 +507,3 @@ export default function DashboardPage() {
         </AppShell>
     );
 }
-
-
