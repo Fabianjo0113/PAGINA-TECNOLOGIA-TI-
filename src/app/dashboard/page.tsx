@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import { useAuth } from "@/hooks/use-auth";
@@ -260,7 +261,7 @@ function DashboardPageContent() {
     if (regionalFilter === 'Todos') {
         return [{ value: 'Todos', label: 'Todas las Sedes' }, ...[...new Set(sedes.map(s => s.municipio).filter(Boolean))].sort().map(m => ({ value: m, label: m }))];
     }
-    return [{ value: 'Todos', label: 'Todas las Sedes' }, ...sedes.filter(s => s.regional === regionalFilter).map(s => ({ value: s.municipio, label: s.municipio })).sort((a,b) => a.label.localeCompare(b.label))];
+    return [{ value: 'Todos', label: 'Todas las Sedes' }, ...sedes.filter(s => s.regional === regionalFilter && s.municipio).map(s => ({ value: s.municipio, label: s.municipio })).sort((a,b) => a.label.localeCompare(b.label))];
   }, [sedes, regionalFilter]);
 
 
@@ -319,8 +320,7 @@ function DashboardPageContent() {
         total: 0, asignado: 0, bodega: 0, taller: 0, baja: 0,
         computadores: 0, impresoras: 0, escaneres: 0, monitores: 0,
     };
-    const computerTypes = ['LAPTOP', 'PORTATIL', 'ESCRITORIO', 'TODO EN UNO', 'CPU'];
-
+    
     filteredInventory.forEach(p => {
         const processDevice = (device: Partial<InventarioEquipoData>) => {
             stats.total++;
@@ -332,6 +332,7 @@ function DashboardPageContent() {
             else if (estado.includes('REPARACIÓN') || estado.includes('DIAGNÓSTICO')) stats.taller++;
             else if (estado.includes('BAJA') || estado.includes('HURTADO')) stats.baja++;
 
+            const computerTypes = ['LAPTOP', 'PORTATIL', 'ESCRITORIO', 'TODO EN UNO', 'CPU'];
             if (computerTypes.includes(tipo)) stats.computadores++;
             else if (tipo.includes('IMPRESORA')) stats.impresoras++;
             else if (tipo.includes('ESCANER')) stats.escaneres++;
@@ -358,23 +359,25 @@ function DashboardPageContent() {
   const typeDistributionData = useMemo(() => {
     const typeMap: { [key: string]: number } = {};
     filteredInventory.forEach(p => {
-        const tipo = p.tipo || 'Sin Tipo';
-        typeMap[tipo] = (typeMap[tipo] || 0) + 1;
+        const processDevice = (device: Partial<InventarioEquipoData>) => {
+            const tipo = device.tipo || 'Sin Tipo';
+            typeMap[tipo] = (typeMap[tipo] || 0) + 1;
+        };
+        processDevice(p);
+        (p.dispositivosAdicionales || []).forEach(processDevice);
     });
     return Object.entries(typeMap).map(([name, value]) => ({ name, value })).sort((a,b) => b.value - a.value).slice(0, 10);
   }, [filteredInventory]);
 
   const printerData = useMemo(() => {
-    const printers: (InventarioEquipoData & { id: string })[] = [];
+    const printers: (Partial<InventarioEquipoData> & { id?: string })[] = [];
     filteredInventory.forEach(p => {
         if ((p.tipo || '').toUpperCase().includes('IMPRESORA')) printers.push(p);
-        if (p.dispositivosAdicionales) {
-            p.dispositivosAdicionales.forEach(d => {
-                if ((d.tipo || '').toUpperCase().includes('IMPRESORA')) {
-                     printers.push({ ...d, id: `${p.id}-perif-${d.serial || Math.random()}`, ubicacion: p.ubicacion } as any);
-                }
-            });
-        }
+        (p.dispositivosAdicionales || []).forEach(d => {
+            if ((d.tipo || '').toUpperCase().includes('IMPRESORA')) {
+                 printers.push({ ...d, id: `${p.id}-perif-${d.serial || Math.random()}`, ubicacion: p.ubicacion });
+            }
+        });
     });
     const byBrand = printers.reduce((acc, p) => { const brand = p.marca || 'Sin Marca'; acc[brand] = (acc[brand] || 0) + 1; return acc; }, {} as Record<string, number>);
     const byLocation = printers.reduce((acc, p) => { const loc = p.ubicacion || 'Sin Ubicación'; acc[loc] = (acc[loc] || 0) + 1; return acc; }, {} as Record<string, number>);
@@ -383,25 +386,22 @@ function DashboardPageContent() {
   }, [filteredInventory]);
   
   const computerData = useMemo(() => {
-    const computers: (InventarioEquipoData & { id: string })[] = [];
     const computerTypes = ['LAPTOP', 'PORTATIL', 'ESCRITORIO', 'TODO EN UNO', 'CPU'];
-    filteredInventory.forEach(p => { if (computerTypes.includes((p.tipo || '').toUpperCase())) computers.push(p); });
+    const computers = filteredInventory.filter(p => computerTypes.includes((p.tipo || '').toUpperCase()));
     const byBrand = computers.reduce((acc, p) => { const brand = p.marca || 'Sin Marca'; acc[brand] = (acc[brand] || 0) + 1; return acc; }, {} as Record<string, number>);
     const byEstado = computers.reduce((acc, p) => { const estado = p.estado || 'Indefinido'; acc[estado] = (acc[estado] || 0) + 1; return acc; }, {} as Record<string, number>);
     return { computers, byBrand: Object.entries(byBrand).map(([name, value]) => ({ name, value })).sort((a,b) => b.value - a.value), byEstado: Object.entries(byEstado).map(([name, value]) => ({ name, value })).sort((a,b) => b.value - a.value) };
   }, [filteredInventory]);
 
   const scannerData = useMemo(() => {
-    const scanners: (InventarioEquipoData & { id: string })[] = [];
+    const scanners: (Partial<InventarioEquipoData> & { id?: string })[] = [];
     filteredInventory.forEach(p => {
         if ((p.tipo || '').toUpperCase().includes('ESCANER')) scanners.push(p);
-        if (p.dispositivosAdicionales) {
-            p.dispositivosAdicionales.forEach(d => {
-                if ((d.tipo || '').toUpperCase().includes('ESCANER')) {
-                     scanners.push({ ...d, id: `${p.id}-perif-${d.serial || Math.random()}`, ubicacion: p.ubicacion } as any);
-                }
-            });
-        }
+        (p.dispositivosAdicionales || []).forEach(d => {
+            if ((d.tipo || '').toUpperCase().includes('ESCANER')) {
+                 scanners.push({ ...d, id: `${p.id}-perif-${d.serial || Math.random()}`, ubicacion: p.ubicacion });
+            }
+        });
     });
     const byBrand = scanners.reduce((acc, p) => { const brand = p.marca || 'Sin Marca'; acc[brand] = (acc[brand] || 0) + 1; return acc; }, {} as Record<string, number>);
     const byLocation = scanners.reduce((acc, p) => { const loc = p.ubicacion || 'Sin Ubicación'; acc[loc] = (acc[loc] || 0) + 1; return acc; }, {} as Record<string, number>);
@@ -510,4 +510,5 @@ export default function DashboardPage() {
         </AppShell>
     );
 }
+
 

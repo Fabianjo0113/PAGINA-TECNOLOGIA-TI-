@@ -578,7 +578,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     
     return [
         { value: 'Todos', label: 'Todas las Sedes' }, 
-        ...[...new Set(municipios)].sort().map(m => ({ value: m, label: m }))
+        ...[...new Set(municipios)].filter(Boolean).sort().map(m => ({ value: m, label: m }))
     ];
   }, [sedes, selectedRegional]);
 
@@ -993,16 +993,6 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                 {/* Botones de acción principales */}
             </div>
           </PageHeader>
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-7 gap-4 mb-6">
-              <KpiCard title="Total Activos" value={inventoryLoading ? <Loader2 className="h-6 w-6 animate-spin"/> : kpiStats.total} icon={Network} colorClass="text-blue-500" description={kpiTotalDescription} />
-              <KpiCard title="Operativos" value={inventoryLoading ? <Loader2 className="h-6 w-6 animate-spin"/> : kpiStats.asignados} icon={User} colorClass="text-green-500" />
-              <KpiCard title="En Stock" value={inventoryLoading ? <Loader2 className="h-6 w-6 animate-spin"/> : kpiStats.bodega} icon={Boxes} colorClass="text-gray-500" />
-              <KpiCard title="En Taller" value={inventoryLoading ? <Loader2 className="h-6 w-6 animate-spin"/> : kpiStats.enMantenimiento} icon={Wrench} colorClass="text-orange-500" />
-              <KpiCard title="Computadores" value={inventoryLoading ? <Loader2 className="h-6 w-6 animate-spin"/> : filteredData.filter(p => ['LAPTOP', 'PORTATIL', 'ESCRITORIO', 'TODO EN UNO', 'CPU'].includes((p.tipo || '').toUpperCase())).length} icon={Laptop} colorClass="text-sky-500" />
-              <KpiCard title="Impresoras" value={inventoryLoading ? <Loader2 className="h-6 w-6 animate-spin"/> : filteredData.filter(p => (p.tipo || '').toUpperCase().includes('IMPRESORA')).length} icon={Printer} colorClass="text-fuchsia-500" />
-              <KpiCard title="Escáneres" value={inventoryLoading ? <Loader2 className="h-6 w-6 animate-spin"/> : filteredData.filter(p => (p.tipo || '').toUpperCase().includes('ESCANER')).length} icon={Scan} colorClass="text-indigo-500" />
-          </div>
-
           <Tabs defaultValue="grid" value={viewMode} onValueChange={(value) => setViewMode(value as any)}>
               <div className="toolbar-container sticky top-0 z-10 bg-background/95 backdrop-blur-sm -mx-6 px-6 py-4 mb-4 flex flex-col md:flex-row gap-4 items-center border-b">
                 <div className="relative flex-grow">
@@ -1137,3 +1127,4 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     </>
   );
 }
+

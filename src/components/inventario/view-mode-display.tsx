@@ -68,7 +68,7 @@ const AsignacionEditForm = () => {
     const municipioOptions = useMemo(() => {
         if (!watchedRegional) return [];
         return sedes
-            .filter(s => s.regional === watchedRegional)
+            .filter(s => s.regional === watchedRegional && s.municipio)
             .map(s => ({ label: s.municipio, value: s.municipio }))
             .sort((a, b) => a.label.localeCompare(b.label));
     }, [watchedRegional, sedes]);
