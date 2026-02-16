@@ -31,6 +31,8 @@ import {
 import { DataTableColumnHeader } from '@/components/data-table-column-header';
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select';
 import { DataTableViewOptions } from '@/components/data-table-view-options';
+import { AppShell } from '@/components/app-shell';
+
 
 const statusColors: { [key in OrderData['status']]: string } = {
     pending: 'bg-yellow-100 text-yellow-800 border-yellow-200',
@@ -49,7 +51,7 @@ const statusLabels: { [key in OrderData['status']]: string } = {
 };
 const statusOptions = Object.entries(statusLabels).map(([value, label]) => ({ value, label }));
 
-export default function AdminOrdersPage() {
+function AdminOrdersPageComponent() {
   const [orders, setOrders] = useState<(OrderData & { id: string })[]>([]);
   const [loading, setLoading] = useState(true);
   const [sorting, setSorting] = useState<SortingState>([]);
@@ -88,7 +90,10 @@ export default function AdminOrdersPage() {
         <Badge variant="outline" className={statusColors[row.original.status]}>
             {statusLabels[row.original.status]}
         </Badge>
-      )
+      ),
+      filterFn: (row, id, value) => {
+        return value === "all" ? true : row.getValue(id) === value
+      },
     },
     {
       id: 'actions',
@@ -216,5 +221,13 @@ export default function AdminOrdersPage() {
         </CardFooter>
       </Card>
     </div>
+  );
+}
+
+export default function AdminOrdersPage() {
+  return (
+    <AppShell>
+      <AdminOrdersPageComponent />
+    </AppShell>
   );
 }
