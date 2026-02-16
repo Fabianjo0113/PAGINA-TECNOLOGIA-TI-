@@ -23,6 +23,7 @@ import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { useInventory } from '@/contexts/inventory-context';
 import { getInitials } from '@/lib/utils';
+import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 
 interface TaskFormProps {
     task?: (TaskData & { id: string }) | null;
@@ -160,7 +161,7 @@ export function TaskForm({ task, onSuccess, userId }: TaskFormProps) {
                         render={({ field }) => (
                             <FormItem>
                                 <FormLabel>Activo del Inventario (Opcional)</FormLabel>
-                                <Select onValueChange={(value) => field.onChange(value === 'none' ? null : value)} value={field.value || 'none'}>
+                                <Select onValueChange={(value) => field.onChange(value === "none" ? null : value)} value={field.value || 'none'}>
                                     <FormControl><SelectTrigger><SelectValue placeholder="Selecciona un equipo..." /></SelectTrigger></FormControl>
                                     <SelectContent>
                                         <SelectItem value="none">Ninguno</SelectItem>
@@ -283,7 +284,7 @@ export function TaskForm({ task, onSuccess, userId }: TaskFormProps) {
                                 <AccordionTrigger>Historial de Actividad</AccordionTrigger>
                                 <AccordionContent>
                                     {sortedHistory.length > 0 ? (
-                                        <div className="space-y-4 max-h-60 overflow-y-auto p-1">
+                                        <div className="space-y-6 max-h-60 overflow-y-auto p-1">
                                             {sortedHistory.map((entry, index) => (
                                                 <div key={index} className="flex gap-3">
                                                     <div className="flex flex-col items-center">
