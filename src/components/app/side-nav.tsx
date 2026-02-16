@@ -33,17 +33,21 @@ const NavItem = ({ item, pathname, level = 0 }: { item: any, pathname: string, l
     const { userPermissions } = useAuth();
     
     const hasPermission = useCallback((permissions: string | undefined): boolean => {
-        if (!permissions) return true; // Items without permission are always visible by default
+        if (!permissions) return true; // Items without permission are always visible
         if (userPermissions.has('*')) return true; // Admin sees everything
         return userPermissions.has(permissions);
     }, [userPermissions]);
 
     const hasVisibleChildren = useCallback((items: any[]): boolean => {
+        if (!items) return false;
         return items.some(child => {
+            if (!hasPermission(child.permissions)) {
+                return false;
+            }
             if (child.subItems) {
                 return hasVisibleChildren(child.subItems);
             }
-            return hasPermission(child.permissions);
+            return true;
         });
     }, [hasPermission]);
 

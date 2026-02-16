@@ -1,4 +1,6 @@
 
+'use server';
+
 import { db, auth } from '@/lib/firebase';
 import { type UserProfileData, type PlantaPersonalData, UserProfileSchema, type RoleData, type Permission, RoleSchema } from '@/lib/schema';
 import { collection, getDocs, doc, getDoc, Timestamp, orderBy, query, setDoc, updateDoc, where, limit, deleteDoc, writeBatch } from 'firebase/firestore';
@@ -15,6 +17,7 @@ const getAllPermissionsFromNav = (items: any[]): Permission[] => {
 
     const recurse = (subItems: any[]) => {
         for (const item of subItems) {
+            // Check for permission on the item itself
             if (item.permissions && !seen.has(item.permissions)) {
                 permissions.push({
                     id: item.permissions,
@@ -23,6 +26,7 @@ const getAllPermissionsFromNav = (items: any[]): Permission[] => {
                 });
                 seen.add(item.permissions);
             }
+            // Recurse into subItems
             if (item.subItems) {
                 recurse(item.subItems);
             }
@@ -72,8 +76,6 @@ async function seedInitialData() {
 }
 
 export async function getRolesAndPermissions(): Promise<{ roles: RoleData[], permissions: Permission[] }> {
-    await seedInitialData(); // Ensure data exists
-
     try {
         const rolesQuery = query(collection(db, 'roles'), orderBy('name'));
         const permissionsQuery = query(collection(db, 'permissions'), orderBy('name'));
@@ -83,13 +85,24 @@ export async function getRolesAndPermissions(): Promise<{ roles: RoleData[], per
             getDocs(permissionsQuery)
         ]);
 
-        const roles = rolesSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as RoleData));
-        const permissions = permissionsSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Permission));
+        let roles = rolesSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as RoleData));
+        let permissions = permissionsSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Permission));
+
+        // If collections are empty, seed them and refetch
+        if (roles.length === 0 || permissions.length === 0) {
+            await seedInitialData();
+            const [refetchedRoles, refetchedPermissions] = await Promise.all([
+                getDocs(rolesQuery),
+                getDocs(permissionsQuery)
+            ]);
+            roles = refetchedRoles.docs.map(doc => ({ id: doc.id, ...doc.data() } as RoleData));
+            permissions = refetchedPermissions.docs.map(doc => ({ id: doc.id, ...doc.data() } as Permission));
+        }
 
         return { roles, permissions };
     } catch (error) {
-        console.error("Error fetching roles and permissions:", error);
-        return { roles: defaultRoles, permissions: defaultPermissions }; // Fallback
+        console.error("Error fetching roles and permissions, falling back to defaults:", error);
+        return { roles: defaultRoles, permissions: defaultPermissions }; // Fallback to hardcoded defaults on error
     }
 }
 
@@ -312,7 +325,7 @@ export async function ensureUserProfileExists(user: { uid: string; email: string
             phoneNumber: '',
             firstName: firstName,
             lastName: lastName,
-            role: 'usuario',
+            role: ['usuario'],
         });
     }
 }
