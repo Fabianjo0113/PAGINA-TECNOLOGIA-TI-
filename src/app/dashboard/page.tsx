@@ -257,10 +257,21 @@ function DashboardPageContent() {
   }, [regionalFilter]);
   
   const sedeOptions = useMemo(() => {
+    let municipios: string[];
     if (regionalFilter === 'Todos') {
-        return [{ value: 'Todos', label: 'Todas las Sedes' }, ...[...new Set(sedes.map(s => s.municipio).filter(Boolean))].sort().map(m => ({ value: m, label: m }))];
+        municipios = [...new Set(sedes.map(s => s.municipio?.trim()).filter(Boolean) as string[])];
+    } else {
+        municipios = [...new Set(sedes
+            .filter(s => s.regional === regionalFilter && s.municipio?.trim())
+            .map(s => s.municipio.trim()))];
     }
-    return [{ value: 'Todos', label: 'Todas las Sedes' }, ...sedes.filter(s => s.regional === regionalFilter && s.municipio).map(s => ({ value: s.municipio, label: s.municipio })).sort((a,b) => a.label.localeCompare(b.label))];
+    
+    municipios.sort((a, b) => a.localeCompare(b));
+
+    return [
+        { value: 'Todos', label: 'Todas las Sedes' },
+        ...municipios.map(m => ({ value: m, label: m }))
+    ];
   }, [sedes, regionalFilter]);
 
 
