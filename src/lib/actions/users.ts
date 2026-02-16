@@ -1,3 +1,4 @@
+
 import { db, auth } from '@/lib/firebase';
 import { type UserProfileData, type PlantaPersonalData, UserProfileSchema, type RoleData, type Permission, RoleSchema } from '@/lib/schema';
 import { collection, getDocs, doc, getDoc, Timestamp, orderBy, query, setDoc, updateDoc, where, limit, deleteDoc, writeBatch } from 'firebase/firestore';
@@ -6,6 +7,7 @@ import { sendPasswordResetEmail } from 'firebase/auth';
 import { z } from 'zod';
 import { navConfig } from '../nav-config';
 import type { Extension } from '@/lib/data';
+import { toISOStringOrNull } from './utils';
 
 const getAllPermissionsFromNav = (items: any[]): Permission[] => {
     const permissions: Permission[] = [];
@@ -175,7 +177,7 @@ export async function getUsers(): Promise<UserProfileData[]> {
             return {
                 id: doc.id,
                 ...data,
-                createdAt: (data.createdAt as Timestamp)?.toDate(),
+                createdAt: toISOStringOrNull(data.createdAt),
             } as UserProfileData;
         });
     } catch (error) {
@@ -199,7 +201,7 @@ export async function getUserProfile(uid: string): Promise<UserProfileData | nul
             return {
                 id: userDocSnap.id,
                 ...data,
-                createdAt: (data.createdAt as Timestamp)?.toDate(),
+                createdAt: toISOStringOrNull(data.createdAt),
             } as UserProfileData;
         }
         return null;
@@ -220,7 +222,7 @@ export async function findUserByEmail(email: string): Promise<UserProfileData | 
         return {
             id: docSnap.id,
             ...data,
-            createdAt: (data.createdAt as Timestamp)?.toDate(),
+            createdAt: toISOStringOrNull(data.createdAt),
         } as UserProfileData;
     } catch (error) {
         console.error("Error finding user by email:", error);

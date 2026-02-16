@@ -1,9 +1,36 @@
 
 "use client";
 
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
-import { getProducts, deleteProduct, saveProduct, updateProduct } from '@/lib/actions/elab-products';
+import React, { useEffect, useState, useMemo, useCallback, useRef } from 'react';
+import { getProducts, saveProduct, deleteProduct, updateProduct } from '@/lib/actions/elab-products';
 import type { ProductData } from '@/lib/schema';
+import { PageHeader } from '@/components/page-header';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Badge } from '@/components/ui/badge';
+import { MoreHorizontal, Edit, Trash2, PlusCircle, Search, Loader2 } from 'lucide-react';
+import Link from 'next/link';
+import Image from 'next/image';
+import { useToast } from '@/hooks/use-toast';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from "@/components/ui/dialog";
 import {
   ColumnDef,
   flexRender,
@@ -17,79 +44,52 @@ import {
   type RowSelectionState,
   type VisibilityState,
 } from '@tanstack/react-table';
-import { MoreHorizontal, PlusCircle, Trash2, Edit, Download, Upload, Search, Loader2, ShoppingCart } from 'lucide-react';
-import Image from 'next/image';
-import Link from 'next/link';
-import { PageHeader } from '@/components/page-header';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Badge } from '@/components/ui/badge';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuLabel } from '@/components/ui/dropdown-menu';
-import { useToast } from "@/hooks/use-toast";
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
-import { formatCurrency } from '@/lib/utils';
 import { DataTableColumnHeader } from '@/components/data-table-column-header';
-import { DataTableViewOptions } from '@/components/ui/data-table-view-options';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Checkbox } from '@/components/ui/checkbox';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogClose } from '@/components/ui/dialog';
+import { DataTableViewOptions } from '@/components/data-table-view-options';
 import { ProductForm } from '@/components/product-form';
-import { useAuth } from '@/hooks/use-auth';
+import { formatCurrency } from '@/lib/utils';
+import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select';
 import { AppShell } from '@/components/app-shell';
+
 
 function AdminProductsPageComponent() {
   const [products, setProducts] = useState<(ProductData & { id: string })[]>([]);
   const [loading, setLoading] = useState(true);
-  const [sorting, setSorting] = useState<SortingState>([]);
-  const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
-  const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({});
-  const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
-  const [globalFilter, setGlobalFilter] = useState('');
-  const { toast } = useToast();
-  
   const [isFormOpen, setIsFormOpen] = useState(false);
-  const [isSaving, setIsSaving] = useState(false);
   const [editingProduct, setEditingProduct] = useState<(ProductData & { id: string }) | null>(null);
   const [deletingProduct, setDeletingProduct] = useState<(ProductData & { id: string }) | null>(null);
+  const [isSaving, setIsSaving] = useState(false);
+  const { toast } = useToast();
 
-  const { userProfile } = useAuth();
-
+  const [sorting, setSorting] = useState<SortingState>([]);
+  const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
+  const [globalFilter, setGlobalFilter] = useState('');
+  const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
+  const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({});
 
   const fetchProducts = useCallback(async () => {
     setLoading(true);
-    try {
-        const data = await getProducts();
-        
-        if (userProfile?.role?.includes('telecom_admin')) {
-            setProducts((data || []).filter(p => p.category === 'Telecomunicaciones'));
-        } else if (userProfile?.role?.includes('insumos_admin')) {
-            setProducts((data || []).filter(p => p.category === 'Insumos'));
-        } else if (userProfile?.role?.includes('admin') || userProfile?.role?.includes('tienda_admin')) {
-            setProducts(data || []);
-        } else {
-            setProducts([]); // Default to empty if no specific role matches
-        }
-
-    } catch (error) {
-        console.error("Failed to fetch products:", error);
-        toast({ title: "Error", description: "No se pudieron cargar los productos.", variant: "destructive" });
-        setProducts([]);
-    } finally {
-        setLoading(false);
-    }
-  }, [toast, userProfile]);
+    const fetchedProducts = await getProducts();
+    setProducts(fetchedProducts || []);
+    setLoading(false);
+  }, []);
 
   useEffect(() => {
-    if(userProfile){
-      fetchProducts();
-    }
-  }, [fetchProducts, userProfile]);
+    fetchProducts();
+  }, [fetchProducts]);
+
+  const openNewForm = () => {
+    setEditingProduct(null);
+    setIsFormOpen(true);
+  };
+  
+  const openEditForm = (product: ProductData & { id: string }) => {
+    setEditingProduct(product);
+    setIsFormOpen(true);
+  };
   
   const handleFormSubmit = async (data: ProductData) => {
     setIsSaving(true);
-    
     let result;
     if (editingProduct) {
         result = await updateProduct(editingProduct.id, data);
@@ -97,89 +97,58 @@ function AdminProductsPageComponent() {
         result = await saveProduct(data);
     }
     
-    setIsSaving(false);
-
-    if (result?.success || result?.id) {
+    if (result.success || result.id) {
+        toast({ title: `Producto ${editingProduct ? 'actualizado' : 'creado'}`, description: `El producto "${data.name}" se ha guardado.`});
         setIsFormOpen(false);
         setEditingProduct(null);
-        toast({
-            title: `Producto ${editingProduct ? 'Actualizado' : 'Creado'}`,
-            description: `El producto "${data.name}" ha sido guardado exitosamente.`,
-        });
-        fetchProducts(); // Refresh the table
+        await fetchProducts();
     } else {
-        toast({
-            title: `Error al ${editingProduct ? 'Actualizar' : 'Guardar'}`,
-            description: result?.error || "No se pudo procesar la solicitud.",
-            variant: "destructive",
-        });
+        toast({ title: 'Error', description: result.error || 'No se pudo guardar el producto.', variant: 'destructive'});
     }
+    setIsSaving(false);
   };
-
-
+  
   const handleDeleteConfirm = async () => {
     if (!deletingProduct) return;
-    
     const result = await deleteProduct(deletingProduct.id);
-    if (result.success) {
-      toast({ title: "Producto Eliminado", description: "El producto ha sido eliminado correctamente." });
-      fetchProducts();
+    if(result.success) {
+        toast({ title: 'Producto Eliminado', description: `El producto "${deletingProduct.name}" ha sido eliminado.` });
+        await fetchProducts();
     } else {
-      toast({ title: "Error", description: result.error || "No se pudo eliminar el producto.", variant: "destructive" });
+         toast({ title: 'Error', description: result.error, variant: 'destructive' });
     }
     setDeletingProduct(null);
   };
-  
+
   const uniqueCategories = useMemo(() => [{ label: 'Todas', value: 'all' }, ...Array.from(new Set((products || []).map(p => p.category).filter(Boolean))).map(c => ({ label: c, value: c }))], [products]);
   const uniqueConditions = useMemo(() => [{ label: 'Todas', value: 'all' }, ...Array.from(new Set((products || []).map(p => p.condition).filter(Boolean))).map(c => ({ label: c, value: c }))], [products]);
-  const uniqueOrigins = useMemo(() => [{ label: 'Todos', value: 'all' }, ...Array.from(new Set((products || []).map(p => p.origen).filter(Boolean))).map(o => ({ label: o, value: o }))], [products]);
+  const uniqueOrigins = useMemo(() => [{ label: 'Todas', value: 'all' }, ...Array.from(new Set((products || []).map(p => p.origen).filter(Boolean))).map(o => ({ label: o, value: o }))], [products]);
   
-  const openEditForm = (product: ProductData & { id: string }) => {
-    setEditingProduct(product);
-    setIsFormOpen(true);
-  };
-  
-  const openNewForm = () => {
-    setEditingProduct(null);
-    setIsFormOpen(true);
-  };
-
   const columns: ColumnDef<ProductData & { id: string }>[] = [
     {
-        id: 'select',
-        header: ({ table }) => (<Checkbox checked={table.getIsAllPageRowsSelected()} onCheckedChange={(value) => table.toggleAllPageRowsSelected(!!value)} aria-label="Select all"/>),
-        cell: ({ row }) => (<Checkbox checked={row.getIsSelected()} onCheckedChange={(value) => row.toggleSelected(!!value)} aria-label="Select row"/>),
+        accessorKey: 'imageUrls',
+        header: '',
+        cell: ({ row }) => (
+            <div className="relative h-10 w-10 rounded-md overflow-hidden border">
+                <Image src={row.original.imageUrls?.[0] || 'https://placehold.co/100x100.png'} alt={row.original.name} fill className="object-cover"/>
+            </div>
+        ),
         enableSorting: false,
         enableHiding: false,
     },
-    {
-      accessorKey: 'imageUrls',
-      header: '',
-      cell: ({ row }) => (
-        <Image
-          src={row.original.imageUrls?.[0] || 'https://picsum.photos/seed/product/400/400'}
-          alt={row.original.name}
-          width={40}
-          height={40}
-          className="rounded-md object-cover"
-          onError={(e) => { e.currentTarget.src = 'https://picsum.photos/seed/error/400/400'; }}
-        />
-      ),
-      enableSorting: false,
-    },
-    { accessorKey: 'name', header: ({ column }) => <DataTableColumnHeader column={column} title="Nombre" /> },
+    { accessorKey: 'name', header: ({ column }) => <DataTableColumnHeader column={column} title="Nombre" />, cell: ({ row }) => <Link href={`/elab/${row.original.id}`} className="font-medium hover:underline">{row.original.name}</Link> },
     { accessorKey: 'category', header: ({ column }) => <DataTableColumnHeader column={column} title="Categoría" /> },
+    { accessorKey: 'price', header: ({ column }) => <DataTableColumnHeader column={column} title="Precio" />, cell: ({ row }) => formatCurrency(row.original.price) },
+    { accessorKey: 'stock', header: ({ column }) => <DataTableColumnHeader column={column} title="Stock" />, cell: ({row}) => <div className="text-center">{row.original.stock}</div> },
+    { accessorKey: 'condition', header: ({ column }) => <DataTableColumnHeader column={column} title="Condición" /> },
     { accessorKey: 'origen', header: ({ column }) => <DataTableColumnHeader column={column} title="Origen" /> },
-    { accessorKey: 'price', header: ({ column }) => <DataTableColumnHeader column={column} title="Precio" />, cell: ({ row }) => formatCurrency(row.getValue('price')) },
-    { accessorKey: 'stock', header: ({ column }) => <DataTableColumnHeader column={column} title="Stock" /> },
-    { accessorKey: 'condition', header: ({ column }) => <DataTableColumnHeader column={column} title="Condición" />, cell: ({ row }) => <Badge variant="outline">{row.getValue('condition')}</Badge> },
     {
       id: 'actions',
       cell: ({ row }) => {
         const product = row.original;
         return (
             <DropdownMenu>
-              <DropdownMenuTrigger asChild><Button variant="ghost" className="h-8 w-8 p-0"><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger>
+              <DropdownMenuTrigger asChild><Button variant="ghost" className="h-8 w-8 p-0"><span className="sr-only">Abrir menú</span><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger>
               <DropdownMenuContent align="end">
                 <DropdownMenuLabel>Acciones</DropdownMenuLabel>
                 <DropdownMenuItem onClick={() => openEditForm(product)}><Edit className="mr-2 h-4 w-4" />Editar</DropdownMenuItem>
