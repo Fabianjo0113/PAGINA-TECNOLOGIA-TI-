@@ -13,7 +13,7 @@ import { doc, setDoc, Timestamp } from 'firebase/firestore';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import { Form, FormControl, FormField, FormItem, FormMessage } from "@/components/ui/form";
 import { useToast } from "@/hooks/use-toast";
 import { UserPlus, Eye, EyeOff, LogIn, Loader2 } from 'lucide-react';
 import { findPersonalByEmail } from '@/lib/actions/planta-personal';
@@ -81,7 +81,7 @@ export function SignupForm({ onSignupSuccess }: SignupFormProps) {
         lastName: personalData?.apellidos || '',
         cargo: isSuperAdmin ? 'Administrador del Sistema' : (personalData?.descripcion_cargo || "Sin Cargo"),
         documentoIdentidad: personalData?.identificacion || '',
-        role: [userRole],
+        role: [userRole], // Ensure role is always an array
       });
       
       toast({

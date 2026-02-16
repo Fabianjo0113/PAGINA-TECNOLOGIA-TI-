@@ -31,10 +31,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const router = useRouter();
 
     const fetchUserPermissions = useCallback(async (profile: UserProfileData | null, loggedInUser: User | null) => {
-        const userRoles = profile?.role ? (Array.isArray(profile.role) ? profile.role : [profile.role]) : [];
+        const userRoles = profile?.role ? (Array.isArray(profile.role) ? profile.role.map(r => r.toLowerCase()) : [profile.role.toLowerCase()]) : [];
         
         // Super-admin check (case-insensitive)
-        if (userRoles.some(r => r.toLowerCase() === 'admin')) {
+        if (userRoles.some(r => r === 'admin')) {
             return new Set(['*']);
         }
         
@@ -45,7 +45,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             const calculatedPermissions = new Set<string>();
             
             userRoles.forEach(roleId => {
-                const roleData = roles.find(r => r.id === roleId);
+                const roleData = roles.find(r => r.id.toLowerCase() === roleId);
                 if (roleData) {
                     roleData.permissions.forEach(permission => calculatedPermissions.add(permission));
                 }

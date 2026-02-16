@@ -32,22 +32,22 @@ const isChildActive = (items: any[], pathname: string): boolean => {
 const NavItem = ({ item, pathname, level = 0 }: { item: any, pathname: string, level?: number }) => {
     const { userPermissions } = useAuth();
     
-    const hasPermission = useCallback((permissions: string | undefined): boolean => {
-        if (!permissions) return true; // Items without permission are always visible
-        if (userPermissions.has('*')) return true; // Admin sees everything
+    const hasPermission = useCallback((permissions?: string): boolean => {
+        if (!permissions) return true;
+        if (userPermissions.has('*')) return true;
         return userPermissions.has(permissions);
     }, [userPermissions]);
 
     const hasVisibleChildren = useCallback((items: any[]): boolean => {
         if (!items) return false;
         return items.some(child => {
-            if (!hasPermission(child.permissions)) {
-                return false;
+            if (child.href && hasPermission(child.permissions)) {
+                return true;
             }
             if (child.subItems) {
                 return hasVisibleChildren(child.subItems);
             }
-            return true;
+            return false;
         });
     }, [hasPermission]);
 
