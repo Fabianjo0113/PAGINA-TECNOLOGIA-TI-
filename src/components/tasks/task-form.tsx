@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useEffect, useState, useMemo, useRef } from 'react';
@@ -64,13 +63,13 @@ export function TaskForm({ task, onSuccess, userId }: TaskFormProps) {
     const watchedRegional = watch('regional');
     const watchedMunicipio = watch('municipio');
 
-     const userInventory = useMemo(() => {
+    const userInventory = useMemo(() => {
         if (!userId || !inventory.length) return [];
         let filteredInventory = inventory;
         if (watchedMunicipio && watchedMunicipio !== 'Todos') {
-            filteredInventory = inventory.filter(item => item.ubicacion === watchedMunicipio);
+            filteredInventory = inventory.filter(item => item.ubicacion?.toLowerCase() === watchedMunicipio.toLowerCase());
         } else if (watchedRegional && watchedRegional !== 'Todos') {
-            filteredInventory = inventory.filter(item => item.regional === watchedRegional);
+            filteredInventory = inventory.filter(item => item.regional?.toLowerCase() === watchedRegional.toLowerCase());
         }
         return filteredInventory;
     }, [userId, inventory, watchedRegional, watchedMunicipio]);
@@ -315,17 +314,13 @@ export function TaskForm({ task, onSuccess, userId }: TaskFormProps) {
                                 )} />
                             </div>
                         )}
-                        <div className="md:col-span-1">
+                         <div className="md:col-span-4 grid grid-cols-1 md:grid-cols-4 gap-4">
                             <FormField control={form.control} name="status" render={({ field }) => (
                                 <FormItem><FormLabel>Estado</FormLabel><Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger><SelectValue/></SelectTrigger></FormControl><SelectContent><SelectItem value="PENDIENTE">Pendiente</SelectItem><SelectItem value="EN CURSO">En Curso</SelectItem><SelectItem value="EN ESPERA">En Espera</SelectItem><SelectItem value="COMPLETADO">Completado</SelectItem></SelectContent></Select><FormMessage /></FormItem>
                             )} />
-                        </div>
-                        <div className="md:col-span-1">
                             <FormField control={form.control} name="priority" render={({ field }) => (
                                 <FormItem><FormLabel>Prioridad</FormLabel><Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger><SelectValue/></SelectTrigger></FormControl><SelectContent><SelectItem value="BAJA">Baja</SelectItem><SelectItem value="MEDIA">Media</SelectItem><SelectItem value="ALTA">Alta</SelectItem><SelectItem value="URGENTE">Urgente</SelectItem></SelectContent></Select><FormMessage /></FormItem>
                             )} />
-                        </div>
-                         <div className="md:col-span-1">
                             <FormField control={form.control} name="assigneeId" render={({ field }) => (
                                 <FormItem>
                                     <FormLabel>Asignado a</FormLabel>
@@ -348,8 +343,6 @@ export function TaskForm({ task, onSuccess, userId }: TaskFormProps) {
                                     <FormMessage />
                                 </FormItem>
                             )} />
-                        </div>
-                         <div className="md:col-span-1">
                             <FormField control={form.control} name="dueDate" render={({ field }) => (
                                 <FormItem className="flex flex-col"><FormLabel>Fecha Límite</FormLabel><DatePicker date={field.value || undefined} setDate={(date) => field.onChange(date)} /></FormItem>
                             )} />
