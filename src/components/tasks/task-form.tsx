@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState, useMemo, useRef } from 'react';
+import React, { useEffect, useState, useMemo } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { TaskSchema, type TaskData, type UserProfileData, type InventarioEquipoData } from '@/lib/schema';
@@ -47,10 +47,12 @@ export function TaskForm({ task, onSuccess, userId }: TaskFormProps) {
             resolutionDetails: '',
             status: 'PENDIENTE',
             priority: 'MEDIA',
+            taskType: 'OTRO',
             assigneeId: null,
             assetId: null,
             peripheralSerial: null,
-            dueDate: null,
+            startDate: null,
+            endDate: null,
             regional: '',
             municipio: '',
         },
@@ -104,7 +106,8 @@ export function TaskForm({ task, onSuccess, userId }: TaskFormProps) {
         if (task) {
             form.reset({
                 ...task,
-                dueDate: task.dueDate ? new Date(task.dueDate) : null,
+                startDate: task.startDate ? new Date(task.startDate) : null,
+                endDate: task.endDate ? new Date(task.endDate) : null,
                 peripheralSerial: task.peripheralSerial || null,
             });
             if(task.assetId) {
@@ -118,10 +121,12 @@ export function TaskForm({ task, onSuccess, userId }: TaskFormProps) {
                 resolutionDetails: '',
                 status: 'PENDIENTE',
                 priority: 'MEDIA',
+                taskType: 'OTRO',
                 assigneeId: null,
                 assetId: null,
                 peripheralSerial: null,
-                dueDate: null,
+                startDate: null,
+                endDate: null,
                 regional: '',
                 municipio: '',
             });
@@ -138,7 +143,6 @@ export function TaskForm({ task, onSuccess, userId }: TaskFormProps) {
     const prevRegional = useRef(watchedRegional);
 
     useEffect(() => {
-        // If regional changes, reset municipio
         if (prevRegional.current !== watchedRegional) {
             setValue('municipio', '');
         }
@@ -214,6 +218,21 @@ export function TaskForm({ task, onSuccess, userId }: TaskFormProps) {
                                 <FormItem><FormLabel>Título</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
                             )} />
                         </div>
+                        <div className="md:col-span-2">
+                             <FormField control={form.control} name="taskType" render={({ field }) => (
+                                <FormItem><FormLabel>Tipo de Tarea</FormLabel>
+                                    <Select onValueChange={field.onChange} value={field.value}>
+                                        <FormControl><SelectTrigger><SelectValue/></SelectTrigger></FormControl>
+                                        <SelectContent>
+                                            <SelectItem value="MANTENIMIENTO">Mantenimiento</SelectItem>
+                                            <SelectItem value="REVISION">Revisión</SelectItem>
+                                            <SelectItem value="ACOMPAÑAMIENTO">Acompañamiento</SelectItem>
+                                            <SelectItem value="OTRO">Otro</SelectItem>
+                                        </SelectContent>
+                                    </Select>
+                                <FormMessage /></FormItem>
+                            )} />
+                        </div>
                         <div className="md:col-span-1">
                              <FormField
                                 control={form.control}
@@ -257,6 +276,16 @@ export function TaskForm({ task, onSuccess, userId }: TaskFormProps) {
                                     </FormItem>
                                 )}
                             />
+                        </div>
+                        <div className="md:col-span-1">
+                             <FormField control={form.control} name="startDate" render={({ field }) => (
+                                <FormItem className="flex flex-col"><FormLabel>Fecha de Inicio</FormLabel><DatePicker date={field.value || undefined} setDate={(date) => field.onChange(date)} /></FormItem>
+                            )} />
+                        </div>
+                         <div className="md:col-span-1">
+                             <FormField control={form.control} name="endDate" render={({ field }) => (
+                                <FormItem className="flex flex-col"><FormLabel>Fecha de Fin</FormLabel><DatePicker date={field.value || undefined} setDate={(date) => field.onChange(date)} /></FormItem>
+                            )} />
                         </div>
                         <div className="md:col-span-4">
                             <FormField control={form.control} name="assetId" render={({ field }) => (
@@ -314,7 +343,7 @@ export function TaskForm({ task, onSuccess, userId }: TaskFormProps) {
                                 )} />
                             </div>
                         )}
-                         <div className="md:col-span-4 grid grid-cols-1 md:grid-cols-4 gap-4">
+                         <div className="md:col-span-4 grid grid-cols-1 md:grid-cols-3 gap-4">
                             <FormField control={form.control} name="status" render={({ field }) => (
                                 <FormItem><FormLabel>Estado</FormLabel><Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger><SelectValue/></SelectTrigger></FormControl><SelectContent><SelectItem value="PENDIENTE">Pendiente</SelectItem><SelectItem value="EN CURSO">En Curso</SelectItem><SelectItem value="EN ESPERA">En Espera</SelectItem><SelectItem value="COMPLETADO">Completado</SelectItem></SelectContent></Select><FormMessage /></FormItem>
                             )} />
@@ -342,9 +371,6 @@ export function TaskForm({ task, onSuccess, userId }: TaskFormProps) {
                                     </Select>
                                     <FormMessage />
                                 </FormItem>
-                            )} />
-                            <FormField control={form.control} name="dueDate" render={({ field }) => (
-                                <FormItem className="flex flex-col"><FormLabel>Fecha Límite</FormLabel><DatePicker date={field.value || undefined} setDate={(date) => field.onChange(date)} /></FormItem>
                             )} />
                         </div>
                         <div className="md:col-span-4">

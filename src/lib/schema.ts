@@ -859,14 +859,24 @@ export const TaskSchema = z.object({
   history: z.array(TaskHistoryEntrySchema).optional().default([]),
   status: z.enum(["PENDIENTE", "EN CURSO", "EN ESPERA", "COMPLETADO"]).default("PENDIENTE"),
   priority: z.enum(["BAJA", "MEDIA", "ALTA", "URGENTE"]).default("MEDIA"),
+  taskType: z.enum(["MANTENIMIENTO", "REVISION", "ACOMPAÑAMIENTO", "OTRO"]).optional().default("OTRO"),
   assigneeId: z.string().optional().nullable(),
   reporterId: z.string().optional().nullable(),
   assetId: z.string().optional().nullable(),
   assetIds: z.array(z.string()).optional(), // For multiple assets
   peripheralSerial: z.string().optional().nullable(),
-  dueDate: z.union([z.date(), z.string()]).optional().nullable(),
+  startDate: z.union([z.date(), z.string()]).optional().nullable(),
+  endDate: z.union([z.date(), z.string()]).optional().nullable(),
   createdAt: z.union([z.date(), z.string()]).optional(),
   updatedAt: z.union([z.date(), z.string()]).optional(),
+}).refine(data => {
+    if (data.startDate && data.endDate) {
+        return new Date(data.endDate) >= new Date(data.startDate);
+    }
+    return true;
+}, {
+    message: "La fecha de fin no puede ser anterior a la de inicio.",
+    path: ["endDate"],
 });
 export type TaskData = z.infer<typeof TaskSchema>;
 
