@@ -1,7 +1,7 @@
 
 "use client";
 
-import React from 'react';
+import React, { useCallback } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { cn } from '@/lib/utils';
@@ -32,27 +32,26 @@ const isChildActive = (items: any[], pathname: string): boolean => {
 const NavItem = ({ item, pathname, level = 0 }: { item: any, pathname: string, level?: number }) => {
     const { userPermissions } = useAuth();
     
-    const hasPermission = (permissions: string | undefined): boolean => {
-        if (!permissions) return true; // Items without permission are always visible
-        if (userPermissions.has('*')) return true;
+    const hasPermission = useCallback((permissions: string | undefined): boolean => {
+        if (!permissions) return true; // Items without permission are always visible by default
+        if (userPermissions.has('*')) return true; // Admin sees everything
         return userPermissions.has(permissions);
-    };
+    }, [userPermissions]);
 
-    const hasVisibleChildren = (items: any[]): boolean => {
+    const hasVisibleChildren = useCallback((items: any[]): boolean => {
         return items.some(child => {
             if (child.subItems) {
                 return hasVisibleChildren(child.subItems);
             }
             return hasPermission(child.permissions);
         });
-    };
+    }, [hasPermission]);
 
     const isGroup = item.subItems && item.subItems.length > 0;
 
     if (isGroup) {
-        // If user is not admin and has no visible children in this group, hide the group.
-        if (!userPermissions.has('*') && !hasVisibleChildren(item.subItems)) {
-            return null;
+        if (!hasVisibleChildren(item.subItems)) {
+            return null; // Don't render the group if no children are visible
         }
 
         const Icon = item.icon;
