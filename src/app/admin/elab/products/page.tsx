@@ -31,7 +31,7 @@ import { useToast } from "@/hooks/use-toast";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { formatCurrency } from '@/lib/utils';
 import { DataTableColumnHeader } from '@/components/data-table-column-header';
-import { DataTableViewOptions } from '@/components/data-table-view-options';
+import { DataTableViewOptions } from '@/components/ui/data-table-view-options';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogClose } from '@/components/ui/dialog';
@@ -62,11 +62,11 @@ function AdminProductsPageComponent() {
     try {
         const data = await getProducts();
         
-        if (userProfile?.role === 'telecom_admin') {
+        if (userProfile?.role?.includes('telecom_admin')) {
             setProducts((data || []).filter(p => p.category === 'Telecomunicaciones'));
-        } else if (userProfile?.role === 'insumos_admin') {
+        } else if (userProfile?.role?.includes('insumos_admin')) {
             setProducts((data || []).filter(p => p.category === 'Insumos'));
-        } else if (userProfile?.role === 'admin' || userProfile?.role === 'tienda_admin') {
+        } else if (userProfile?.role?.includes('admin') || userProfile?.role?.includes('tienda_admin')) {
             setProducts(data || []);
         } else {
             setProducts([]); // Default to empty if no specific role matches
@@ -130,9 +130,9 @@ function AdminProductsPageComponent() {
     setDeletingProduct(null);
   };
   
-  const uniqueCategories = useMemo(() => [{ label: 'Todas', value: 'all' }, ...new Set((products || []).map(p => p.category).filter(Boolean)).map(c => ({ label: c, value: c }))], [products]);
-  const uniqueConditions = useMemo(() => [{ label: 'Todas', value: 'all' }, ...new Set((products || []).map(p => p.condition).filter(Boolean)).map(c => ({ label: c, value: c }))], [products]);
-  const uniqueOrigins = useMemo(() => [{ label: 'Todos', value: 'all' }, ...new Set((products || []).map(p => p.origen).filter(Boolean)).map(o => ({ label: o, value: o }))], [products]);
+  const uniqueCategories = useMemo(() => [{ label: 'Todas', value: 'all' }, ...Array.from(new Set((products || []).map(p => p.category).filter(Boolean))).map(c => ({ label: c, value: c }))], [products]);
+  const uniqueConditions = useMemo(() => [{ label: 'Todas', value: 'all' }, ...Array.from(new Set((products || []).map(p => p.condition).filter(Boolean))).map(c => ({ label: c, value: c }))], [products]);
+  const uniqueOrigins = useMemo(() => [{ label: 'Todos', value: 'all' }, ...Array.from(new Set((products || []).map(p => p.origen).filter(Boolean))).map(o => ({ label: o, value: o }))], [products]);
   
   const openEditForm = (product: ProductData & { id: string }) => {
     setEditingProduct(product);
