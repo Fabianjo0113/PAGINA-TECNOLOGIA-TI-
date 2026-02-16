@@ -362,5 +362,3 @@ export function ProfileDialog({ user, onClose }: { user: UserProfileData; onClos
         </>
     );
 }
-
-    
