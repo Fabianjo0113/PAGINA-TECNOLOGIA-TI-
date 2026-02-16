@@ -519,36 +519,6 @@ export const SatisfaccionMantenimientoSchema = z.object({
 });
 export type SatisfaccionMantenimientoData = z.infer<typeof SatisfaccionMantenimientoSchema>;
 
-export const MantenimientoProgramadoObjectSchema = z.object({
-  id: z.string().optional(),
-  title: z.string().min(1, "El título es requerido."),
-  startDate: z.date({ required_error: "La fecha de inicio es requerida." }),
-  endDate: z.date({ required_error: "La fecha de fin es requerida." }),
-  municipio: z.string().min(1, "El municipio es requerido."),
-  regional: z.string().min(1, "La regional es requerida."),
-  assetIds: z.array(z.string()).optional().default([]),
-  status: z.enum(["Pendiente", "En Progreso", "Realizado", "Cancelado", "Reprogramado"]).default("Pendiente"),
-  observaciones: z.string().optional().default(''),
-  reprogramacionObservaciones: z.string().optional().default(''),
-  createdAt: z.union([z.date(), z.string()]).optional(),
-  viaticoId: z.string().optional(),
-  assigneeId: z.string().optional().nullable(),
-  priority: z.enum(["BAJA", "MEDIA", "ALTA", "URGENTE"]).optional().default("MEDIA"),
-});
-
-export const MantenimientoProgramadoSchema = MantenimientoProgramadoObjectSchema.refine(
-  (data) => !data.endDate || !data.startDate || new Date(data.endDate) >= new Date(data.startDate),
-  {
-    message: "La fecha de fin no puede ser anterior a la de inicio.",
-    path: ["endDate"],
-  }
-).refine((data) => data.status !== 'Reprogramado' || (data.reprogramacionObservaciones && data.reprogramacionObservaciones.trim().length > 0), {
-    message: 'Debe especificar el motivo de la reprogramación.',
-    path: ['reprogramacionObservaciones'],
-});
-
-export type MantenimientoProgramadoData = z.infer<typeof MantenimientoProgramadoSchema>;
-
 export const InformeTecnicoDataSchema = z.object({
   id: z.string().optional().default(''),
   consecutivo: z.string().optional().default(''),
@@ -918,3 +888,33 @@ export const MaintenancePlanSchema = z.object({
   tasks: z.array(z.string()).describe("Una lista de tareas específicas y accionables para la visita."),
 });
 export type MaintenancePlan = z.infer<typeof MaintenancePlanSchema>;
+
+export const MantenimientoProgramadoObjectSchema = z.object({
+  id: z.string().optional(),
+  title: z.string().min(1, "El título es requerido."),
+  startDate: z.date({ required_error: "La fecha de inicio es requerida." }),
+  endDate: z.date({ required_error: "La fecha de fin es requerida." }),
+  municipio: z.string().min(1, "El municipio es requerido."),
+  regional: z.string().min(1, "La regional es requerida."),
+  assetIds: z.array(z.string()).optional().default([]),
+  status: z.enum(["Pendiente", "En Progreso", "Realizado", "Cancelado", "Reprogramado"]).default("Pendiente"),
+  observaciones: z.string().optional().default(''),
+  reprogramacionObservaciones: z.string().optional().default(''),
+  createdAt: z.union([z.date(), z.string()]).optional(),
+  viaticoId: z.string().optional(),
+  assigneeId: z.string().optional().nullable(),
+  priority: z.enum(["BAJA", "MEDIA", "ALTA", "URGENTE"]).optional().default("MEDIA"),
+});
+
+export const MantenimientoProgramadoSchema = MantenimientoProgramadoObjectSchema.refine(
+  (data) => !data.endDate || !data.startDate || new Date(data.endDate) >= new Date(data.startDate),
+  {
+    message: "La fecha de fin no puede ser anterior a la de inicio.",
+    path: ["endDate"],
+  }
+).refine((data) => data.status !== 'Reprogramado' || (data.reprogramacionObservaciones && data.reprogramacionObservaciones.trim().length > 0), {
+    message: 'Debe especificar el motivo de la reprogramación.',
+    path: ['reprogramacionObservaciones'],
+});
+
+export type MantenimientoProgramadoData = z.infer<typeof MantenimientoProgramadoSchema>;

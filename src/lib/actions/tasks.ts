@@ -1,7 +1,7 @@
 'use server';
 
 import { db } from '@/lib/firebase';
-import { collection, getDocs, doc, addDoc, updateDoc, Timestamp, orderBy, query, getDoc, arrayUnion, where } from 'firebase/firestore';
+import { collection, getDocs, doc, addDoc, updateDoc, Timestamp, orderBy, query, getDoc, arrayUnion, where, deleteDoc } from 'firebase/firestore';
 import type { TaskData } from '@/lib/schema';
 import { TaskSchema } from '@/lib/schema';
 import { revalidatePath } from 'next/cache';
