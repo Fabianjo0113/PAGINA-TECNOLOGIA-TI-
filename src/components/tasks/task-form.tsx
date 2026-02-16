@@ -63,6 +63,14 @@ export function TaskForm({ task, onSuccess, userId }: TaskFormProps) {
     const status = watch('status');
     const watchedRegional = watch('regional');
 
+    const inventoryOptions = useMemo(() => {
+        if (inventoryLoading) return [];
+        return inventory.map(item => ({
+            value: item.id,
+            label: `${item.nombreEquipo || item.nombre} (S/N: ${item.serial || 'N/A'})`,
+        }));
+    }, [inventory, inventoryLoading]);
+
     useEffect(() => {
         async function loadUsers() {
             const userList = await getUsers();
