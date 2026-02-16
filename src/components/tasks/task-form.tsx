@@ -64,15 +64,15 @@ export function TaskForm({ task, onSuccess, userId }: TaskFormProps) {
     const watchedRegional = watch('regional');
     const watchedMunicipio = watch('municipio');
 
-    const userInventory = useMemo(() => {
+     const userInventory = useMemo(() => {
         if (!userId || !inventory.length) return [];
-        if (!watchedMunicipio || watchedMunicipio === 'Todos') {
-            if (!watchedRegional || watchedRegional === 'Todos') {
-                return inventory;
-            }
-            return inventory.filter(item => item.regional === watchedRegional);
+        let filteredInventory = inventory;
+        if (watchedMunicipio && watchedMunicipio !== 'Todos') {
+            filteredInventory = inventory.filter(item => item.ubicacion === watchedMunicipio);
+        } else if (watchedRegional && watchedRegional !== 'Todos') {
+            filteredInventory = inventory.filter(item => item.regional === watchedRegional);
         }
-        return inventory.filter(item => item.ubicacion === watchedMunicipio);
+        return filteredInventory;
     }, [userId, inventory, watchedRegional, watchedMunicipio]);
     
     useEffect(() => {
@@ -210,12 +210,12 @@ export function TaskForm({ task, onSuccess, userId }: TaskFormProps) {
             <Form {...form}>
                 <form onSubmit={handleHookSubmit(onSubmit)} className="space-y-4 py-4 max-h-[70vh] overflow-y-auto pr-4">
                    <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-                        <div className="md:col-span-4">
+                        <div className="md:col-span-2">
                             <FormField control={form.control} name="title" render={({ field }) => (
                                 <FormItem><FormLabel>Título</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
                             )} />
                         </div>
-                         <div className="md:col-span-2">
+                        <div className="md:col-span-1">
                              <FormField
                                 control={form.control}
                                 name="regional"
@@ -237,15 +237,15 @@ export function TaskForm({ task, onSuccess, userId }: TaskFormProps) {
                                 )}
                             />
                         </div>
-                        <div className="md:col-span-2">
-                            <FormField
+                        <div className="md:col-span-1">
+                             <FormField
                                 control={form.control}
                                 name="municipio"
                                 render={({ field }) => (
                                     <FormItem>
                                         <FormLabel>Municipio</FormLabel>
                                         <Select onValueChange={field.onChange} value={field.value || ''} disabled={!watchedRegional}>
-                                            <FormControl><SelectTrigger><SelectValue placeholder={!watchedRegional ? 'Selecciona una regional' : 'Seleccionar municipio...'} /></SelectTrigger></FormControl>
+                                            <FormControl><SelectTrigger><SelectValue placeholder={!watchedRegional ? "Selecciona una regional" : "Seleccionar municipio..."} /></SelectTrigger></FormControl>
                                             <SelectContent>
                                                 <ScrollArea className="h-60">
                                                 {municipioOptions.map(option => (
