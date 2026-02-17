@@ -175,7 +175,7 @@ export async function importPlantaPersonal(data: PlantaPersonalData[]): Promise<
                 batch.update(docRef, payload);
                 updatedCount++;
             } else {
-                const newDocRef = doc(personalCollection); // Auto-generate ID
+                const newDocRef = doc(collection(db, 'planta-personal')); // Auto-generate ID
                 batch.set(newDocRef, { ...payload, createdAt: Timestamp.now() });
                 createdCount++;
             }

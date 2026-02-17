@@ -1,4 +1,3 @@
-
 // Cálculo de Pascua (Meeus/Oudin) y mapa de festivos observados (Ley Emiliani).
 // Salida: Record<ISO, string[]> con nombres de festivos para el año dado.
 
