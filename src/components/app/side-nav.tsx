@@ -33,7 +33,7 @@ const NavItem = ({ item, pathname, level = 0 }: { item: any, pathname: string, l
     const { userPermissions } = useAuth();
     
     const hasPermission = useCallback((permissionId?: string): boolean => {
-        if (!permissionId) return true; // Items without a permission are public
+        if (!permissionId) return true; // Items without a permission are public by default
         if (userPermissions.has('*')) return true; // Admin has all permissions
         return userPermissions.has(permissionId);
     }, [userPermissions]);
@@ -41,11 +41,9 @@ const NavItem = ({ item, pathname, level = 0 }: { item: any, pathname: string, l
     const hasVisibleChildren = useCallback((items: any[]): boolean => {
         if (!items) return false;
         return items.some(child => {
-            // A child is visible if it has permission AND a link
-            if (child.href && hasPermission(child.permissions)) {
+            if (hasPermission(child.permissions)) {
                 return true;
             }
-            // Or if it's a group that has visible children of its own
             if (child.subItems) {
                 return hasVisibleChildren(child.subItems);
             }
@@ -55,14 +53,16 @@ const NavItem = ({ item, pathname, level = 0 }: { item: any, pathname: string, l
 
     const isGroup = item.subItems && item.subItems.length > 0;
     
-    // Determine if this specific group header item should be rendered.
-    // It should be rendered if it's a direct link with permission OR it's a group with visible children.
-    const canRenderGroup = (item.href && hasPermission(item.permissions)) || (isGroup && hasVisibleChildren(item.subItems));
-
-    if (!canRenderGroup) {
-      return null;
+    // A group should be rendered if it has at least one visible child.
+    if (isGroup && !hasVisibleChildren(item.subItems)) {
+        return null;
     }
-
+    
+    // A direct link should be rendered if it has permission.
+    if (!isGroup && !hasPermission(item.permissions)) {
+        return null;
+    }
+    
     if (isGroup) {
         const Icon = item.icon;
         const hasActiveChild = isChildActive(item.subItems, pathname);
@@ -87,8 +87,8 @@ const NavItem = ({ item, pathname, level = 0 }: { item: any, pathname: string, l
         );
     }
 
-    // This handles direct links in the main navigation (not in sub-groups)
-    if (item.href && hasPermission(item.permissions)) {
+    // This handles direct links and child links
+    if (item.href) {
         const Icon = item.icon;
         const isActive = pathname === item.href;
         
@@ -96,11 +96,12 @@ const NavItem = ({ item, pathname, level = 0 }: { item: any, pathname: string, l
             <Link
                 href={item.href}
                 className={cn(
-                    "flex items-center gap-3 px-4 py-3 hover:bg-white/10 rounded-xl transition-all text-sm",
+                    "flex items-center gap-3 px-4 py-2 hover:bg-white/10 rounded-xl transition-all text-sm",
+                    level > 0 && "py-2.5 pl-8", // Indent sub-items
                     isActive && "bg-[#1FAAFF] text-white font-semibold shadow-inner",
                 )}
             >
-                {Icon && <Icon className="h-5 w-5" />}
+                {Icon && <Icon className="h-4 w-4" />}
                 <span className="font-medium">{item.label}</span>
             </Link>
         );
