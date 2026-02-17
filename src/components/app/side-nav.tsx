@@ -89,60 +89,36 @@ export function SideNavContent() {
     const [defaultOpen, setDefaultOpen] = React.useState<string[]>([]);
     
     const isVisible = useCallback((item: any): boolean => {
-        // If user has wildcard, everything is visible
         if (userPermissions.has('*')) {
             return true;
         }
-        // If an item requires a permission, check if the user has it
-        if (item.permissions) {
-            if (!userPermissions.has(item.permissions)) {
-                 // If the item itself is not permitted, check its children
-                if (item.subItems) {
-                    return item.subItems.some(isVisible);
-                }
-                return false;
-            }
-        }
-        // If an item has sub-items, it's visible if at least one of its children is visible
-        if (item.subItems) {
+        
+        if (item.subItems && item.subItems.length > 0) {
             return item.subItems.some(isVisible);
         }
         
-        // If an item requires no specific permission, it's visible by default
-        return true;
+        return item.permissions ? userPermissions.has(item.permissions) : true;
     }, [userPermissions]);
 
     const visibleNavConfig = useMemo(() => {
-        // This function filters the navConfig recursively
         const filterItems = (items: any[]): any[] => {
-            return items.map(item => {
-                if (!isVisible(item)) {
-                    return null;
-                }
+            return items.filter(isVisible).map(item => {
                 if (item.subItems) {
-                    const visibleSubItems = filterItems(item.subItems);
-                    // A group is only visible if it has visible children
-                    if (visibleSubItems.length > 0) {
-                        return { ...item, subItems: visibleSubItems };
-                    }
-                    return null;
+                    return { ...item, subItems: filterItems(item.subItems) };
                 }
                 return item;
-            }).filter(Boolean); // remove nulls
+            });
         };
         return filterItems(navConfig);
     }, [isVisible]);
 
     React.useEffect(() => {
         const openGroups: string[] = [];
-        const findOpen = (items: any[], parentLabel = '') => {
+        const findOpen = (items: any[]) => {
             items.forEach(item => {
-                const currentLabel = parentLabel ? `${parentLabel}-${item.label}` : item.label;
-                if (item.subItems) {
-                    if (isChildActive(item.subItems, pathname)) {
-                        openGroups.push(item.label);
-                    }
-                    findOpen(item.subItems, currentLabel);
+                if (item.subItems && isChildActive(item.subItems, pathname)) {
+                    openGroups.push(item.label);
+                    findOpen(item.subItems);
                 }
             })
         }

@@ -24,7 +24,7 @@ import { AnimatedParticles } from '@/components/ui/animated-particles';
 const ADMIN_EMAIL = 'soporteti.mutualser@gmail.com';
 
 const signupSchema = z.object({
-  email: z.string().email({ message: "Por favor ingrese un correo válido." }),
+  email: z.string().email({ message: "Por favor, introduce un correo válido." }),
   password: z.string().min(6, { message: "La contraseña debe tener al menos 6 caracteres." }),
   confirmPassword: z.string(),
 }).refine(data => data.password === data.confirmPassword, {
