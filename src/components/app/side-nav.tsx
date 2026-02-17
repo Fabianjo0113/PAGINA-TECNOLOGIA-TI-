@@ -89,35 +89,52 @@ export function SideNavContent() {
     const [defaultOpen, setDefaultOpen] = React.useState<string[]>([]);
     
     const isVisible = useCallback((item: any): boolean => {
+        // If user has wildcard, everything is visible
+        if (userPermissions.has('*')) {
+            return true;
+        }
+        // If an item has sub-items, it's visible if at least one of its children is visible
         if (item.subItems) {
-            // A group is visible if any of its children are visible
             return item.subItems.some(isVisible);
         }
-        // A link is visible if the user has the permission (or if no permission is required)
-        if (!item.permissions) return true;
-        if (userPermissions.has('*')) return true;
-        return userPermissions.has(item.permissions);
+        // If an item requires a permission, check if the user has it
+        if (item.permissions) {
+            return userPermissions.has(item.permissions);
+        }
+        // If an item requires no permission, it's visible to everyone
+        return true;
     }, [userPermissions]);
 
     const visibleNavConfig = useMemo(() => {
-        return navConfig.filter(isVisible);
+        // This function filters the navConfig recursively
+        const filterItems = (items: any[]): any[] => {
+            return items.filter(isVisible).map(item => {
+                if (item.subItems) {
+                    return { ...item, subItems: filterItems(item.subItems) };
+                }
+                return item;
+            });
+        };
+        return filterItems(navConfig);
     }, [isVisible]);
 
     React.useEffect(() => {
         const openGroups: string[] = [];
-        const findOpen = (items: any[]) => {
+        const findOpen = (items: any[], parentLabel = '') => {
             items.forEach(item => {
+                const currentLabel = parentLabel ? `${parentLabel}-${item.label}` : item.label;
                 if (item.subItems) {
                     if (isChildActive(item.subItems, pathname)) {
                         openGroups.push(item.label);
                     }
-                    findOpen(item.subItems);
+                    findOpen(item.subItems, currentLabel);
                 }
             })
         }
         findOpen(visibleNavConfig);
         setDefaultOpen(openGroups);
     }, [pathname, visibleNavConfig]);
+
 
     return (
         <div className="flex flex-col h-full">
