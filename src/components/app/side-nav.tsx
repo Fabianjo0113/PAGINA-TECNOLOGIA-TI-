@@ -32,20 +32,22 @@ const isChildActive = (items: any[], pathname: string): boolean => {
 const NavItem = ({ item, pathname, level = 0 }: { item: any, pathname: string, level?: number }) => {
     const { userPermissions } = useAuth();
     
+    // Check if the user has a specific permission. Admins (*) have all. Public items have no permissionId.
     const hasPermission = useCallback((permissionId?: string): boolean => {
-        if (!permissionId) return true; // Items without a permission are public by default
-        if (userPermissions.has('*')) return true; // Admin has all permissions
+        if (!permissionId) return true; 
+        if (userPermissions.has('*')) return true;
         return userPermissions.has(permissionId);
     }, [userPermissions]);
 
+    // Recursively check if any child item in a group is visible
     const hasVisibleChildren = useCallback((items: any[]): boolean => {
         if (!items) return false;
         return items.some(child => {
             if (hasPermission(child.permissions)) {
-                return true;
+                return true; // The direct child is visible
             }
             if (child.subItems) {
-                return hasVisibleChildren(child.subItems);
+                return hasVisibleChildren(child.subItems); // Check grandchildren
             }
             return false;
         });
@@ -53,12 +55,12 @@ const NavItem = ({ item, pathname, level = 0 }: { item: any, pathname: string, l
 
     const isGroup = item.subItems && item.subItems.length > 0;
     
-    // A group should be rendered if it has at least one visible child.
-    if (isGroup && !hasVisibleChildren(item.subItems)) {
+    // A group should only be rendered if it has permission AND has visible children.
+    if (isGroup && (!hasPermission(item.permissions) || !hasVisibleChildren(item.subItems))) {
         return null;
     }
     
-    // A direct link should be rendered if it has permission.
+    // A direct link should only be rendered if it has permission.
     if (!isGroup && !hasPermission(item.permissions)) {
         return null;
     }
