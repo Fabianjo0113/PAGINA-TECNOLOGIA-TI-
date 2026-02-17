@@ -1,7 +1,7 @@
 
 "use client";
 
-import React, { useCallback } from 'react';
+import React, { useCallback, useMemo } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { cn } from '@/lib/utils';
@@ -29,41 +29,12 @@ const isChildActive = (items: any[], pathname: string): boolean => {
   });
 };
 
-const NavItem = ({ item, pathname, level = 0 }: { item: any, pathname: string, level?: number }) => {
-    const { userPermissions } = useAuth();
-    
-    // Check if the user has a specific permission. Admins (*) have all. Public items have no permissionId.
-    const hasPermission = useCallback((permissionId?: string): boolean => {
-        if (!permissionId) return true; 
-        if (userPermissions.has('*')) return true;
-        return userPermissions.has(permissionId);
-    }, [userPermissions]);
-
-    // Recursively check if any child item in a group is visible
-    const hasVisibleChildren = useCallback((items: any[]): boolean => {
-        if (!items) return false;
-        return items.some(child => {
-            if (hasPermission(child.permissions)) {
-                return true; // The direct child is visible
-            }
-            if (child.subItems) {
-                return hasVisibleChildren(child.subItems); // Check grandchildren
-            }
-            return false;
-        });
-    }, [hasPermission]);
+const NavItem = ({ item, pathname, level = 0, isVisible }: { item: any, pathname: string, level?: number, isVisible: (item: any) => boolean }) => {
+    if (!isVisible(item)) {
+        return null;
+    }
 
     const isGroup = item.subItems && item.subItems.length > 0;
-    
-    // A group should only be rendered if it has permission AND has visible children.
-    if (isGroup && (!hasPermission(item.permissions) || !hasVisibleChildren(item.subItems))) {
-        return null;
-    }
-    
-    // A direct link should only be rendered if it has permission.
-    if (!isGroup && !hasPermission(item.permissions)) {
-        return null;
-    }
     
     if (isGroup) {
         const Icon = item.icon;
@@ -81,7 +52,7 @@ const NavItem = ({ item, pathname, level = 0 }: { item: any, pathname: string, l
                 <AccordionContent className="pl-6 pt-1 pb-0">
                      <div className="flex flex-col space-y-1">
                         {item.subItems.map((subItem: any, index: number) => (
-                           <NavItem key={`${subItem.label}-${index}`} item={subItem} pathname={pathname} level={level + 1} />
+                           <NavItem key={`${subItem.label}-${index}`} item={subItem} pathname={pathname} level={level + 1} isVisible={isVisible} />
                         ))}
                     </div>
                 </AccordionContent>
@@ -89,7 +60,7 @@ const NavItem = ({ item, pathname, level = 0 }: { item: any, pathname: string, l
         );
     }
 
-    // This handles direct links and child links
+    // This handles direct links
     if (item.href) {
         const Icon = item.icon;
         const isActive = pathname === item.href;
@@ -114,24 +85,39 @@ const NavItem = ({ item, pathname, level = 0 }: { item: any, pathname: string, l
 
 export function SideNavContent() {
     const pathname = usePathname();
+    const { userPermissions } = useAuth();
     const [defaultOpen, setDefaultOpen] = React.useState<string[]>([]);
+    
+    const isVisible = useCallback((item: any): boolean => {
+        if (item.subItems) {
+            // A group is visible if any of its children are visible
+            return item.subItems.some(isVisible);
+        }
+        // A link is visible if the user has the permission (or if no permission is required)
+        if (!item.permissions) return true;
+        if (userPermissions.has('*')) return true;
+        return userPermissions.has(item.permissions);
+    }, [userPermissions]);
+
+    const visibleNavConfig = useMemo(() => {
+        return navConfig.filter(isVisible);
+    }, [isVisible]);
 
     React.useEffect(() => {
         const openGroups: string[] = [];
-        const findOpen = (items: any[], parentLabel = '') => {
+        const findOpen = (items: any[]) => {
             items.forEach(item => {
-                const currentLabel = parentLabel ? `${parentLabel}-${item.label}` : item.label;
                 if (item.subItems) {
                     if (isChildActive(item.subItems, pathname)) {
                         openGroups.push(item.label);
                     }
-                    findOpen(item.subItems, currentLabel);
+                    findOpen(item.subItems);
                 }
             })
         }
-        findOpen(navConfig);
+        findOpen(visibleNavConfig);
         setDefaultOpen(openGroups);
-    }, [pathname]);
+    }, [pathname, visibleNavConfig]);
 
     return (
         <div className="flex flex-col h-full">
@@ -142,8 +128,8 @@ export function SideNavContent() {
             <ScrollArea className="flex-1">
                 <nav className="mt-4 space-y-1 px-3">
                     <Accordion type="multiple" value={defaultOpen} onValueChange={setDefaultOpen} className="w-full">
-                        {navConfig.map((item, index) => (
-                           <NavItem key={`${item.label}-${index}`} item={item} pathname={pathname} />
+                        {visibleNavConfig.map((item, index) => (
+                           <NavItem key={`${item.label}-${index}`} item={item} pathname={pathname} isVisible={isVisible} />
                         ))}
                     </Accordion>
                 </nav>
