@@ -77,8 +77,8 @@ async function seedInitialData() {
 
 export async function getRolesAndPermissions(): Promise<{ roles: RoleData[], permissions: Permission[] }> {
     try {
-        const rolesQuery = query(collection(db, 'roles'), orderBy('name'));
-        const permissionsQuery = query(collection(db, 'permissions'), orderBy('name'));
+        const rolesQuery = query(collection(db, 'roles')); // No orderBy
+        const permissionsQuery = query(collection(db, 'permissions')); // No orderBy
 
         const [rolesSnapshot, permissionsSnapshot] = await Promise.all([
             getDocs(rolesQuery),
@@ -98,6 +98,10 @@ export async function getRolesAndPermissions(): Promise<{ roles: RoleData[], per
             roles = refetchedRoles.docs.map(doc => ({ id: doc.id, ...doc.data() } as RoleData));
             permissions = refetchedPermissions.docs.map(doc => ({ id: doc.id, ...doc.data() } as Permission));
         }
+
+        // Sort in code
+        roles.sort((a, b) => (a.name || '').localeCompare(b.name || ''));
+        permissions.sort((a, b) => (a.name || '').localeCompare(b.name || ''));
 
         return { roles, permissions };
     } catch (error) {
@@ -183,9 +187,9 @@ export async function updateRoleDetails(roleId: string, data: { name: string; de
 export async function getUsers(): Promise<UserProfileData[]> {
     try {
         const usersCollection = collection(db, 'users');
-        const q = query(usersCollection, orderBy('createdAt', 'desc'));
+        const q = query(usersCollection); // No orderBy
         const querySnapshot = await getDocs(q);
-        return querySnapshot.docs.map(doc => {
+        const users = querySnapshot.docs.map(doc => {
             const data = doc.data();
             return {
                 id: doc.id,
@@ -193,6 +197,11 @@ export async function getUsers(): Promise<UserProfileData[]> {
                 createdAt: toISOStringOrNull(data.createdAt),
             } as UserProfileData;
         });
+
+        // Sort in code
+        users.sort((a, b) => (new Date(b.createdAt as string).getTime()) - (new Date(a.createdAt as string).getTime()));
+
+        return users;
     } catch (error) {
         console.error("Error fetching users: ", error);
         return [];

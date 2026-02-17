@@ -85,22 +85,27 @@ export async function getRemisiones(
     
     if (filter && !isAdmin) {
         // Regular user sees only remissions where they are the sender
-        q = query(remisionesCollection, where('entregaNombre', '==', filter.userName), orderBy('fechaCreacion', 'desc'));
+        q = query(remisionesCollection, where('entregaNombre', '==', filter.userName));
     } else {
         // Admin sees all
-        q = query(remisionesCollection, orderBy('fechaCreacion', 'desc'));
+        q = query(remisionesCollection);
     }
 
     const querySnapshot = await getDocs(q);
-    return querySnapshot.docs.map(doc => {
-      const data = doc.data();
+    const data = querySnapshot.docs.map(doc => {
+      const docData = doc.data();
       return {
         id: doc.id,
-        ...data,
-        fechaCreacion: (data.fechaCreacion as Timestamp)?.toDate(),
-        fechaSolicitud: (data.fechaSolicitud as Timestamp)?.toDate(),
+        ...docData,
+        fechaCreacion: (docData.fechaCreacion as Timestamp)?.toDate(),
+        fechaSolicitud: (docData.fechaSolicitud as Timestamp)?.toDate(),
       } as RemisionData & { id: string };
     });
+
+    // Sort in code
+    data.sort((a, b) => new Date(b.fechaCreacion as Date).getTime() - new Date(a.fechaCreacion as Date).getTime());
+    return data;
+    
   } catch (error) {
     console.error("Error fetching remisiones: ", error);
     return [];
@@ -218,5 +223,3 @@ export async function deleteRemision(id: string): Promise<{ success: boolean, er
         return { success: false, error: error.message };
     }
 }
-
-    

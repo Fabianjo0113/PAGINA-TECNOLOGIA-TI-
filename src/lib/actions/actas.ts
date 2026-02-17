@@ -203,22 +203,27 @@ export async function getActas(userName?: string | null): Promise<(ActaData & { 
     let q;
     if (userName) {
       // If a user name is provided, filter by that user.
-      q = query(actasCollection, where('firmaEntregaNombre', '==', userName), orderBy('fechaCreacion', 'desc'));
+      q = query(actasCollection, where('firmaEntregaNombre', '==', userName));
     } else {
       // Otherwise, fetch all actas.
-      q = query(actasCollection, orderBy('fechaCreacion', 'desc'));
+      q = query(actasCollection);
     }
 
     const querySnapshot = await getDocs(q);
-    return querySnapshot.docs.map(doc => {
-      const data = doc.data();
+    const data = querySnapshot.docs.map(doc => {
+      const docData = doc.data();
       return {
         id: doc.id,
-        ...data,
-        fechaCreacion: toISOStringOrNull(data.fechaCreacion),
-        fechaMantenimiento: toISOStringOrNull(data.fechaMantenimiento),
+        ...docData,
+        fechaCreacion: toISOStringOrNull(docData.fechaCreacion),
+        fechaMantenimiento: toISOStringOrNull(docData.fechaMantenimiento),
       } as unknown as ActaData & { id: string };
     });
+
+    // Sort in code
+    data.sort((a, b) => (new Date(b.fechaCreacion as string).getTime() || 0) - (new Date(a.fechaCreacion as string).getTime() || 0));
+
+    return data;
   } catch (error) {
     console.error("Error fetching actas: ", error);
     return [];

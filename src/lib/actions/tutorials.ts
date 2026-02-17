@@ -47,16 +47,21 @@ export async function saveTutorial(data: TutorialData, id?: string): Promise<{ s
 export async function getTutorials(): Promise<(TutorialData & { id: string })[]> {
     try {
         const tutorialsCollection = collection(db, 'tutorials');
-        const q = query(tutorialsCollection, orderBy('createdAt', 'desc'));
+        const q = query(tutorialsCollection); // No orderBy
         const querySnapshot = await getDocs(q);
-        return querySnapshot.docs.map(doc => {
-            const data = doc.data();
+        const data = querySnapshot.docs.map(doc => {
+            const docData = doc.data();
             return {
                 id: doc.id,
-                ...data,
-                createdAt: (data.createdAt as Timestamp)?.toDate(),
+                ...docData,
+                createdAt: (docData.createdAt as Timestamp)?.toDate(),
             } as TutorialData & { id: string };
         });
+
+        // Sort in code
+        data.sort((a,b) => new Date(b.createdAt as Date).getTime() - new Date(a.createdAt as Date).getTime());
+        return data;
+
     } catch (error) {
         console.error("Error fetching tutorials:", error);
         return [];

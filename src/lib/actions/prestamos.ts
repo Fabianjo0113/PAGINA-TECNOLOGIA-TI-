@@ -86,26 +86,31 @@ export async function getPrestamosEquipos(
 
         if (filter && !isAdmin && !isLider) {
             // Regular user sees only their own requests
-            q = query(prestamosCollection, where('solicitanteNombre', '==', filter.userName), orderBy('fechaSolicitud', 'desc'));
+            q = query(prestamosCollection, where('solicitanteNombre', '==', filter.userName));
         } else {
-            // Admin and Lider see all. Further client-side filtering might be needed for lider based on team.
-            q = query(prestamosCollection, orderBy('fechaSolicitud', 'desc'));
+            // Admin and Lider see all.
+            q = query(prestamosCollection);
         }
 
         const querySnapshot = await getDocs(q);
-        return querySnapshot.docs.map(doc => {
-            const data = doc.data();
+        const data = querySnapshot.docs.map(doc => {
+            const docData = doc.data();
             return {
                 id: doc.id,
-                ...data,
-                fechaSolicitud: toISOorNull(data.fechaSolicitud),
-                fechaPrestamo: toISOorNull(data.fechaPrestamo),
-                fechaInicio: toISOorNull(data.fechaInicio),
-                fechaFin: toISOorNull(data.fechaFin),
-                fechaAprobacion: toISOorNull(data.fechaAprobacion),
-                fechaDevolucion: toISOorNull(data.fechaDevolucion),
+                ...docData,
+                fechaSolicitud: toISOorNull(docData.fechaSolicitud),
+                fechaPrestamo: toISOorNull(docData.fechaPrestamo),
+                fechaInicio: toISOorNull(docData.fechaInicio),
+                fechaFin: toISOorNull(docData.fechaFin),
+                fechaAprobacion: toISOorNull(docData.fechaAprobacion),
+                fechaDevolucion: toISOorNull(docData.fechaDevolucion),
             } as unknown as PrestamoEquipoData & { id: string };
         });
+
+        // Sort in code
+        data.sort((a, b) => (new Date(b.fechaSolicitud as string).getTime() || 0) - (new Date(a.fechaSolicitud as string).getTime() || 0));
+        return data;
+
     } catch (error) {
         console.error("Error fetching prestamos: ", error);
         return [];

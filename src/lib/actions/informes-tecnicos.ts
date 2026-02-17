@@ -67,19 +67,24 @@ export async function saveInformeTecnico(data: InformeTecnicoData): Promise<{ id
 export async function getInformesTecnicos(): Promise<(InformeTecnicoData & { id: string })[]> {
   try {
     const collectionRef = collection(db, 'informesTecnicos');
-    const q = query(collectionRef, orderBy('fechaCreacion', 'desc'));
+    const q = query(collectionRef); // No orderBy
     const querySnapshot = await getDocs(q);
-    return querySnapshot.docs.map(doc => {
-      const data = doc.data();
+    const data = querySnapshot.docs.map(doc => {
+      const docData = doc.data();
       return {
         id: doc.id,
-        ...data,
-        fechaInforme: (data.fechaInforme as Timestamp)?.toDate(),
-        fechaEntregaEquipo: (data.fechaEntregaEquipo as Timestamp)?.toDate(),
-        fechaHoraEvento: (data.fechaHoraEvento as Timestamp)?.toDate(),
-        fechaCreacion: (data.fechaCreacion as Timestamp)?.toDate(),
+        ...docData,
+        fechaInforme: (docData.fechaInforme as Timestamp)?.toDate(),
+        fechaEntregaEquipo: (docData.fechaEntregaEquipo as Timestamp)?.toDate(),
+        fechaHoraEvento: (docData.fechaHoraEvento as Timestamp)?.toDate(),
+        fechaCreacion: (docData.fechaCreacion as Timestamp)?.toDate(),
       } as InformeTecnicoData & { id: string };
     });
+
+    // Sort in code
+    data.sort((a, b) => new Date(b.fechaCreacion as Date).getTime() - new Date(a.fechaCreacion as Date).getTime());
+    return data;
+
   } catch (error) {
     console.error("Error fetching informes tecnicos: ", error);
     return [];

@@ -34,12 +34,17 @@ export async function savePlantaPersonal(data: Omit<PlantaPersonalData, 'id' | '
 export async function getPlantaPersonal(): Promise<(PlantaPersonalData & { id: string })[]> {
     try {
         const personalCollection = collection(db, 'planta-personal');
-        const q = query(personalCollection, orderBy('apellidos', 'asc'));
+        const q = query(personalCollection); // Eliminado orderBy
         const querySnapshot = await getDocs(q);
-        return querySnapshot.docs.map(doc => ({
+        const data = querySnapshot.docs.map(doc => ({
             id: doc.id,
             ...doc.data()
         } as PlantaPersonalData & { id: string }));
+
+        // Ordenar en el código del servidor
+        data.sort((a, b) => (a.apellidos || '').localeCompare(b.apellidos || ''));
+        
+        return data;
     } catch (error) {
         console.error("Error fetching planta personal: ", error);
         return [];

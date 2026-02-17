@@ -110,21 +110,25 @@ export async function saveEntregaRetiroActa(data: EntregaRetiroActaData): Promis
 export async function getEntregaRetiroActas(): Promise<(EntregaRetiroActaData & { id: string })[]> {
   try {
     const actasCollection = collection(db, 'actasEntregaRetiro');
-    const q = query(actasCollection, orderBy('fechaCreacion', 'desc'));
+    const q = query(actasCollection); // No orderBy
     const querySnapshot = await getDocs(q);
-    return querySnapshot.docs.map(doc => {
-      const data = doc.data();
+    const data = querySnapshot.docs.map(doc => {
+      const docData = doc.data();
       return {
         id: doc.id,
-        ...data,
-        fechaCreacion: toISOStringOrNull(data.fechaCreacion),
+        ...docData,
+        fechaCreacion: toISOStringOrNull(docData.fechaCreacion),
         firmas: {
-            ...data.firmas,
-            fechaEntrega: toISOStringOrNull(data.firmas?.fechaEntrega),
-            fechaFirma: toISOStringOrNull(data.firmas?.fechaFirma),
+            ...docData.firmas,
+            fechaEntrega: toISOStringOrNull(docData.firmas?.fechaEntrega),
+            fechaFirma: toISOStringOrNull(docData.firmas?.fechaFirma),
         }
       } as EntregaRetiroActaData & { id: string };
     });
+
+    // Sort in code
+    data.sort((a, b) => new Date(b.fechaCreacion as string).getTime() - new Date(a.fechaCreacion as string).getTime());
+    return data;
   } catch (error) {
     console.error("Error fetching Entrega/Retiro actas: ", error);
     return [];

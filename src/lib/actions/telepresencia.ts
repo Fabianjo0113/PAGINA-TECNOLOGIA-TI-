@@ -78,18 +78,23 @@ export async function saveTelepresenciaEvent(data: TelepresenciaEventData): Prom
 
 export async function getTelepresenciaEvents(): Promise<(TelepresenciaEventData & { id: string })[]> {
   try {
-    const q = query(collection(db, 'telepresencia'), orderBy('start', 'asc'));
+    const q = query(collection(db, 'telepresencia')); // No orderBy
     const querySnapshot = await getDocs(q);
-    return querySnapshot.docs.map(doc => {
-        const data = doc.data();
+    const data = querySnapshot.docs.map(doc => {
+        const docData = doc.data();
         return { 
             id: doc.id,
-            ...data,
-            start: toISOorNull(data.start),
-            end: toISOorNull(data.end),
-            createdAt: toISOorNull(data.createdAt),
+            ...docData,
+            start: toISOorNull(docData.start),
+            end: toISOorNull(docData.end),
+            createdAt: toISOorNull(docData.createdAt),
         } as unknown as TelepresenciaEventData & { id: string };
     });
+
+    // Sort in code
+    data.sort((a, b) => new Date(a.start as string).getTime() - new Date(b.start as string).getTime());
+    return data;
+
   } catch (error) {
     console.error("Error fetching telepresencia events:", error);
     return [];

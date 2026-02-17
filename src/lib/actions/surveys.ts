@@ -39,16 +39,20 @@ export async function saveSatisfaccionMantenimiento(data: SatisfaccionMantenimie
 export async function getSatisfaccionSurveys(): Promise<(SatisfaccionMantenimientoData & { id: string })[]> {
   try {
     const surveysCollection = collection(db, 'encuestasSatisfaccion');
-    const q = query(surveysCollection, orderBy('fechaCreacion', 'desc'));
+    const q = query(surveysCollection); // No orderBy
     const querySnapshot = await getDocs(q);
-    return querySnapshot.docs.map(doc => {
-      const data = doc.data();
+    const data = querySnapshot.docs.map(doc => {
+      const docData = doc.data();
       return {
         id: doc.id,
-        ...data,
-        fechaCreacion: (data.fechaCreacion as Timestamp)?.toDate(),
+        ...docData,
+        fechaCreacion: (docData.fechaCreacion as Timestamp)?.toDate(),
       } as SatisfaccionMantenimientoData & { id: string };
     });
+
+    // Sort in code
+    data.sort((a,b) => new Date(b.fechaCreacion as Date).getTime() - new Date(a.fechaCreacion as Date).getTime());
+    return data;
   } catch (error) {
     console.error("Error fetching satisfaction surveys: ", error);
     return [];
@@ -75,12 +79,15 @@ export async function getSatisfaccionMantenimiento(actaId: string): Promise<Sati
 export async function getEncuestaPreguntas(): Promise<(EncuestaPreguntaData & { id: string })[]> {
   try {
     const collectionRef = collection(db, 'encuestaPreguntas');
-    const q = query(collectionRef, orderBy('createdAt', 'asc'));
+    const q = query(collectionRef); // No orderBy
     const querySnapshot = await getDocs(q);
-    return querySnapshot.docs.map(doc => {
-      const data = doc.data();
-      return { id: doc.id, ...data } as EncuestaPreguntaData & { id: string };
+    const data = querySnapshot.docs.map(doc => {
+      const docData = doc.data();
+      return { id: doc.id, ...docData } as EncuestaPreguntaData & { id: string };
     });
+    // Sort in code
+    data.sort((a, b) => (a.createdAt && b.createdAt) ? new Date(a.createdAt as Date).getTime() - new Date(b.createdAt as Date).getTime() : 0);
+    return data;
   } catch (error) {
     console.error("Error fetching survey questions: ", error);
     return [];

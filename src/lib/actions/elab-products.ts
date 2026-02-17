@@ -163,7 +163,7 @@ export async function getProducts(): Promise<(ProductData & { id: string })[]> {
   const db = await getClientFirestore();
   try {
     const productsCollection = collection(db, 'products');
-    const q = query(productsCollection, orderBy('createdAt', 'desc'));
+    const q = query(productsCollection); // No orderBy
     let querySnapshot = await getDocs(q);
 
     // If the collection is empty, populate it with sample data.
@@ -179,15 +179,20 @@ export async function getProducts(): Promise<(ProductData & { id: string })[]> {
         querySnapshot = await getDocs(q);
         revalidatePath('/elab');
     }
-
-    return querySnapshot.docs.map(doc => {
-      const data = doc.data();
+    
+    const data = querySnapshot.docs.map(doc => {
+      const docData = doc.data();
       return {
         id: doc.id,
-        ...data,
-        createdAt: toISOStringOrNull(data.createdAt),
+        ...docData,
+        createdAt: toISOStringOrNull(docData.createdAt),
       } as unknown as ProductData & { id: string };
     });
+
+    // Sort in code
+    data.sort((a, b) => new Date(b.createdAt as string).getTime() - new Date(a.createdAt as string).getTime());
+
+    return data;
   } catch (error) {
     console.error("Error fetching products from Firestore: ", error);
     return [];

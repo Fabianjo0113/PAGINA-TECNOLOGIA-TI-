@@ -1,3 +1,4 @@
+
 'use server';
 
 import { SupplierSchema, type SupplierData } from '@/lib/schema';
@@ -37,12 +38,17 @@ export async function getSuppliers(): Promise<(SupplierData & { id: string })[]>
     const db = await getClientFirestore();
     try {
         const suppliersCollection = collection(db, 'suppliers');
-        const q = query(suppliersCollection, orderBy('nombre', 'asc'));
+        const q = query(suppliersCollection); // No orderBy
         const querySnapshot = await getDocs(q);
-        return querySnapshot.docs.map(doc => ({
+        const data = querySnapshot.docs.map(doc => ({
             id: doc.id,
             ...doc.data()
         } as SupplierData & { id: string }));
+
+        // Sort in code
+        data.sort((a, b) => (a.nombre || '').localeCompare(b.nombre || ''));
+        return data;
+
     } catch (error) {
         console.error("Error fetching suppliers:", error);
         return [];

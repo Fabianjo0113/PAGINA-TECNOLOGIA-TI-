@@ -69,10 +69,10 @@ export async function saveViatico(data: ViaticosData): Promise<{ id?: string; co
 export async function getViaticosBySerial(serial: string): Promise<(ViaticosData & { id: string })[]> {
     if (!serial) return [];
     try {
-        const q = query(collection(db, 'viaticos'), where('equipoSerial', '==', serial), orderBy('fecha', 'desc'));
+        const q = query(collection(db, 'viaticos'), where('equipoSerial', '==', serial));
         const querySnapshot = await getDocs(q);
-        return querySnapshot.docs.map(doc => {
-            const data = doc.data();
+        const data = querySnapshot.docs.map(doc => {
+            const docData = doc.data();
             const toISOorNull = (date: any): string | null => {
                 if (!date) return null;
                 const d = date instanceof Timestamp ? date.toDate() : new Date(date);
@@ -80,11 +80,16 @@ export async function getViaticosBySerial(serial: string): Promise<(ViaticosData
             };
             return {
                 id: doc.id,
-                ...data,
-                fecha: toISOorNull(data.fecha),
-                fechaCreacion: toISOorNull(data.fechaCreacion),
+                ...docData,
+                fecha: toISOorNull(docData.fecha),
+                fechaCreacion: toISOorNull(docData.fechaCreacion),
             } as unknown as ViaticosData & { id: string };
         });
+
+        // Sort in code
+        data.sort((a,b) => new Date(b.fecha as string).getTime() - new Date(a.fecha as string).getTime());
+        return data;
+
     } catch (error) {
         console.error("Error fetching viaticos by serial:", error);
         return [];
@@ -132,7 +137,7 @@ export async function getViaticos(
 
     if (isAdmin || isFinanciero) {
       // Admin and Financiero see all
-      const q = query(collectionRef, orderBy('fechaCreacion', 'desc'));
+      const q = query(collectionRef);
       const querySnapshot = await getDocs(q);
       allViaticos = querySnapshot.docs.map(processDoc);
     } else if (isLider && filter?.userName) {
@@ -152,7 +157,7 @@ export async function getViaticos(
       allViaticos = Array.from(combinedDocs.values());
     } else if (filter?.userName) {
       // Regular user sees only their own requests
-      const q = query(collectionRef, where('nombreTrabajador', '==', filter.userName), orderBy('fechaCreacion', 'desc'));
+      const q = query(collectionRef, where('nombreTrabajador', '==', filter.userName));
       const querySnapshot = await getDocs(q);
       allViaticos = querySnapshot.docs.map(processDoc);
     }
@@ -460,9 +465,9 @@ export async function exportCsv(filters: { estado?: string, regional?: string, q
     if (regional && regional !== 'Todos') conditions.push(where('regional', '==', regional));
     
     if (conditions.length > 0) {
-        viaticosQuery = query(collectionRef, ...conditions, orderBy('fechaCreacion', 'desc'));
+        viaticosQuery = query(collectionRef, ...conditions);
     } else {
-        viaticosQuery = query(collectionRef, orderBy('fechaCreacion', 'desc'));
+        viaticosQuery = query(collectionRef);
     }
 
     const querySnapshot = await getDocs(viaticosQuery);
@@ -476,6 +481,9 @@ export async function exportCsv(filters: { estado?: string, regional?: string, q
         );
     }
 
+    // Sort in code
+    allViaticos.sort((a,b) => (b.fechaCreacion as Timestamp).toMillis() - (a.fechaCreacion as Timestamp).toMillis());
+
     const head = ['Consecutivo','Fecha','Solicitante','Regional','Total','Estado'];
     const lines = allViaticos.map(x => [
       x.consecutivo, 
@@ -487,5 +495,3 @@ export async function exportCsv(filters: { estado?: string, regional?: string, q
     ].join(','));
     return [head.join(','), ...lines].join('\n');
 }
-
-    

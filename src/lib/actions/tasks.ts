@@ -1,3 +1,4 @@
+
 'use server';
 
 import { db } from '@/lib/firebase';
@@ -25,27 +26,32 @@ export async function getTasks(options?: { userId?: string }): Promise<(TaskData
         let q;
         if (options?.userId) {
             // If a userId is provided, filter tasks where the user is the reporter.
-             q = query(tasksCollection, where('reporterId', '==', options.userId), orderBy('createdAt', 'desc'));
+             q = query(tasksCollection, where('reporterId', '==', options.userId));
         } else {
              // Otherwise, get all tasks for admins/managers.
-            q = query(tasksCollection, orderBy('createdAt', 'desc'));
+            q = query(tasksCollection);
         }
         const querySnapshot = await getDocs(q);
         
-        return querySnapshot.docs.map(doc => {
-            const data = doc.data();
+        const data = querySnapshot.docs.map(doc => {
+            const docData = doc.data();
             return {
                 id: doc.id,
-                ...data,
-                createdAt: toISOStringOrNull(data.createdAt),
-                updatedAt: toISOStringOrNull(data.updatedAt),
-                dueDate: toISOStringOrNull(data.dueDate),
-                history: (data.history || []).map((entry: any) => ({
+                ...docData,
+                createdAt: toISOStringOrNull(docData.createdAt),
+                updatedAt: toISOStringOrNull(docData.updatedAt),
+                dueDate: toISOStringOrNull(docData.dueDate),
+                history: (docData.history || []).map((entry: any) => ({
                     ...entry,
                     timestamp: toISOStringOrNull(entry.timestamp)
                 }))
             } as unknown as TaskData & { id: string };
         });
+
+        // Sort in code
+        data.sort((a, b) => new Date(b.createdAt as string).getTime() - new Date(a.createdAt as string).getTime());
+        return data;
+
     } catch (error) {
         console.error("Error fetching tasks: ", error);
         return [];
