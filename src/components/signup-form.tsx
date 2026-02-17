@@ -129,7 +129,7 @@ export function SignupForm({ onSignupSuccess }: SignupFormProps) {
                     <FormControl>
                       <Input 
                         type="email" 
-                        placeholder="Correo electrónico" 
+                        placeholder="Correo Corporativo"
                         className="w-full p-3 bg-transparent border border-[#0ef] rounded-md text-white placeholder:text-gray-400 text-sm"
                         {...field}
                       />

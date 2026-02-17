@@ -93,27 +93,42 @@ export function SideNavContent() {
         if (userPermissions.has('*')) {
             return true;
         }
+        // If an item requires a permission, check if the user has it
+        if (item.permissions) {
+            if (!userPermissions.has(item.permissions)) {
+                 // If the item itself is not permitted, check its children
+                if (item.subItems) {
+                    return item.subItems.some(isVisible);
+                }
+                return false;
+            }
+        }
         // If an item has sub-items, it's visible if at least one of its children is visible
         if (item.subItems) {
             return item.subItems.some(isVisible);
         }
-        // If an item requires a permission, check if the user has it
-        if (item.permissions) {
-            return userPermissions.has(item.permissions);
-        }
-        // If an item requires no permission, it's visible to everyone
+        
+        // If an item requires no specific permission, it's visible by default
         return true;
     }, [userPermissions]);
 
     const visibleNavConfig = useMemo(() => {
         // This function filters the navConfig recursively
         const filterItems = (items: any[]): any[] => {
-            return items.filter(isVisible).map(item => {
+            return items.map(item => {
+                if (!isVisible(item)) {
+                    return null;
+                }
                 if (item.subItems) {
-                    return { ...item, subItems: filterItems(item.subItems) };
+                    const visibleSubItems = filterItems(item.subItems);
+                    // A group is only visible if it has visible children
+                    if (visibleSubItems.length > 0) {
+                        return { ...item, subItems: visibleSubItems };
+                    }
+                    return null;
                 }
                 return item;
-            });
+            }).filter(Boolean); // remove nulls
         };
         return filterItems(navConfig);
     }, [isVisible]);
