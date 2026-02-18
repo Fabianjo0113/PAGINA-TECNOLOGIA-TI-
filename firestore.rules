@@ -17,9 +17,9 @@ service cloud.firestore {
       }
       let userDoc = get(/databases/$(database)/documents/users/$(request.auth.uid));
       let roles = userDoc.data.role;
-      // Handle both string and array for roles, and different admin names
+      // Handle both string and list for roles, and different admin names
       return (roles is string && (roles == 'admin' || roles == 'admistrador')) || 
-             (roles is list && ('admin' in roles || 'admistrador' in roles));
+             (roles is list && ('admin' in roles || 'admistrador' in roles || '*' in roles));
     }
     
     match /inventario/{itemId} {

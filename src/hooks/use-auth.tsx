@@ -40,8 +40,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             return new Set<string>();
         }
 
-        // Normalize roles from user profile to lowercase array
-        const userRoleIds = (Array.isArray(profile.role) ? profile.role : [profile.role])
+        // Safely handle role, which could be a string, an array, null, or undefined
+        const userRoleIds = (Array.isArray(profile.role) ? profile.role : (profile.role ? [profile.role] : []))
+            .filter((r): r is string => !!r) // Ensure we only have non-empty strings
             .map(r => r.toLowerCase());
 
         // Also treat 'admistrador' as 'admin' for robustness

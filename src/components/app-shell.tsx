@@ -67,8 +67,9 @@ export function AppShell({ children }: { children: ReactNode }) {
         return <div className="flex h-screen items-center justify-center bg-muted/40"><Loader2 className="h-8 w-8 animate-spin" /></div>;
     }
 
-    if (userProfile?.role === 'usuario' && pathname !== '/dashboard') {
-      return <PendingApprovalPage />;
+    const userRoles = userProfile?.role ? (Array.isArray(userProfile.role) ? userProfile.role : [userProfile.role]) : [];
+    if (userRoles.includes('usuario') && userRoles.length === 1 && !userRoles.includes('admin') && pathname !== '/dashboard') {
+        return <PendingApprovalPage />;
     }
     
     return (
