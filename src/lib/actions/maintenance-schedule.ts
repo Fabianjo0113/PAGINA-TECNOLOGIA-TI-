@@ -1,3 +1,4 @@
+
 'use server';
 
 import { db } from '@/lib/firebase';
@@ -114,18 +115,23 @@ export async function saveMaintenanceVisit(task: Omit<MantenimientoProgramadoDat
  */
 export async function getMaintenanceVisits(): Promise<(MantenimientoProgramadoData & { id: string })[]> {
     try {
-        const q = query(collection(db, 'maintenanceVisits'), orderBy('startDate', 'asc'));
+        const q = query(collection(db, 'maintenanceVisits'));
         const querySnapshot = await getDocs(q);
-        return querySnapshot.docs.map(doc => {
+        const data = querySnapshot.docs.map(doc => {
             const data = doc.data();
             return {
                 id: doc.id,
                 ...data,
-                startDate: (data.startDate as Timestamp).toDate(),
-                endDate: (data.endDate as Timestamp).toDate(),
+                startDate: (data.startDate as Timestamp)?.toDate(),
+                endDate: (data.endDate as Timestamp)?.toDate(),
                 createdAt: (data.createdAt as Timestamp)?.toDate(),
             } as MantenimientoProgramadoData & { id: string };
         });
+
+        // Sort in code
+        data.sort((a,b) => new Date(a.startDate).getTime() - new Date(b.startDate).getTime());
+        return data;
+
     } catch (error) {
         console.error("Error fetching scheduled maintenances:", error);
         return [];

@@ -1,3 +1,4 @@
+
 'use server';
 
 import { db } from '@/lib/firebase';
@@ -50,9 +51,9 @@ export async function savePresentation(data: PresentationData, id?: string): Pro
 
 export async function getPresentations(): Promise<(PresentationData & { id: string })[]> {
     try {
-        const q = query(collection(db, 'presentations'), orderBy('createdAt', 'desc'));
+        const q = query(collection(db, 'presentations'));
         const querySnapshot = await getDocs(q);
-        return querySnapshot.docs.map(doc => {
+        const data = querySnapshot.docs.map(doc => {
             const data = doc.data();
             return {
                 id: doc.id,
@@ -60,6 +61,11 @@ export async function getPresentations(): Promise<(PresentationData & { id: stri
                 createdAt: (data.createdAt as Timestamp)?.toDate(),
             } as PresentationData & { id: string };
         });
+
+        // Sort in code
+        data.sort((a,b) => (b.createdAt as Date).getTime() - (a.createdAt as Date).getTime());
+        return data;
+
     } catch (error) {
         console.error("Error fetching presentations:", error);
         return [];
