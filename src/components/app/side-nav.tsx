@@ -90,21 +90,17 @@ export function SideNavContent() {
     const [defaultOpen, setDefaultOpen] = React.useState<string[]>([]);
     
     const isVisible = useCallback((item: any): boolean => {
-        if (userPermissions.has('*')) {
-            return true;
-        }
-        if (!item.permissions) { // Items without a permission are public or depend on children
-            if (!item.subItems) return true; // Public leaf node
-            return item.subItems.some(isVisible); // Group is visible if any child is
-        }
-        if (userPermissions.has(item.permissions)) {
-            return true;
-        }
-        // If it's a group but permission is denied for the group itself, still check children
-        if (item.subItems && item.subItems.length > 0) {
-            return item.subItems.some(isVisible);
-        }
-        return false;
+      if (userPermissions.has('*')) return true;
+
+      if (item.subItems && item.subItems.length > 0) {
+        return item.subItems.some((subItem: any) => isVisible(subItem));
+      }
+
+      if (item.href) {
+        return !item.permissions || userPermissions.has(item.permissions);
+      }
+
+      return false;
     }, [userPermissions]);
 
     const visibleNavConfig = useMemo(() => {

@@ -31,7 +31,7 @@ import { SideNav } from './app/side-nav';
 import { TopBar } from './app/top-bar';
 
 export function AppShell({ children }: { children: ReactNode }) {
-    const { user, userProfile, loading, logout } = useAuth();
+    const { user, userProfile, loading, logout, userPermissions } = useAuth();
     const pathname = usePathname();
     const router = useRouter();
   
@@ -67,8 +67,8 @@ export function AppShell({ children }: { children: ReactNode }) {
         return <div className="flex h-screen items-center justify-center bg-muted/40"><Loader2 className="h-8 w-8 animate-spin" /></div>;
     }
 
-    const userRoles = userProfile?.role ? (Array.isArray(userProfile.role) ? userProfile.role : [userProfile.role]) : [];
-    if (userRoles.includes('usuario') && userRoles.length === 1 && !userRoles.includes('admin') && pathname !== '/dashboard') {
+    // After loading, if the user is not a super-admin and has no other permissions, show pending page.
+    if (!loading && user && !userPermissions.has('*') && userPermissions.size === 0) {
         return <PendingApprovalPage />;
     }
     
