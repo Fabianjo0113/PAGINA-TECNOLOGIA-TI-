@@ -30,38 +30,51 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const [loading, setLoading] = useState(true);
     const router = useRouter();
 
-    const fetchUserPermissions = useCallback(async (profile: UserProfileData | null) => {
+    const fetchUserPermissions = useCallback(async (profile: UserProfileData | null): Promise<Set<string>> => {
         // Super-admin check (case-insensitive) based on email first
         if (profile?.email?.toLowerCase() === ADMIN_EMAIL.toLowerCase()) {
             return new Set(['*']);
         }
-        
-        const userRoles = profile?.role ? (Array.isArray(profile.role) ? profile.role.map(r => r.toLowerCase()) : [profile.role.toLowerCase()]) : [];
 
-        // Check if one of the roles is 'admin'
-        if (userRoles.some(r => r === 'admin')) {
-            return new Set(['*']);
+        if (!profile?.role) {
+            return new Set<string>();
         }
 
-        if (!profile || userRoles.length === 0) return new Set<string>();
+        const userRoleIds = (Array.isArray(profile.role) ? profile.role : [profile.role])
+            .map(r => r.toLowerCase());
+
+        if (userRoleIds.length === 0) {
+            return new Set<string>();
+        }
 
         try {
-            const { roles } = await getRolesAndPermissions();
-            const calculatedPermissions = new Set<string>();
+            const { roles: allRolesFromDB } = await getRolesAndPermissions();
             
-            userRoles.forEach(roleId => {
-                const roleData = roles.find(r => r.id.toLowerCase() === roleId);
-                if (roleData) {
-                    roleData.permissions.forEach(permission => calculatedPermissions.add(permission));
-                }
-            });
-            
-            // Add individual permissions if they exist
-            (profile.individualPermissions || []).forEach(p => calculatedPermissions.add(p));
+            const userRolesData = allRolesFromDB.filter(dbRole => userRoleIds.includes(dbRole.id.toLowerCase()));
 
-            return calculatedPermissions;
+            // Check if any of the user's roles is a super-admin role (has '*' permission)
+            const isSuperAdmin = userRolesData.some(role => role.permissions.includes('*'));
+            if (isSuperAdmin) {
+                return new Set(['*']);
+            }
+
+            // Combine permissions from all roles
+            const combinedPermissions = new Set<string>();
+            userRolesData.forEach(role => {
+                role.permissions.forEach(permission => {
+                    combinedPermissions.add(permission);
+                });
+            });
+
+            // Add individual permissions if they exist
+            (profile.individualPermissions || []).forEach(permission => {
+                combinedPermissions.add(permission);
+            });
+
+            return combinedPermissions;
+
         } catch (error) {
-            console.error("Error fetching role permissions:", error);
+            console.error("Error calculating user permissions:", error);
             return new Set<string>(); // Return empty set on error
         }
     }, []);
