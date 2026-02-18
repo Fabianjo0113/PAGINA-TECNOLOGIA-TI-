@@ -79,21 +79,10 @@ export async function getPrestamosEquipos(
 ): Promise<(PrestamoEquipoData & { id: string })[]> {
     try {
         const prestamosCollection = collection(db, 'prestamosEquipos');
-        let q;
-
-        const isAdmin = filter?.userRoles.includes('admin');
-        const isLider = filter?.userRoles.includes('lider_proceso');
-
-        if (filter && !isAdmin && !isLider) {
-            // Regular user sees only their own requests
-            q = query(prestamosCollection, where('solicitanteNombre', '==', filter.userName));
-        } else {
-            // Admin and Lider see all.
-            q = query(prestamosCollection);
-        }
-
+        const q = query(prestamosCollection); // Fetch all
         const querySnapshot = await getDocs(q);
-        const data = querySnapshot.docs.map(doc => {
+
+        let allPrestamos = querySnapshot.docs.map(doc => {
             const docData = doc.data();
             return {
                 id: doc.id,
@@ -107,9 +96,24 @@ export async function getPrestamosEquipos(
             } as unknown as PrestamoEquipoData & { id: string };
         });
 
+        // Filter in code
+        if (filter) {
+            const isAdmin = filter.userRoles.includes('admin');
+            const isLider = filter.userRoles.includes('lider_proceso');
+
+            if (!isAdmin && !isLider) {
+                // Regular user sees only their own requests
+                allPrestamos = allPrestamos.filter(p => p.solicitanteNombre === filter.userName);
+            } else if (isLider) {
+                // Lider sees their own and those where they are the superior
+                allPrestamos = allPrestamos.filter(p => p.solicitanteNombre === filter.userName || p.nombreSuperior === filter.userName);
+            }
+            // Admin sees all, so no filter applied
+        }
+        
         // Sort in code
-        data.sort((a, b) => (new Date(b.fechaSolicitud as string).getTime() || 0) - (new Date(a.fechaSolicitud as string).getTime() || 0));
-        return data;
+        allPrestamos.sort((a, b) => (new Date(b.fechaSolicitud as string).getTime() || 0) - (new Date(a.fechaSolicitud as string).getTime() || 0));
+        return allPrestamos;
 
     } catch (error) {
         console.error("Error fetching prestamos: ", error);
@@ -120,7 +124,7 @@ export async function getPrestamosEquipos(
 export async function getPrestamosEntregados(): Promise<(PrestamoEquipoData & { id: string })[]> {
   try {
       const prestamosCollection = collection(db, 'prestamosEquipos');
-      const q = query(prestamosCollection, where('status', 'in', ['Pendiente', 'Aprobado', 'Entregado']));
+      const q = query(prestamosCollection);
       const querySnapshot = await getDocs(q);
       
       const prestamos = querySnapshot.docs.map(doc => {
@@ -135,7 +139,7 @@ export async function getPrestamosEntregados(): Promise<(PrestamoEquipoData & { 
               fechaAprobacion: toISOorNull(data.fechaAprobacion),
               fechaDevolucion: toISOorNull(data.fechaDevolucion),
           } as unknown as PrestamoEquipoData & { id: string };
-      });
+      }).filter(p => ['Pendiente', 'Aprobado', 'Entregado'].includes(p.status));
       
       return prestamos.sort((a, b) => (new Date(b.fechaSolicitud!).getTime() || 0) - (new Date(a.fechaSolicitud!).getTime() || 0));
 

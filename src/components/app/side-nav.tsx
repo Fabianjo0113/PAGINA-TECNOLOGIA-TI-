@@ -89,15 +89,18 @@ export function SideNavContent() {
     const [defaultOpen, setDefaultOpen] = React.useState<string[]>([]);
     
     const isVisible = useCallback((item: any): boolean => {
+        if (!item.permissions) return true; // Items without a permission are public
         if (userPermissions.has('*')) {
             return true;
         }
-        
+        if (userPermissions.has(item.permissions)) {
+            return true;
+        }
+        // If it's a group, check if any child is visible
         if (item.subItems && item.subItems.length > 0) {
             return item.subItems.some(isVisible);
         }
-        
-        return item.permissions ? userPermissions.has(item.permissions) : true;
+        return false;
     }, [userPermissions]);
 
     const visibleNavConfig = useMemo(() => {

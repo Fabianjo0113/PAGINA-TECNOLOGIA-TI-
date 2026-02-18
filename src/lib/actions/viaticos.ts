@@ -69,26 +69,27 @@ export async function saveViatico(data: ViaticosData): Promise<{ id?: string; co
 export async function getViaticosBySerial(serial: string): Promise<(ViaticosData & { id: string })[]> {
     if (!serial) return [];
     try {
-        const q = query(collection(db, 'viaticos'), where('equipoSerial', '==', serial));
-        const querySnapshot = await getDocs(q);
-        const data = querySnapshot.docs.map(doc => {
-            const docData = doc.data();
-            const toISOorNull = (date: any): string | null => {
-                if (!date) return null;
-                const d = date instanceof Timestamp ? date.toDate() : new Date(date);
-                return isNaN(d.getTime()) ? null : d.toISOString();
-            };
-            return {
-                id: doc.id,
-                ...docData,
-                fecha: toISOorNull(docData.fecha),
-                fechaCreacion: toISOorNull(docData.fechaCreacion),
-            } as unknown as ViaticosData & { id: string };
-        });
+        const querySnapshot = await getDocs(collection(db, 'viaticos'));
+        const viaticos = querySnapshot.docs
+            .map(doc => {
+                const data = doc.data();
+                const toISOorNull = (date: any): string | null => {
+                    if (!date) return null;
+                    const d = date instanceof Timestamp ? date.toDate() : new Date(date);
+                    return isNaN(d.getTime()) ? null : d.toISOString();
+                };
+                return {
+                    id: doc.id,
+                    ...data,
+                    fecha: toISOorNull(data.fecha),
+                    fechaCreacion: toISOorNull(data.fechaCreacion),
+                } as unknown as ViaticosData & { id: string };
+            })
+            .filter(v => v.equipoSerial === serial);
 
         // Sort in code
-        data.sort((a,b) => new Date(b.fecha as string).getTime() - new Date(a.fecha as string).getTime());
-        return data;
+        viaticos.sort((a,b) => new Date(b.fecha as string).getTime() - new Date(a.fecha as string).getTime());
+        return viaticos;
 
     } catch (error) {
         console.error("Error fetching viaticos by serial:", error);
@@ -102,11 +103,8 @@ export async function getViaticos(
 ): Promise<(ViaticosData & { id: string })[]> {
   try {
     const collectionRef = collection(db, 'viaticos');
-    let allViaticos: (ViaticosData & { id: string })[] = [];
-
-    const isAdmin = filter?.userRoles?.includes('admin');
-    const isFinanciero = filter?.userRoles?.includes('financiero');
-    const isLider = filter?.userRoles?.includes('lider_proceso');
+    const q = query(collectionRef); // Fetch all
+    const querySnapshot = await getDocs(q);
 
     const toISOorNull = (date: any): string | null => {
         if (!date) return null;
@@ -114,7 +112,7 @@ export async function getViaticos(
         return isNaN(d.getTime()) ? null : d.toISOString();
     };
     
-    const processDoc = (doc: any): ViaticosData & { id: string } => {
+    let allViaticos = querySnapshot.docs.map(doc => {
         const data = doc.data();
         return {
             id: doc.id,
@@ -133,33 +131,20 @@ export async function getViaticos(
                 fechaRetorno: toISOorNull(item.fechaRetorno),
             })),
         } as unknown as ViaticosData & { id: string };
-    };
+    });
 
-    if (isAdmin || isFinanciero) {
-      // Admin and Financiero see all
-      const q = query(collectionRef);
-      const querySnapshot = await getDocs(q);
-      allViaticos = querySnapshot.docs.map(processDoc);
-    } else if (isLider && filter?.userName) {
-      // Lider sees their own and those where they are the superior
-      const ownRequestsQuery = query(collectionRef, where('nombreTrabajador', '==', filter.userName));
-      const supervisedRequestsQuery = query(collectionRef, where('nombreSuperior', '==', filter.userName));
-      
-      const [ownSnapshot, supervisedSnapshot] = await Promise.all([
-        getDocs(ownRequestsQuery),
-        getDocs(supervisedRequestsQuery)
-      ]);
-      
-      const combinedDocs = new Map<string, ViaticosData & { id: string }>();
-      ownSnapshot.docs.forEach(doc => combinedDocs.set(doc.id, processDoc(doc)));
-      supervisedSnapshot.docs.forEach(doc => combinedDocs.set(doc.id, processDoc(doc)));
-      
-      allViaticos = Array.from(combinedDocs.values());
-    } else if (filter?.userName) {
-      // Regular user sees only their own requests
-      const q = query(collectionRef, where('nombreTrabajador', '==', filter.userName));
-      const querySnapshot = await getDocs(q);
-      allViaticos = querySnapshot.docs.map(processDoc);
+    if (filter) {
+        const isAdmin = filter.userRoles?.includes('admin');
+        const isFinanciero = filter.userRoles?.includes('financiero');
+        const isLider = filter.userRoles?.includes('lider_proceso');
+
+        if (!isAdmin && !isFinanciero) {
+            if (isLider) {
+                allViaticos = allViaticos.filter(v => v.nombreTrabajador === filter.userName || v.nombreSuperior === filter.userName);
+            } else {
+                allViaticos = allViaticos.filter(v => v.nombreTrabajador === filter.userName);
+            }
+        }
     }
     
     // Sort all results by creation date as a final step
@@ -177,30 +162,31 @@ export async function getViaticos(
 
 export async function getPendingViaticos(): Promise<(ViaticosData & { id: string })[]> {
   try {
-    const q = query(
-      collection(db, 'viaticos'), 
-      where('status', 'in', ['Pendiente', 'Aprobado por Lider', 'Aprobado por Gerencia', 'Programado'])
-    );
+    const q = query(collection(db, 'viaticos'));
     const querySnapshot = await getDocs(q);
-    const viaticos = querySnapshot.docs.map(doc => {
-      const data = doc.data();
-      const toISOorNull = (date: any): string | null => {
-          if (!date) return null;
-          const d = date instanceof Timestamp ? date.toDate() : new Date(date);
-          return isNaN(d.getTime()) ? null : d.toISOString();
-      };
-      return {
-        id: doc.id,
-        ...data,
-        fecha: toISOorNull(data.fecha),
-        fechaCreacion: toISOorNull(data.fechaCreacion),
-        items: (data.items || []).map((item: any) => ({
-          ...item,
-          fechaSalida: toISOorNull(item.fechaSalida),
-          fechaRetorno: toISOorNull(item.fechaRetorno),
-        })),
-      } as unknown as ViaticosData & { id: string };
-    });
+    
+    const viaticos = querySnapshot.docs
+        .map(doc => {
+            const data = doc.data();
+            const toISOorNull = (date: any): string | null => {
+                if (!date) return null;
+                const d = date instanceof Timestamp ? date.toDate() : new Date(date);
+                return isNaN(d.getTime()) ? null : d.toISOString();
+            };
+            return {
+                id: doc.id,
+                ...data,
+                fecha: toISOorNull(data.fecha),
+                fechaCreacion: toISOorNull(data.fechaCreacion),
+                items: (data.items || []).map((item: any) => ({
+                ...item,
+                fechaSalida: toISOorNull(item.fechaSalida),
+                fechaRetorno: toISOorNull(item.fechaRetorno),
+                })),
+            } as unknown as ViaticosData & { id: string };
+        })
+        .filter(v => ['Pendiente', 'Aprobado por Lider', 'Aprobado por Gerencia', 'Programado'].includes(v.status));
+
     // Sort manually after fetching
     return viaticos.sort((a, b) => (new Date(b.fechaCreacion as string).getTime() || 0) - (new Date(a.fechaCreacion as string).getTime() || 0));
   } catch (error) {
@@ -456,24 +442,16 @@ export const calculateTotalViatico = (items: ViaticosData['items']) => {
 export async function exportCsv(filters: { estado?: string, regional?: string, q?: string } = {}) {
     const { estado, regional, q } = filters;
     
-    // Construct a query based on filters
-    let viaticosQuery;
-    const collectionRef = collection(db, 'viaticos');
-    const conditions = [];
-
-    if (estado && estado !== 'Todos') conditions.push(where('status', '==', estado));
-    if (regional && regional !== 'Todos') conditions.push(where('regional', '==', regional));
-    
-    if (conditions.length > 0) {
-        viaticosQuery = query(collectionRef, ...conditions);
-    } else {
-        viaticosQuery = query(collectionRef);
-    }
-
-    const querySnapshot = await getDocs(viaticosQuery);
+    const querySnapshot = await getDocs(collection(db, 'viaticos'));
     let allViaticos = querySnapshot.docs.map(doc => doc.data() as ViaticosData);
 
-    // Apply text search filter after fetching
+    // Apply filters in code
+    if (estado && estado !== 'Todos') {
+        allViaticos = allViaticos.filter(v => v.status === estado);
+    }
+    if (regional && regional !== 'Todos') {
+        allViaticos = allViaticos.filter(v => v.regional === regional);
+    }
     if (q) {
         allViaticos = allViaticos.filter(v => 
             (v.consecutivo || '').toLowerCase().includes(q) ||

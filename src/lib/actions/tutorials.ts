@@ -75,12 +75,11 @@ export async function getTutorials(): Promise<(TutorialData & { id: string })[]>
  */
 export async function getTutorialBySlug(slug: string): Promise<(TutorialData & { id: string }) | null> {
     try {
-        const q = query(collection(db, 'tutorials'), where('slug', '==', slug), limit(1));
-        const querySnapshot = await getDocs(q);
-        if (querySnapshot.empty) {
+        const querySnapshot = await getDocs(collection(db, 'tutorials'));
+        const docSnap = querySnapshot.docs.find(doc => doc.data().slug === slug);
+        if (!docSnap) {
             return null;
         }
-        const docSnap = querySnapshot.docs[0];
         const data = docSnap.data();
         return {
             id: docSnap.id,

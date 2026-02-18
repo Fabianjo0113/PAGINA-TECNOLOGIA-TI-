@@ -236,10 +236,11 @@ export async function getUserProfile(uid: string): Promise<UserProfileData | nul
 export async function findUserByEmail(email: string): Promise<UserProfileData | null> {
     if (!email) return null;
     try {
-        const q = query(collection(db, 'users'), where('email', '==', email.toLowerCase()), limit(1));
-        const querySnapshot = await getDocs(q);
-        if (querySnapshot.empty) return null;
-        const docSnap = querySnapshot.docs[0];
+        const querySnapshot = await getDocs(collection(db, 'users'));
+        const docSnap = querySnapshot.docs.find(doc => doc.data().email?.toLowerCase() === email.toLowerCase());
+
+        if (!docSnap) return null;
+        
         const data = docSnap.data();
         return {
             id: docSnap.id,
@@ -290,10 +291,11 @@ export async function updateUserProfileByAdmin(uid: string, data: Partial<UserPr
 export async function findUserByCedula(cedula: string): Promise<(UserProfileData & { id: string }) | null> {
     if (!cedula || cedula.trim() === '') return null;
     try {
-        const q = query(collection(db, 'planta-personal'), where('identificacion', '==', cedula.trim()), limit(1));
-        const querySnapshot = await getDocs(q);
-        if (querySnapshot.empty) return null;
-        const userDoc = querySnapshot.docs[0];
+        const querySnapshot = await getDocs(collection(db, 'planta-personal'));
+        const userDoc = querySnapshot.docs.find(doc => doc.data().identificacion === cedula.trim());
+
+        if (!userDoc) return null;
+        
         const data = userDoc.data();
         return {
             id: userDoc.id,

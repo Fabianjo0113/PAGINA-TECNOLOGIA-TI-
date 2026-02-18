@@ -23,17 +23,10 @@ const toISOStringOrNull = (date: any): string | null => {
 export async function getTasks(options?: { userId?: string }): Promise<(TaskData & { id: string })[]> {
     try {
         const tasksCollection = collection(db, 'tasks');
-        let q;
-        if (options?.userId) {
-            // If a userId is provided, filter tasks where the user is the reporter.
-             q = query(tasksCollection, where('reporterId', '==', options.userId));
-        } else {
-             // Otherwise, get all tasks for admins/managers.
-            q = query(tasksCollection);
-        }
+        const q = query(tasksCollection);
         const querySnapshot = await getDocs(q);
         
-        const data = querySnapshot.docs.map(doc => {
+        let data = querySnapshot.docs.map(doc => {
             const docData = doc.data();
             return {
                 id: doc.id,
@@ -47,6 +40,10 @@ export async function getTasks(options?: { userId?: string }): Promise<(TaskData
                 }))
             } as unknown as TaskData & { id: string };
         });
+
+        if(options?.userId) {
+            data = data.filter(task => task.reporterId === options.userId);
+        }
 
         // Sort in code
         data.sort((a, b) => new Date(b.createdAt as string).getTime() - new Date(a.createdAt as string).getTime());

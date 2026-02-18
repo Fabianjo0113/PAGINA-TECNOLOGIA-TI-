@@ -138,7 +138,7 @@ export async function saveActa(data: ActaData): Promise<{ id?: string; consecuti
 }
 
 export async function updateActa(id: string, data: Partial<ActaData>): Promise<{ success: boolean; id: string; error?: string; issues?: ZodIssue[] }> {
-    const validation = ActaDataSchema.safeParse(data);
+    const validation = ActaDataSchema.partial().safeParse(data);
     if (!validation.success) {
       return { success: false, id, error: "Validation failed", issues: validation.error.issues };
     }
@@ -199,18 +199,10 @@ export async function updateActa(id: string, data: Partial<ActaData>): Promise<{
 export async function getActas(userName?: string | null): Promise<(ActaData & { id: string })[]> {
   try {
     const actasCollection = collection(db, 'actas');
-    
-    let q;
-    if (userName) {
-      // If a user name is provided, filter by that user.
-      q = query(actasCollection, where('firmaEntregaNombre', '==', userName));
-    } else {
-      // Otherwise, fetch all actas.
-      q = query(actasCollection);
-    }
-
+    const q = query(actasCollection); // No orderBy
     const querySnapshot = await getDocs(q);
-    const data = querySnapshot.docs.map(doc => {
+    
+    let data = querySnapshot.docs.map(doc => {
       const docData = doc.data();
       return {
         id: doc.id,
@@ -220,7 +212,10 @@ export async function getActas(userName?: string | null): Promise<(ActaData & { 
       } as unknown as ActaData & { id: string };
     });
 
-    // Sort in code
+    if (userName) {
+      data = data.filter(acta => acta.firmaEntregaNombre === userName);
+    }
+    
     data.sort((a, b) => (new Date(b.fechaCreacion as string).getTime() || 0) - (new Date(a.fechaCreacion as string).getTime() || 0));
 
     return data;
@@ -246,14 +241,12 @@ export async function getActa(id: string): Promise<(ActaData & { id: string }) |
         fechaMantenimiento: toISOStringOrNull(data.fechaMantenimiento),
       } as unknown as ActaData & { id: string };
     } else {
-        // Fallback to query by consecutivo if not found by ID
-        const q = query(collection(db, 'actas'), where('consecutivo', '==', id), limit(1));
-        const querySnapshot = await getDocs(q);
-        if (!querySnapshot.empty) {
-            const docSnapFallback = querySnapshot.docs[0];
-            const data = docSnapFallback.data();
+        const querySnapshot = await getDocs(collection(db, 'actas'));
+        const docFound = querySnapshot.docs.find(doc => doc.data().consecutivo === id);
+        if (docFound) {
+            const data = docFound.data();
             return {
-                id: docSnapFallback.id,
+                id: docFound.id,
                 ...data,
                 fechaCreacion: toISOStringOrNull(data.fechaCreacion),
                 fechaMantenimiento: toISOStringOrNull(data.fechaMantenimiento),
@@ -273,17 +266,8 @@ export async function findLatestActaByCedula(cedula: string): Promise<(ActaData 
     return null;
   }
   try {
-    const actasCollection = collection(db, 'actas');
-    const q = query(
-      actasCollection,
-      where('cedula', '==', cedula.trim())
-    );
-    const querySnapshot = await getDocs(q);
-
-    if (querySnapshot.empty) {
-      return null;
-    }
-
+    const querySnapshot = await getDocs(collection(db, 'actas'));
+    
     const actas = querySnapshot.docs
       .map(doc => {
         const data = doc.data();
@@ -294,9 +278,10 @@ export async function findLatestActaByCedula(cedula: string): Promise<(ActaData 
           fechaMantenimiento: toISOStringOrNull(data.fechaMantenimiento),
         } as unknown as ActaData & { id: string };
       })
+      .filter(acta => acta.cedula === cedula.trim())
       .sort((a, b) => new Date(b.fechaCreacion as string).getTime() - new Date(a.fechaCreacion as string).getTime());
     
-    return actas[0];
+    return actas.length > 0 ? actas[0] : null;
 
   } catch (error) {
     console.error("Error fetching acta by cedula: ", error);
@@ -313,55 +298,31 @@ export async function findActas(searchTerm: string): Promise<(ActaData & { id: s
     const lowercasedSearchTerm = trimmedSearchTerm.toLowerCase();
 
     try {
-        const actasCollection = collection(db, 'actas');
+        const querySnapshot = await getDocs(collection(db, 'actas'));
+        const allActas = querySnapshot.docs.map(doc => {
+            const data = doc.data();
+            return {
+                id: doc.id,
+                ...data,
+                fechaCreacion: toISOStringOrNull(data.fechaCreacion),
+                fechaMantenimiento: toISOStringOrNull(data.fechaMantenimiento),
+            } as unknown as ActaData & { id: string };
+        });
 
-        // Create individual queries for exact matches on indexed fields
-        const consecutivoQuery = query(actasCollection, where('consecutivo', '==', trimmedSearchTerm.toUpperCase()));
-        const cedulaQuery = query(actasCollection, where('cedula', '==', trimmedSearchTerm));
-        const serialQuery = query(actasCollection, where('serials', 'array-contains', lowercasedSearchTerm));
-        
-        const nombreUsuarioQuery = query(actasCollection, where('nombreUsuario', '>=', trimmedSearchTerm), where('nombreUsuario', '<=', trimmedSearchTerm + '\uf8ff'));
+        const results = allActas.filter(acta => 
+            acta.consecutivo?.toUpperCase() === trimmedSearchTerm.toUpperCase() ||
+            acta.cedula === trimmedSearchTerm ||
+            (acta.serials || []).includes(lowercasedSearchTerm) ||
+            acta.nombreUsuario?.toLowerCase().includes(lowercasedSearchTerm)
+        );
 
-
-        // Fetch all queries in parallel
-        const [consecutivoSnapshot, cedulaSnapshot, serialSnapshot, nombreUsuarioSnapshot] = await Promise.all([
-            getDocs(consecutivoQuery),
-            getDocs(cedulaQuery),
-            getDocs(serialQuery),
-            getDocs(nombreUsuarioSnapshot),
-        ]);
-
-        const resultsMap = new Map<string, ActaData & { id: string }>();
-
-        // Helper to process snapshots and add unique results to the map
-        const processSnapshot = (snapshot: any) => {
-            snapshot.docs.forEach((doc: any) => {
-                if (!resultsMap.has(doc.id)) {
-                    const data = doc.data();
-                    resultsMap.set(doc.id, {
-                        id: doc.id,
-                        ...data,
-                        fechaCreacion: toISOStringOrNull(data.fechaCreacion),
-                        fechaMantenimiento: toISOStringOrNull(data.fechaMantenimiento),
-                    } as unknown as ActaData & { id: string });
-                }
-            });
-        };
-
-        processSnapshot(consecutivoSnapshot);
-        processSnapshot(cedulaSnapshot);
-        processSnapshot(serialSnapshot);
-        processSnapshot(nombreUsuarioSnapshot);
-        
-        const allActas = Array.from(resultsMap.values());
-        
-        allActas.sort((a, b) => {
+        results.sort((a, b) => {
             const dateA = a.fechaCreacion ? new Date(a.fechaCreacion).getTime() : 0;
             const dateB = b.fechaCreacion ? new Date(b.fechaCreacion).getTime() : 0;
             return dateB - dateA;
         });
         
-        return allActas;
+        return results;
 
     } catch (error) {
         console.error("Error finding actas:", error);

@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useState, useEffect } from 'react';
@@ -15,7 +16,7 @@ import { useAuth } from '@/hooks/use-auth';
 import Image from 'next/image';
 import { AnimatedBackground } from '@/components/ui/animated-background';
 import { AnimatedParticles } from '@/components/ui/animated-particles';
-import { signInWithEmailAndPassword } from 'firebase/auth';
+import { initiateEmailSignIn, onAuthUIError } from '@/firebase/non-blocking-login';
 
 const loginSchema = z.object({
   email: z.string().email("Por favor, introduce un correo válido."),
@@ -41,6 +42,14 @@ export default function LoginPage() {
       router.replace('/');
     }
   }, [user, loading, router]);
+  
+  useEffect(() => {
+    const unsubscribe = onAuthUIError((message) => {
+        setAuthError(message);
+        setIsLoading(false);
+    });
+    return () => unsubscribe();
+  }, []);
 
   const handleLoginSubmit = async (data: LoginFormValues) => {
     setIsLoading(true);
@@ -50,21 +59,9 @@ export default function LoginPage() {
         setIsLoading(false);
         return;
     }
-    
-    try {
-        await signInWithEmailAndPassword(auth, data.email, data.password);
-        // onAuthStateChanged in useAuth hook will handle the redirect on successful login
-    } catch (error: any) {
-        let errorMessage = "Ocurrió un error al iniciar sesión.";
-        if (error.code === 'auth/user-not-found' || error.code === 'auth/wrong-password' || error.code === 'auth/invalid-credential') {
-            errorMessage = "Usuario o contraseña incorrectos.";
-        } else if (error.code === 'auth/invalid-email') {
-            errorMessage = "El formato del correo electrónico no es válido.";
-        }
-        setAuthError(errorMessage);
-    } finally {
-        setIsLoading(false);
-    }
+    initiateEmailSignIn(auth, data.email, data.password);
+    // onAuthStateChanged in useAuth hook will handle the redirect on successful login
+    // and onAuthUIError will handle errors. The loading state will be managed by the auth context's loading state.
   };
 
   return (

@@ -27,10 +27,7 @@ export async function saveTelepresenciaEvent(data: TelepresenciaEventData): Prom
 
     // Simplified query to get all potentially conflicting events
     const eventsCollection = collection(db, 'telepresencia');
-    const q = query(
-        eventsCollection,
-        where('end', '>', Timestamp.fromDate(start))
-    );
+    const q = query(eventsCollection);
 
     try {
         const querySnapshot = await getDocs(q);
@@ -39,13 +36,12 @@ export async function saveTelepresenciaEvent(data: TelepresenciaEventData): Prom
             const eventStart = (event.start as any).toDate(); // Convert Timestamp to Date
             const eventEnd = (event.end as any).toDate(); // Convert Timestamp to Date
             
-            const hasRoomConflict = event.rooms.some(room => rooms.includes(room));
-            if (!hasRoomConflict) {
-                return false;
+            if (start >= eventEnd || end <= eventStart) {
+                return false; // No time overlap
             }
-
-            // Check for overlap: (StartA < EndB) and (EndA > StartB)
-            return start < eventEnd && end > eventStart;
+            
+            const hasRoomConflict = event.rooms.some(room => rooms.includes(room));
+            return hasRoomConflict;
         });
 
         if (conflictingEventDoc) {

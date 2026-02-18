@@ -79,20 +79,10 @@ export async function getRemisiones(
 ): Promise<(RemisionData & { id: string })[]> {
   try {
     const remisionesCollection = collection(db, 'remisiones');
-    let q;
-
-    const isAdmin = filter?.userRoles.includes('admin');
-    
-    if (filter && !isAdmin) {
-        // Regular user sees only remissions where they are the sender
-        q = query(remisionesCollection, where('entregaNombre', '==', filter.userName));
-    } else {
-        // Admin sees all
-        q = query(remisionesCollection);
-    }
-
+    const q = query(remisionesCollection); // No orderBy
     const querySnapshot = await getDocs(q);
-    const data = querySnapshot.docs.map(doc => {
+
+    let data = querySnapshot.docs.map(doc => {
       const docData = doc.data();
       return {
         id: doc.id,
@@ -102,6 +92,13 @@ export async function getRemisiones(
       } as RemisionData & { id: string };
     });
 
+    if (filter) {
+        const isAdmin = filter.userRoles.includes('admin');
+        if (!isAdmin) {
+             data = data.filter(r => r.entregaNombre === filter.userName);
+        }
+    }
+    
     // Sort in code
     data.sort((a, b) => new Date(b.fechaCreacion as Date).getTime() - new Date(a.fechaCreacion as Date).getTime());
     return data;

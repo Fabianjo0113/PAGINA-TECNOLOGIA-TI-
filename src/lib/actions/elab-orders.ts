@@ -1,3 +1,4 @@
+
 'use server';
 
 import { OrderSchema, type OrderData, type RemisionData } from '@/lib/schema';
@@ -93,12 +94,10 @@ export async function getOrders(userId?: string): Promise<(OrderData & { id: str
   const db = await getClientFirestore();
   try {
     const ordersCollection = collection(db, 'orders');
-    const q = userId 
-      ? query(ordersCollection, where('userId', '==', userId), orderBy('createdAt', 'desc')) 
-      : query(ordersCollection, orderBy('createdAt', 'desc'));
+    const q = query(ordersCollection); // No orderBy
     
     const querySnapshot = await getDocs(q);
-    return querySnapshot.docs.map(doc => {
+    let data = querySnapshot.docs.map(doc => {
       const data = doc.data();
       return {
         id: doc.id,
@@ -106,6 +105,15 @@ export async function getOrders(userId?: string): Promise<(OrderData & { id: str
         createdAt: toISOStringOrNull(data.createdAt),
       } as OrderData & { id: string };
     });
+
+    if (userId) {
+        data = data.filter(order => order.userId === userId);
+    }
+    
+    // Sort in code
+    data.sort((a,b) => new Date(b.createdAt as string).getTime() - new Date(a.createdAt as string).getTime());
+    return data;
+    
   } catch (error) {
     console.error("Error fetching orders: ", error);
     return [];

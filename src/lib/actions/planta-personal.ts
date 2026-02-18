@@ -57,12 +57,13 @@ export async function findPersonalByCedula(cedula: string): Promise<(PlantaPerso
         return null;
     }
     try {
-        const q = query(collection(db, 'planta-personal'), where('identificacion', '==', cedula.trim()), limit(1));
-        const querySnapshot = await getDocs(q);
-        if (querySnapshot.empty) {
+        const querySnapshot = await getDocs(collection(db, 'planta-personal'));
+        const userDoc = querySnapshot.docs.find(doc => doc.data().identificacion === cedula.trim());
+
+        if (!userDoc) {
             return null;
         }
-        const userDoc = querySnapshot.docs[0];
+        
         const data = userDoc.data();
         return {
             id: userDoc.id,
@@ -80,12 +81,12 @@ export async function findPersonalByEmail(email: string): Promise<(PlantaPersona
         return null;
     }
     try {
-        const q = query(collection(db, 'planta-personal'), where('correo', '==', email.trim()), limit(1));
-        const querySnapshot = await getDocs(q);
-        if (querySnapshot.empty) {
+        const querySnapshot = await getDocs(collection(db, 'planta-personal'));
+        const userDoc = querySnapshot.docs.find(doc => doc.data().correo === email.trim());
+
+        if (!userDoc) {
             return null;
         }
-        const userDoc = querySnapshot.docs[0];
         const data = userDoc.data();
         return {
             id: userDoc.id,

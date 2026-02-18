@@ -60,11 +60,11 @@ export async function getSatisfaccionSurveys(): Promise<(SatisfaccionMantenimien
 }
 
 export async function getSatisfaccionMantenimiento(actaId: string): Promise<SatisfaccionMantenimientoData | null> {
-    const q = query(collection(db, 'encuestasSatisfaccion'), where('actaId', '==', actaId), limit(1));
     try {
-        const querySnapshot = await getDocs(q);
-        if (querySnapshot.empty) return null;
-        const docSnap = querySnapshot.docs[0];
+        const querySnapshot = await getDocs(collection(db, 'encuestasSatisfaccion'));
+        const docSnap = querySnapshot.docs.find(doc => doc.data().actaId === actaId);
+        if (!docSnap) return null;
+        
         const data = docSnap.data();
         return {
             ...data,

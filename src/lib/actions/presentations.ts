@@ -63,7 +63,7 @@ export async function getPresentations(): Promise<(PresentationData & { id: stri
         });
 
         // Sort in code
-        data.sort((a,b) => (b.createdAt as Date).getTime() - (a.createdAt as Date).getTime());
+        data.sort((a, b) => (b.createdAt as Date).getTime() - (a.createdAt as Date).getTime());
         return data;
 
     } catch (error) {
@@ -74,10 +74,10 @@ export async function getPresentations(): Promise<(PresentationData & { id: stri
 
 export async function getPresentationBySlug(slug: string): Promise<(PresentationData & { id: string }) | null> {
     try {
-        const q = query(collection(db, 'presentations'), where('slug', '==', slug), limit(1));
-        const querySnapshot = await getDocs(q);
-        if (!querySnapshot.empty) {
-            const docSnap = querySnapshot.docs[0];
+        const querySnapshot = await getDocs(collection(db, 'presentations'));
+        const docSnap = querySnapshot.docs.find(doc => doc.data().slug === slug);
+        
+        if (docSnap) {
             const data = docSnap.data();
             return {
                 id: docSnap.id,
