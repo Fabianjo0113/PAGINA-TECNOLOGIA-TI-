@@ -450,11 +450,6 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     },
   ], [t, handleOpenModal, openEditModal]);
 
-  const onSuccess = () => {
-    refreshProducts();
-    fetchOverdue();
-  };
-
   const fetchOverdue = useCallback(async () => {
     const result = await checkOverdueMaintenance();
     if(result?.success) {
@@ -976,7 +971,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
       if(result.id) {
           toast({ title: `Acta ${status === 'Borrador' ? 'guardada como borrador' : 'finalizada'}`, description: 'El acta se ha creado exitosamente.' });
           setIsActaFormOpen(false);
-          onSuccess();
+          refreshProducts();
       } else {
           toast({ title: "Error", description: result.error || 'No se pudo guardar el acta.', variant: 'destructive' });
       }
@@ -1123,8 +1118,6 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
             )}
         </div>
       </div>
-      
-    </>
   );
 }
 
