@@ -40,17 +40,21 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             return new Set<string>();
         }
 
+        // Normalize roles from user profile to lowercase array
         const userRoleIds = (Array.isArray(profile.role) ? profile.role : [profile.role])
             .map(r => r.toLowerCase());
 
-        if (userRoleIds.length === 0) {
+        // Also treat 'admistrador' as 'admin' for robustness
+        const normalizedUserRoleIds = userRoleIds.map(r => r === 'admistrador' ? 'admin' : r);
+
+        if (normalizedUserRoleIds.length === 0) {
             return new Set<string>();
         }
 
         try {
             const { roles: allRolesFromDB } = await getRolesAndPermissions();
             
-            const userRolesData = allRolesFromDB.filter(dbRole => userRoleIds.includes(dbRole.id.toLowerCase()));
+            const userRolesData = allRolesFromDB.filter(dbRole => normalizedUserRoleIds.includes(dbRole.id.toLowerCase()));
 
             // Check if any of the user's roles is a super-admin role (has '*' permission)
             const isSuperAdmin = userRolesData.some(role => role.permissions.includes('*'));

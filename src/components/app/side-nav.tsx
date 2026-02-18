@@ -30,12 +30,13 @@ const isChildActive = (items: any[], pathname: string): boolean => {
 };
 
 const NavItem = ({ item, pathname, level = 0, isVisible }: { item: any, pathname: string, level?: number, isVisible: (item: any) => boolean }) => {
+    const isGroup = item.subItems && item.subItems.length > 0;
+    
+    // Check visibility before rendering anything
     if (!isVisible(item)) {
         return null;
     }
 
-    const isGroup = item.subItems && item.subItems.length > 0;
-    
     if (isGroup) {
         const Icon = item.icon;
         const hasActiveChild = isChildActive(item.subItems, pathname);
@@ -89,14 +90,17 @@ export function SideNavContent() {
     const [defaultOpen, setDefaultOpen] = React.useState<string[]>([]);
     
     const isVisible = useCallback((item: any): boolean => {
-        if (!item.permissions) return true; // Items without a permission are public
         if (userPermissions.has('*')) {
             return true;
+        }
+        if (!item.permissions) { // Items without a permission are public or depend on children
+            if (!item.subItems) return true; // Public leaf node
+            return item.subItems.some(isVisible); // Group is visible if any child is
         }
         if (userPermissions.has(item.permissions)) {
             return true;
         }
-        // If it's a group, check if any child is visible
+        // If it's a group but permission is denied for the group itself, still check children
         if (item.subItems && item.subItems.length > 0) {
             return item.subItems.some(isVisible);
         }

@@ -1,3 +1,4 @@
+
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -16,34 +17,54 @@ service cloud.firestore {
       }
       let userDoc = get(/databases/$(database)/documents/users/$(request.auth.uid));
       let roles = userDoc.data.role;
-      // Handle both string and array for roles
-      return (roles is string && roles == 'admin') || (roles is list && 'admin' in roles);
+      // Handle both string and array for roles, and different admin names
+      return (roles is string && (roles == 'admin' || roles == 'admistrador')) || 
+             (roles is list && ('admin' in roles || 'admistrador' in roles));
     }
     
-    // INVENTARIO: Read by authenticated users, but only Admins can write.
-    // This is important for the batch import functionality.
     match /inventario/{itemId} {
       allow read: if isAuthenticated();
       allow write: if isAdmin();
     }
     
-    // Stock movements should be immutable, only created by admins/managers
     match /stockMovements/{movementId} {
       allow read: if isAuthenticated();
-      allow create: if isAuthenticated(); // Should be refined later
+      allow create: if isAuthenticated();
       allow update, delete: if false;
     }
+    
+    match /users/{userId} {
+      allow read: if isAuthenticated();
+      allow create, update, delete: if isOwner(userId) || isAdmin();
+    }
 
-    // Default rule: Allow reads for all authenticated users, but only authenticated writes.
+    // Explicitly allow reads for collections needed for the app to function
+    match /roles/{docId} { allow read: if isAuthenticated(); }
+    match /permissions/{docId} { allow read: if isAuthenticated(); }
+    match /sedes/{docId} { allow read: if isAuthenticated(); }
+    match /actas/{docId} { allow read, write: if isAuthenticated(); }
+    match /remisiones/{docId} { allow read, write: if isAuthenticated(); }
+    match /prestamosEquipos/{docId} { allow read, write: if isAuthenticated(); }
+    match /viaticos/{docId} { allow read, write: if isAuthenticated(); }
+    match /viaticosData/{docId} { allow read, write: if isAuthenticated(); }
+    match /products/{docId} { allow read: if isAuthenticated(); allow write: if isAdmin(); }
+    match /orders/{docId} { allow read: if isAuthenticated(); allow write: if isAuthenticated(); }
+    match /counters/{docId} { allow read, write: if isAuthenticated(); }
+    match /suppliers/{docId} { allow read, write: if isAuthenticated(); }
+    match /tasks/{docId} { allow read, write: if isAuthenticated(); }
+    match /tutorials/{docId} { allow read: if isAuthenticated(); allow write: if isAdmin(); }
+    match /presentations/{docId} { allow read: if isAuthenticated(); allow write: if isAdmin(); }
+    match /courseProgress/{userId} { allow read, write: if isOwner(userId); }
+    match /encuestasSatisfaccion/{surveyId} { allow read, write: if isAuthenticated(); }
+    match /encuestaPreguntas/{questionId} { allow read: if isAuthenticated(); allow write: if isAdmin(); }
+    match /telepresencia/{eventId} { allow read: if isAuthenticated(); allow write: if isAuthenticated(); }
+     match /historial/{historyId} { allow read, write: if isAuthenticated(); }
+
+
+    // A more secure default would be to deny all, but for now, this is a fallback.
     match /{document=**} {
       allow read: if request.auth != null;
       allow write: if isAuthenticated();
-    }
-
-    // Specific rule for user profiles to secure write operations.
-    match /users/{userId} {
-      allow read: if isOwner(userId) || isAdmin();
-      allow create, update, delete: if isOwner(userId) || isAdmin();
     }
   }
 }
