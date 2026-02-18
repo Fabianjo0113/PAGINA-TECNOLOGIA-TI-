@@ -42,6 +42,7 @@ service cloud.firestore {
 
     // Specific rule for user profiles to secure write operations.
     match /users/{userId} {
+      allow read: if isOwner(userId) || isAdmin();
       allow create, update, delete: if isOwner(userId) || isAdmin();
     }
   }
