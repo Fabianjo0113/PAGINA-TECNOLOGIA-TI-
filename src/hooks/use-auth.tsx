@@ -7,6 +7,8 @@ import { useFirebase } from '@/firebase/provider';
 import { useRouter } from 'next/navigation';
 import { getUserProfile, getRolesAndPermissions } from '@/lib/actions/users';
 import type { UserProfileData, RoleData, Permission } from '@/lib/schema';
+import { doc, setDoc, Timestamp } from 'firebase/firestore';
+import { db } from '@/lib/firebase';
 
 // The hardcoded admin email
 const ADMIN_EMAIL = 'soporteti.mutualser@gmail.com';
@@ -92,7 +94,34 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             setUser(currentUser);
 
             if (currentUser) {
-                const profile = await getUserProfile(currentUser.uid);
+                let profile = await getUserProfile(currentUser.uid);
+                
+                // If profile doesn't exist, create it on the fly.
+                if (!profile) {
+                    const userDocRef = doc(db, 'users', currentUser.uid);
+                    const nameParts = currentUser.displayName?.split(' ') || [];
+                    const firstName = nameParts[0] || '';
+                    const lastName = nameParts.slice(1).join(' ');
+                    const isSuperAdmin = currentUser.email?.toLowerCase() === ADMIN_EMAIL.toLowerCase();
+
+                    const newProfileData = {
+                        email: currentUser.email,
+                        displayName: currentUser.displayName || currentUser.email?.split('@')[0] || 'Nuevo Usuario',
+                        photoURL: currentUser.photoURL || '',
+                        createdAt: Timestamp.now(),
+                        cargo: '',
+                        location: '',
+                        phoneNumber: '',
+                        firstName: firstName,
+                        lastName: lastName,
+                        role: isSuperAdmin ? ['admin'] : ['usuario'],
+                    };
+                    
+                    await setDoc(userDocRef, newProfileData);
+                    // Re-fetch the profile after creation
+                    profile = await getUserProfile(currentUser.uid);
+                }
+                
                 setUserProfile(profile);
                 const permissions = await fetchUserPermissions(profile);
                 setUserPermissions(permissions);
