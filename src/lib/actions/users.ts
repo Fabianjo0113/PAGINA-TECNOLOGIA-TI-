@@ -10,6 +10,8 @@ import { z } from 'zod';
 import { navConfig } from '../nav-config';
 import type { Extension } from '@/lib/data';
 import { toISOStringOrNull } from './utils';
+import { errorEmitter } from '@/firebase/error-emitter';
+import { FirestorePermissionError } from '@/firebase/errors';
 
 const getAllPermissionsFromNav = (items: any[]): Permission[] => {
     const permissions: Permission[] = [];
@@ -215,8 +217,8 @@ export async function getUsers(): Promise<UserProfileData[]> {
  */
 export async function getUserProfile(uid: string): Promise<UserProfileData | null> {
     if (!uid) return null;
+    const userDocRef = doc(db, 'users', uid);
     try {
-        const userDocRef = doc(db, 'users', uid);
         const userDocSnap = await getDoc(userDocRef);
         if (userDocSnap.exists()) {
             const data = userDocSnap.data();
@@ -227,8 +229,15 @@ export async function getUserProfile(uid: string): Promise<UserProfileData | nul
             } as UserProfileData;
         }
         return null;
-    } catch (error) {
-        console.error("Error fetching user profile:", error);
+    } catch (error: any) {
+        if (error.code === 'permission-denied') {
+            errorEmitter.emit('permission-error', new FirestorePermissionError({
+                path: userDocRef.path,
+                operation: 'get',
+            }));
+        } else {
+            console.error("Error fetching user profile:", error);
+        }
         return null;
     }
 }
@@ -393,3 +402,5 @@ export async function getExtensions(): Promise<Extension[]> {
         return [];
     }
 }
+
+    
