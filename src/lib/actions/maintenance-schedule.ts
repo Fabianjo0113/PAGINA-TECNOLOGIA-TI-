@@ -129,7 +129,7 @@ export async function getMaintenanceVisits(): Promise<(MantenimientoProgramadoDa
         });
 
         // Sort in code
-        data.sort((a,b) => new Date(a.startDate).getTime() - new Date(b.startDate).getTime());
+        data.sort((a,b) => (new Date(a.startDate).getTime() || 0) - (new Date(b.startDate).getTime() || 0));
         return data;
 
     } catch (error) {

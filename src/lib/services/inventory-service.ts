@@ -1,3 +1,4 @@
+
 import { db } from '@/lib/firebase';
 import { collection, addDoc, getDocs, doc, Timestamp, orderBy, query, updateDoc, writeBatch, getDoc, where } from 'firebase/firestore';
 import type { InventarioEquipoData, StockMovementData } from '@/lib/schema';
@@ -7,9 +8,9 @@ import type { InventarioEquipoData, StockMovementData } from '@/lib/schema';
 export async function fetchMovementsFromDB(): Promise<StockMovementData[]> {
     try {
       const collectionRef = collection(db, 'stockMovements');
-      const q = query(collectionRef, orderBy('date', 'desc'));
+      const q = query(collectionRef); // No orderBy
       const querySnapshot = await getDocs(q);
-      return querySnapshot.docs.map(doc => {
+      const movements = querySnapshot.docs.map(doc => {
         const data = doc.data();
         return {
           id: doc.id,
@@ -17,6 +18,9 @@ export async function fetchMovementsFromDB(): Promise<StockMovementData[]> {
           date: (data.date as Timestamp).toDate().toISOString(),
         } as StockMovementData;
       });
+      // Sort in code
+      movements.sort((a,b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+      return movements;
     } catch (error) {
         console.error("Error fetching stock movements from DB:", error);
         return [];

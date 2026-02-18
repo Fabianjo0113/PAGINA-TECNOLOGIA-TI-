@@ -127,7 +127,7 @@ export async function getEntregaRetiroActas(): Promise<(EntregaRetiroActaData & 
     });
 
     // Sort in code
-    data.sort((a, b) => new Date(b.fechaCreacion as string).getTime() - new Date(a.fechaCreacion as string).getTime());
+    data.sort((a, b) => (new Date(b.fechaCreacion as string).getTime() || 0) - (new Date(a.fechaCreacion as string).getTime() || 0));
     return data;
   } catch (error) {
     console.error("Error fetching Entrega/Retiro actas: ", error);

@@ -511,9 +511,9 @@ export async function getInventarioHistory(equipoId: string): Promise<any[]> {
     if (!equipoId) return [];
     try {
         const historyCollection = collection(db, 'historial');
-        const q = query(historyCollection, where('id_activo', '==', equipoId), orderBy('fecha', 'desc'));
+        const q = query(historyCollection, where('id_activo', '==', equipoId));
         const querySnapshot = await getDocs(q);
-        return querySnapshot.docs.map(doc => {
+        const history = querySnapshot.docs.map(doc => {
             const data = doc.data();
             return {
                 id: doc.id,
@@ -521,6 +521,8 @@ export async function getInventarioHistory(equipoId: string): Promise<any[]> {
                 fecha: toISOStringOrNull(data.fecha),
             };
         });
+        history.sort((a,b) => new Date(b.fecha as string).getTime() - new Date(a.fecha as string).getTime());
+        return history;
     } catch (error) {
         console.error(`Error fetching history for item ${equipoId}:`, error);
         return [];

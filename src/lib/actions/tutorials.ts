@@ -59,7 +59,7 @@ export async function getTutorials(): Promise<(TutorialData & { id: string })[]>
         });
 
         // Sort in code
-        data.sort((a,b) => new Date(b.createdAt as Date).getTime() - new Date(a.createdAt as Date).getTime());
+        data.sort((a,b) => (b.createdAt as Date).getTime() - (a.createdAt as Date).getTime());
         return data;
 
     } catch (error) {

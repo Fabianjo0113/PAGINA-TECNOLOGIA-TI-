@@ -100,7 +100,7 @@ export async function getRemisiones(
     }
     
     // Sort in code
-    data.sort((a, b) => new Date(b.fechaCreacion as Date).getTime() - new Date(a.fechaCreacion as Date).getTime());
+    data.sort((a, b) => (new Date(b.fechaCreacion as Date).getTime() || 0) - (new Date(a.fechaCreacion as Date).getTime() || 0));
     return data;
     
   } catch (error) {

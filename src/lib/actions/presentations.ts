@@ -63,7 +63,7 @@ export async function getPresentations(): Promise<(PresentationData & { id: stri
         });
 
         // Sort in code
-        data.sort((a, b) => (b.createdAt as Date).getTime() - (a.createdAt as Date).getTime());
+        data.sort((a, b) => (new Date(b.createdAt as Date).getTime() || 0) - (new Date(a.createdAt as Date).getTime() || 0));
         return data;
 
     } catch (error) {
