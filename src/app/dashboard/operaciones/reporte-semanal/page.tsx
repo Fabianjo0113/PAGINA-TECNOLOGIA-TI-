@@ -1,7 +1,8 @@
 "use client";
 
 import React, { useState, useEffect, useMemo } from 'react';
-import { getActas, getSatisfaccionSurveys } from '@/lib/actions';
+import { getActas } from '@/lib/actions/actas';
+import { getSatisfaccionSurveys } from '@/lib/actions/surveys';
 import { PageHeader } from '@/components/page-header';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';

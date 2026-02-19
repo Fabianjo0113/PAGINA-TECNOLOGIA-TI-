@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useEffect, useRef } from 'react';
@@ -27,7 +26,7 @@ import { regions } from '@/lib/regional-data';
 import { Badge } from '@/components/ui/badge';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
-import { getPlantaPersonal } from '@/lib/actions';
+import { getPlantaPersonal } from '@/lib/actions/planta-personal';
 import type { PlantaPersonalData, UserProfileData } from '@/lib/schema';
 
 
