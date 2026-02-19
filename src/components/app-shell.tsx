@@ -64,11 +64,12 @@ export function AppShell({ children }: { children: ReactNode }) {
     }
     
     if (!user) {
+        // This state is temporary while redirecting.
         return <div className="flex h-screen items-center justify-center bg-muted/40"><Loader2 className="h-8 w-8 animate-spin" /></div>;
     }
 
-    // After loading, if the user is not a super-admin and has no other permissions, show pending page.
-    if (!loading && user && !userPermissions.has('*') && userPermissions.size === 0) {
+    // After loading, if the user is authenticated but has NO permissions (not even super-admin), show pending page.
+    if (!loading && user && userPermissions.size === 0) {
         return <PendingApprovalPage />;
     }
     

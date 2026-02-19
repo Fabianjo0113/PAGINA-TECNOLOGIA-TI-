@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { createContext, useContext, useState, useEffect, ReactNode, useCallback } from 'react';
@@ -97,39 +98,47 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             if (currentUser) {
                 let profile = await getUserProfile(currentUser.uid);
                 
-                // If profile doesn't exist, create it on the fly.
                 if (!profile) {
-                    const userDocRef = doc(db, 'users', currentUser.uid);
-                    const nameParts = currentUser.displayName?.split(' ') || [];
-                    const firstName = nameParts[0] || '';
-                    const lastName = nameParts.slice(1).join(' ');
                     const isSuperAdmin = currentUser.email?.toLowerCase() === ADMIN_EMAIL.toLowerCase();
-
-                    const newProfileData = {
-                        email: currentUser.email,
+                    const nameParts = currentUser.displayName?.split(' ') || [];
+                    
+                    const newProfileData: Omit<UserProfileData, 'id'> = {
+                        email: currentUser.email!,
                         displayName: currentUser.displayName || currentUser.email?.split('@')[0] || 'Nuevo Usuario',
                         photoURL: currentUser.photoURL || '',
                         createdAt: Timestamp.now(),
+                        role: isSuperAdmin ? ['admin'] : ['usuario'],
+                        firstName: nameParts[0] || '',
+                        lastName: nameParts.slice(1).join(' '),
                         cargo: '',
                         location: '',
                         phoneNumber: '',
-                        firstName: firstName,
-                        lastName: lastName,
-                        role: isSuperAdmin ? ['admin'] : ['usuario'],
+                        documentoIdentidad: '',
+                        dependencia: '',
+                        nombreSuperior: '',
+                        cargoSuperior: '',
+                        individualPermissions: [],
                     };
-                    
-                    setDoc(userDocRef, newProfileData)
-                      .catch(async (serverError) => {
-                        const permissionError = new FirestorePermissionError({
-                          path: userDocRef.path,
-                          operation: 'create',
-                          requestResourceData: newProfileData,
-                        });
-                        errorEmitter.emit('permission-error', permissionError);
-                      });
 
-                    // Re-fetch the profile after creation attempt
-                    profile = await getUserProfile(currentUser.uid);
+                    try {
+                        const userDocRef = doc(db, 'users', currentUser.uid);
+                        await setDoc(userDocRef, newProfileData);
+                        
+                        profile = {
+                            id: currentUser.uid,
+                            ...newProfileData,
+                            createdAt: newProfileData.createdAt.toDate().toISOString(),
+                        };
+                    } catch (error) {
+                         console.error("Failed to create user profile:", error);
+                         profile = null;
+                         const permissionError = new FirestorePermissionError({
+                            path: doc(db, 'users', currentUser.uid).path,
+                            operation: 'create',
+                            requestResourceData: newProfileData,
+                          });
+                          errorEmitter.emit('permission-error', permissionError);
+                    }
                 }
                 
                 setUserProfile(profile);

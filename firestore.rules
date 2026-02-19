@@ -12,14 +12,29 @@ service cloud.firestore {
     }
 
     function isAdmin() {
-      if (!exists(/databases/$(database)/documents/users/$(request.auth.uid))) {
-        return false;
+      // Priority check for the hardcoded super admin email. No DB read needed.
+      if (request.auth != null && request.auth.token.email == 'soporteti.mutualser@gmail.com') {
+        return true;
       }
-      let userDoc = get(/databases/$(database)/documents/users/$(request.auth.uid));
-      let roles = userDoc.data.role;
-      // Handle both string and list for roles, and different admin names
-      return (roles is string && (roles == 'admin' || roles == 'admistrador')) || 
-             (roles is list && ('admin' in roles || 'admistrador' in roles || '*' in roles));
+      
+      // Role-based check if the user document exists.
+      if (exists(/databases/$(database)/documents/users/$(request.auth.uid))) {
+        let userDoc = get(/databases/$(database)/documents/users/$(request.auth.uid));
+        
+        // Check if 'role' field exists
+        if ('role' in userDoc.data) {
+          let roles = userDoc.data.role;
+          // Handle both string and list for roles
+          if (roles is string) {
+            return roles == 'admin' || roles == 'admistrador';
+          }
+          if (roles is list) {
+            return roles.hasAny(['admin', 'admistrador', '*']);
+          }
+        }
+      }
+      
+      return false;
     }
     
     match /inventario/{itemId} {
@@ -35,7 +50,8 @@ service cloud.firestore {
     
     match /users/{userId} {
       allow read: if isAuthenticated();
-      allow create, update, delete: if isOwner(userId) || isAdmin();
+      allow create, update: if isOwner(userId) || isAdmin();
+      allow delete: if isAdmin();
     }
 
     // Explicitly allow reads for collections needed for the app to function
