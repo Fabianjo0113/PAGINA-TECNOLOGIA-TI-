@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { createContext, useContext, useState, useEffect, ReactNode, useCallback } from 'react';
@@ -9,6 +8,8 @@ import { getUserProfile, getRolesAndPermissions } from '@/lib/actions/users';
 import type { UserProfileData, RoleData, Permission } from '@/lib/schema';
 import { doc, setDoc, Timestamp } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
+import { errorEmitter } from '@/firebase/error-emitter';
+import { FirestorePermissionError } from '@/firebase/errors';
 
 // The hardcoded admin email
 const ADMIN_EMAIL = 'soporteti.mutualser@gmail.com';
@@ -117,8 +118,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
                         role: isSuperAdmin ? ['admin'] : ['usuario'],
                     };
                     
-                    await setDoc(userDocRef, newProfileData);
-                    // Re-fetch the profile after creation
+                    setDoc(userDocRef, newProfileData)
+                      .catch(async (serverError) => {
+                        const permissionError = new FirestorePermissionError({
+                          path: userDocRef.path,
+                          operation: 'create',
+                          requestResourceData: newProfileData,
+                        });
+                        errorEmitter.emit('permission-error', permissionError);
+                      });
+
+                    // Re-fetch the profile after creation attempt
                     profile = await getUserProfile(currentUser.uid);
                 }
                 
