@@ -26,7 +26,7 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
-export function AuthProvider({ children }: { children: React.ReactNode }) {
+export function AuthProvider({ children }: { children: ReactNode }) {
     const { auth } = useFirebase();
     const [user, setUser] = useState<User | null>(null);
     const [userProfile, setUserProfile] = useState<UserProfileData | null>(null);
@@ -34,22 +34,21 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const [loading, setLoading] = useState(true);
     const router = useRouter();
 
-    const fetchUserPermissions = useCallback(async (profile: UserProfileData | null): Promise<Set<string>> => {
-        // Super-admin check (case-insensitive) based on email first
-        if (profile?.email?.toLowerCase() === ADMIN_EMAIL.toLowerCase()) {
+    const fetchUserPermissions = useCallback(async (profile: UserProfileData | null, currentUser: User | null): Promise<Set<string>> => {
+        // Super-admin check on the auth user object directly.
+        if (currentUser?.email?.toLowerCase() === ADMIN_EMAIL.toLowerCase()) {
             return new Set(['*']);
         }
 
+        // Then, proceed with role-based permissions from the profile.
         if (!profile?.role) {
             return new Set<string>();
         }
-
-        // Safely handle role, which could be a string, an array, null, or undefined
+        
         const userRoleIds = (Array.isArray(profile.role) ? profile.role : (profile.role ? [profile.role] : []))
-            .filter((r): r is string => !!r) // Ensure we only have non-empty strings
+            .filter((r): r is string => !!r)
             .map(r => r.toLowerCase());
 
-        // Also treat 'admistrador' as 'admin' for robustness
         const normalizedUserRoleIds = userRoleIds.map(r => r === 'admistrador' ? 'admin' : r);
 
         if (normalizedUserRoleIds.length === 0) {
@@ -58,16 +57,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
         try {
             const { roles: allRolesFromDB } = await getRolesAndPermissions();
-            
             const userRolesData = allRolesFromDB.filter(dbRole => normalizedUserRoleIds.includes(dbRole.id.toLowerCase()));
 
-            // Check if any of the user's roles is a super-admin role (has '*' permission)
-            const isSuperAdmin = userRolesData.some(role => role.permissions.includes('*'));
-            if (isSuperAdmin) {
+            const isSuperAdminByRole = userRolesData.some(role => role.permissions.includes('*'));
+            if (isSuperAdminByRole) {
                 return new Set(['*']);
             }
 
-            // Combine permissions from all roles
             const combinedPermissions = new Set<string>();
             userRolesData.forEach(role => {
                 role.permissions.forEach(permission => {
@@ -75,7 +71,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
                 });
             });
 
-            // Add individual permissions if they exist
             (profile.individualPermissions || []).forEach(permission => {
                 combinedPermissions.add(permission);
             });
@@ -84,7 +79,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
         } catch (error) {
             console.error("Error calculating user permissions:", error);
-            return new Set<string>(); // Return empty set on error
+            return new Set<string>();
         }
     }, []);
 
@@ -132,17 +127,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
                     } catch (error) {
                          console.error("Failed to create user profile:", error);
                          profile = null;
-                         const permissionError = new FirestorePermissionError({
-                            path: doc(db, 'users', currentUser.uid).path,
-                            operation: 'create',
-                            requestResourceData: newProfileData,
-                          });
-                          errorEmitter.emit('permission-error', permissionError);
+                         // Removed client-side error emitter from server action context
                     }
                 }
                 
                 setUserProfile(profile);
-                const permissions = await fetchUserPermissions(profile);
+                const permissions = await fetchUserPermissions(profile, currentUser);
                 setUserPermissions(permissions);
             } else {
                 setUserProfile(null);
