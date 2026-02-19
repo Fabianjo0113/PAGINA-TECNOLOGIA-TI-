@@ -10,8 +10,6 @@ import { z } from 'zod';
 import { navConfig } from '../nav-config';
 import type { Extension } from '@/lib/data';
 import { toISOStringOrNull } from './utils';
-import { errorEmitter } from '@/firebase/error-emitter';
-import { FirestorePermissionError } from '@/firebase/errors';
 
 const getAllPermissionsFromNav = (items: any[]): Permission[] => {
     const permissions: Permission[] = [];
@@ -231,10 +229,7 @@ export async function getUserProfile(uid: string): Promise<UserProfileData | nul
         return null;
     } catch (error: any) {
         if (error.code === 'permission-denied') {
-            errorEmitter.emit('permission-error', new FirestorePermissionError({
-                path: userDocRef.path,
-                operation: 'get',
-            }));
+            console.error(`PERMISSION DENIED on server action getUserProfile for path: ${userDocRef.path}`);
         } else {
             console.error("Error fetching user profile:", error);
         }

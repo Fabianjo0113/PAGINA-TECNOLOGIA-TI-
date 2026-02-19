@@ -7,9 +7,6 @@ import { revalidatePath } from 'next/cache';
 import type { ZodIssue } from 'zod';
 import { saveRemision } from './remisiones';
 import { getClientFirestore } from './common';
-import { errorEmitter } from '@/firebase/error-emitter';
-import { FirestorePermissionError } from '@/firebase/errors';
-
 
 const toISOStringOrNull = (date: any): string | null => {
     if (!date) return null;
@@ -79,11 +76,7 @@ export async function saveOrder(data: OrderData): Promise<{ id?: string; orderNu
   } catch (error: any) {
     console.error("Error saving order with transaction: ", error);
     if (error.code === 'permission-denied') {
-        errorEmitter.emit('permission-error', new FirestorePermissionError({
-            path: 'orders',
-            operation: 'create',
-            requestResourceData: data,
-        }));
+        console.error(`PERMISSION DENIED on server action saveOrder for path: orders`);
         return { error: 'Error de permisos al guardar el pedido.' };
     }
     return { error: `Failed to save order. Details: ${error.message}` };
@@ -198,13 +191,11 @@ export async function updateOrderStatus(
   } catch (error: any) {
       console.error("Error updating order status: ", error);
       if (error.code === 'permission-denied') {
-          errorEmitter.emit('permission-error', new FirestorePermissionError({
-              path: docRef.path,
-              operation: 'update',
-              requestResourceData: { status, reason },
-          }));
+          console.error(`PERMISSION DENIED on server action updateOrderStatus for path: ${docRef.path}`);
           return { error: "Error de permisos al actualizar el pedido." };
       }
       return { error: `Failed to update order status. Details: ${error.message}` };
   }
 }
+
+    
