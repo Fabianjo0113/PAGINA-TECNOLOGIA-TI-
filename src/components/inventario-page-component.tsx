@@ -470,7 +470,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
 
   const getInitialState = useCallback(() => {
     if (typeof window === 'undefined') {
-      return { sorting: [], columnFilters: [], columnVisibility: {}, columnOrder: defaultColumnOrder };
+      return { sorting: [], columnFilters: [], columnVisibility: {}, columnOrder: defaultColumnOrder, rowSelection: {} };
     }
     try {
       const saved = localStorage.getItem(TABLE_STATE_KEY);
@@ -486,10 +486,11 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
         columnFilters: parsed.columnFilters || [],
         columnVisibility: parsed.columnVisibility || {},
         columnOrder: [...validatedOrder, ...missingIds],
+        rowSelection: parsed.rowSelection || {},
       };
     } catch (e) {
       console.error("Failed to parse table state from localStorage", e);
-      return { sorting: [], columnFilters: [], columnVisibility: {}, columnOrder: defaultColumnOrder };
+      return { sorting: [], columnFilters: [], columnVisibility: {}, columnOrder: defaultColumnOrder, rowSelection: {} };
     }
   }, [defaultColumnOrder]);
 
@@ -497,11 +498,12 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>(() => getInitialState().columnFilters);
   const [columnVisibility, setColumnVisibility] = useState<VisibilityState>(() => getInitialState().columnVisibility);
   const [columnOrder, setColumnOrder] = useState<string[]>(() => getInitialState().columnOrder);
+  const [rowSelection, setRowSelection] = useState<RowSelectionState>(() => getInitialState().rowSelection);
 
   useEffect(() => {
-    const state = { sorting, columnFilters, columnVisibility, columnOrder };
+    const state = { sorting, columnFilters, columnVisibility, columnOrder, rowSelection };
     localStorage.setItem(TABLE_STATE_KEY, JSON.stringify(state));
-  }, [sorting, columnFilters, columnVisibility, columnOrder]);
+  }, [sorting, columnFilters, columnVisibility, columnOrder, rowSelection]);
 
   const fetchOverdue = useCallback(async () => {
     const result = await checkOverdueMaintenance();
@@ -1188,3 +1190,5 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
       </div>
   );
 }
+
+    
