@@ -87,7 +87,7 @@ const NavItem = ({ item, pathname, level = 0, isVisible }: { item: any, pathname
 export function SideNavContent() {
     const pathname = usePathname();
     const { userPermissions } = useAuth();
-    const [defaultOpen, setDefaultOpen] = React.useState<string[]>([]);
+    const [openItem, setOpenItem] = React.useState<string | undefined>();
     
     const isVisible = useCallback((item: any): boolean => {
       if (userPermissions.has('*')) return true;
@@ -116,17 +116,16 @@ export function SideNavContent() {
     }, [isVisible]);
 
     React.useEffect(() => {
-        const openGroups: string[] = [];
-        const findOpen = (items: any[]) => {
-            items.forEach(item => {
+        const findActiveParent = (items: any[]): string | undefined => {
+            for (const item of items) {
                 if (item.subItems && isChildActive(item.subItems, pathname)) {
-                    openGroups.push(item.label);
-                    findOpen(item.subItems);
+                    return item.label;
                 }
-            })
+            }
+            return undefined;
         }
-        findOpen(visibleNavConfig);
-        setDefaultOpen(openGroups);
+        const activeParent = findActiveParent(visibleNavConfig);
+        setOpenItem(activeParent);
     }, [pathname, visibleNavConfig]);
 
 
@@ -138,7 +137,7 @@ export function SideNavContent() {
             </div>
             <ScrollArea className="flex-1">
                 <nav className="mt-4 space-y-1 px-3">
-                    <Accordion type="multiple" value={defaultOpen} onValueChange={setDefaultOpen} className="w-full">
+                    <Accordion type="single" collapsible value={openItem} onValueChange={setOpenItem} className="w-full">
                         {visibleNavConfig.map((item, index) => (
                            <NavItem key={`${item.label}-${index}`} item={item} pathname={pathname} isVisible={isVisible} />
                         ))}
