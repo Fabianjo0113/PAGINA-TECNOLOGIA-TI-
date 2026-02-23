@@ -464,6 +464,8 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     },
   ], [t, handleOpenModal, openEditModal]);
 
+  const columns = useMemo(() => customColumns || defaultColumns, [customColumns, defaultColumns]);
+
   const defaultColumnOrder = useMemo(() => columns.map(c => c.id!).filter(Boolean), [columns]);
 
   const getInitialState = useCallback(() => {
@@ -482,13 +484,14 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
       return {
         sorting: parsed.sorting || [],
         columnFilters: parsed.columnFilters || [],
-        columnVisibility: { ...columnVisibility, ...parsed.columnVisibility } || {},
+        columnVisibility: parsed.columnVisibility || {},
         columnOrder: [...validatedOrder, ...missingIds],
       };
     } catch (e) {
+      console.error("Failed to parse table state from localStorage", e);
       return { sorting: [], columnFilters: [], columnVisibility: {}, columnOrder: defaultColumnOrder };
     }
-  }, [defaultColumnOrder, columnVisibility]);
+  }, [defaultColumnOrder]);
 
   const [sorting, setSorting] = useState<SortingState>(() => getInitialState().sorting);
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>(() => getInitialState().columnFilters);
@@ -520,8 +523,6 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
 
   const uniqueEstados = useMemo(() => ['Todos', ...Array.from(new Set((inventario || []).map(item => item.estado).filter(Boolean))).sort()], [inventario]);
   
-  const columns = useMemo(() => customColumns || defaultColumns, [customColumns, defaultColumns]);
-
   const filteredData = useMemo(() => {
     let data = inventario || [];
 
@@ -1179,7 +1180,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
             {selectedItem && (
                  <ViewModeDisplay
                     item={selectedItem}
-                    onSuccess={handleFormSuccess}
+                    onSuccess={refreshProducts}
                     onClose={() => setSelectedItem(null)}
                 />
             )}
