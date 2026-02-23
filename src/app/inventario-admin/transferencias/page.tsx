@@ -44,7 +44,7 @@ import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@
 import { DataTableViewOptions } from "@/components/ui/data-table-view-options";
 import { findInventarioByIdentifier } from "@/lib/actions/inventory";
 import { DatePicker } from "@/components/ui/date-picker";
-import { useInventoryStore } from '@/store/inventory-store';
+import { useInventory } from '@/contexts/inventory-context';
 import { AppShell } from '@/components/app-shell';
 
 
@@ -63,7 +63,7 @@ interface TransferItem {
 }
 
 function NewTransferDialogContent({ onClose }: { onClose: () => void }) {
-    const { products, addStockMovement, loading } = useInventoryStore();
+    const { products, addStockMovement, loading } = useInventory();
     const { toast } = useToast();
     const router = useRouter();
 
@@ -240,7 +240,7 @@ function NewTransferDialogContent({ onClose }: { onClose: () => void }) {
 }
 
 function TransferenciasPageComponent() {
-    const { products, movements } = useInventoryStore();
+    const { products, movements } = useInventory();
     const [isModalOpen, setIsModalOpen] = useState(false);
     
     const [sorting, setSorting] = useState<SortingState>([]);
@@ -350,12 +350,4 @@ function TransferenciasPageComponent() {
             </Card>
         </div>
     );
-}
-
-export default function TransferenciasPage() {
-  return (
-    <AppShell>
-      <TransferenciasComponent />
-    </AppShell>
-  );
 }

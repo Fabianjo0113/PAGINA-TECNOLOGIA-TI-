@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { type ReactNode, Suspense } from 'react';
@@ -10,7 +9,6 @@ import { CartProvider } from '@/context/cart-context';
 import { CartSidePanel } from '@/components/cart-side-panel';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { LanguageProvider } from '@/context/language-context';
-import { InventoryProvider } from '@/contexts/inventory-context';
 import { ElabInventoryProvider } from '@/hooks/use-elab-inventory';
 
 
@@ -27,15 +25,13 @@ export function ClientProviders({ children }: { children: ReactNode }) {
                     <TooltipProvider>
                         <FirebaseProvider>
                             <AuthProvider>
-                                <InventoryProvider>
-                                    <ElabInventoryProvider>
-                                        <CartProvider>
-                                            {children}
-                                            <CartSidePanel />
-                                            <Toaster />
-                                        </CartProvider>
-                                    </ElabInventoryProvider>
-                                </InventoryProvider>
+                                <ElabInventoryProvider>
+                                    <CartProvider>
+                                        {children}
+                                        <CartSidePanel />
+                                        <Toaster />
+                                    </CartProvider>
+                                </ElabInventoryProvider>
                             </AuthProvider>
                         </FirebaseProvider>
                     </TooltipProvider>

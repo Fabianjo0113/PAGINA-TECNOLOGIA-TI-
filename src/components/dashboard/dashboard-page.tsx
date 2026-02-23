@@ -20,7 +20,7 @@ import { es } from 'date-fns/locale';
 
 export default function DashboardPageComponent() {
     const { user, userProfile } = useAuth();
-    const { products: inventory, loading: inventoryLoading } = useInventory();
+    const { equipos: inventory, loading: inventoryLoading } = useInventory();
     const [actas, setActas] = useState<ActaData[]>([]);
     const [prestamos, setPrestamos] = useState<PrestamoEquipoData[]>([]);
     const [viaticos, setViaticos] = useState<ViaticosData[]>([]);

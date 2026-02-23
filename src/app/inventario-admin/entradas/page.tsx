@@ -1,7 +1,10 @@
 "use client";
 
 import React, { Suspense } from 'react';
-import { useInventoryStore } from "@/store/inventory-store";
+import dynamic from 'next/dynamic';
+import { Skeleton } from '@/components/ui/skeleton';
+import { AppShell } from '@/components/app-shell';
+import { useInventory } from '@/contexts/inventory-context';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -27,7 +30,6 @@ import { SupplierForm, type SupplierFormValues } from "@/components/supplier-for
 import { InventarioProductoForm } from '@/components/inventario-producto-form';
 import { saveProduct } from "@/lib/actions/elab-products";
 import { PageHeader } from "@/components/page-header";
-import { AppShell } from '@/components/app-shell';
 
 
 function StockInComponentPage() {
@@ -106,7 +108,7 @@ function NewSupplierDialog({ onSupplierCreated }: { onSupplierCreated: (newSuppl
 }
 
 function StockInComponent() {
-    const { products, addStockMovement, movements, refreshProducts } = useInventoryStore();
+    const { products, addStockMovement, movements, refreshProducts } = useInventory();
     const [searchTerm, setSearchTerm] = useState("");
     const { toast } = useToast();
     

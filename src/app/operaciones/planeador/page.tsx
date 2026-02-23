@@ -22,7 +22,7 @@ const statuses: TaskStatus[] = ['PENDIENTE', 'EN CURSO', 'EN ESPERA', 'COMPLETAD
 
 function PlaneadorPageComponent() {
     const { user } = useAuth();
-    const { products: inventory, loading: inventoryLoading } = useInventory();
+    const { equipos: inventory, loading: inventoryLoading } = useInventory();
     const [tasks, setTasks] = useState<(TaskData & { id: string })[]>([]);
     const [users, setUsers] = useState<UserProfileData[]>([]);
     const [loading, setLoading] = useState(true);

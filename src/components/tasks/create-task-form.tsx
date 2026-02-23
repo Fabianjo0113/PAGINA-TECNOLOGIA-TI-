@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useEffect, useMemo, useState } from 'react';
@@ -19,7 +18,7 @@ import { Loader2, Send } from 'lucide-react';
 
 export function CreateTaskForm() {
     const { user, userProfile } = useAuth();
-    const { products: inventory } = useInventory();
+    const { equipos: inventory } = useInventory();
     const { toast } = useToast();
     const [isLoading, setIsLoading] = useState(false);
 

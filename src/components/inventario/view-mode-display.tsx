@@ -1,5 +1,3 @@
-
-
 "use client";
 
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
@@ -7,7 +5,7 @@ import { MantenimientoProgramadoObjectSchema, InventarioEquipoSchema, type Inven
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
-import { format, differenceInDays, isValid } from 'date-fns';
+import { format, differenceInDays, isValid, addDays, startOfWeek, endOfWeek, startOfMonth, endOfMonth, eachDayOfInterval, isSameMonth, isSameDay } from 'date-fns';
 import { Laptop, Monitor, Printer, Scan, Cpu, Server, Package, User, MapPin, Building, Calendar, ShieldCheck, Info, MemoryStick, History, Eye, QrCode, X, Bot, Loader2, FileText, Pencil, Mail, Copy, Check, HeartPulse, Barcode as BarcodeIcon, RotateCw, PlusCircle, Keyboard, Mouse, Settings, Trash2, Wrench, ArrowLeftRight, Link as LinkIcon, Save } from 'lucide-react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { findActas, saveActa } from '@/lib/actions/actas';
@@ -304,7 +302,7 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
     const [history, setHistory] = useState<any[]>([]);
     const [historyLoading, setHistoryLoading] = useState(false);
 
-    const { products: allInventory } = useInventory();
+    const { equipos: allInventory } = useInventory();
     
     const allLinkedDevices = useMemo(() => {
         if (!item?.id) return [];

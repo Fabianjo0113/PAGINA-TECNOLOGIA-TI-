@@ -1,10 +1,19 @@
-
 "use client";
 
 import React, { Suspense } from 'react';
 import dynamic from 'next/dynamic';
 import { Skeleton } from '@/components/ui/skeleton';
-import { StockOutComponent } from '../stock-out-component';
+import { AppShell } from '@/components/app-shell';
+import { InventoryProvider } from '@/contexts/inventory-context';
+
+const StockOutComponent = dynamic(
+  () => import('@/components/inventario-admin/stock-out-component'),
+  {
+    ssr: false,
+    loading: () => <SalidasLoadingSkeleton />
+  }
+);
+
 
 function SalidasLoadingSkeleton() {
     return (
@@ -19,8 +28,12 @@ function SalidasLoadingSkeleton() {
 
 export default function SalidasPage() {
     return (
-        <Suspense fallback={<SalidasLoadingSkeleton />}>
-            <StockOutComponent />
-        </Suspense>
+        <AppShell>
+            <InventoryProvider>
+                <Suspense fallback={<SalidasLoadingSkeleton />}>
+                    <StockOutComponent />
+                </Suspense>
+            </InventoryProvider>
+        </AppShell>
     );
 }

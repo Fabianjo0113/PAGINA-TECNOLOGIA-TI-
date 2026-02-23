@@ -1,7 +1,6 @@
-
 "use client";
 
-import { useInventoryStore } from "@/store/inventory-store";
+import { useInventory } from "@/contexts/inventory-context";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -84,7 +83,7 @@ function NewSupplierDialog({ onSupplierCreated }: { onSupplierCreated: (newSuppl
 }
 
 export default function DevolucionesComponent() {
-    const { products, addStockMovement, movements } = useInventoryStore();
+    const { products, addStockMovement, movements } = useInventory();
     const { toast } = useToast();
     const router = useRouter();
     

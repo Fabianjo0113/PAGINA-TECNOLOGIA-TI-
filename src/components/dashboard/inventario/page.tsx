@@ -1,8 +1,6 @@
-
 "use client";
 
 import { useMemo, useState, useEffect } from 'react';
-import { useInventory } from "@/contexts/inventory-context";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell, Legend } from 'recharts';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Package, Boxes, User, Search, Wrench, Laptop, Monitor, Printer, Scan } from 'lucide-react';
@@ -13,6 +11,7 @@ import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '.
 import { regions } from '@/lib/regional-data';
 import { cn } from '@/lib/utils';
 import { ScrollArea } from '../ui/scroll-area';
+import { useInventory } from '@/contexts/inventory-context';
 
 const COLORS = {
     'Asignados': "hsl(var(--chart-1))",
@@ -35,10 +34,14 @@ const StatCard = ({ title, value, icon: Icon, colorClass }: { title: string; val
 );
 
 export default function InventarioDashboardPageComponent() {
-    const { products, sedes, loading } = useInventory();
+    const { equipos, sedes, loading, fetchAllData } = useInventory();
     const [searchTerm, setSearchTerm] = useState('');
     const [regionalFilter, setRegionalFilter] = useState('Todos');
     const [sedeFilter, setSedeFilter] = useState('Todos');
+
+    useEffect(() => {
+        fetchAllData();
+    }, [fetchAllData]);
 
     const regionalOptions = useMemo(() => [
         { value: 'Todos', label: 'Todas las Regionales' },
@@ -59,7 +62,7 @@ export default function InventarioDashboardPageComponent() {
 
 
     const filteredInventory = useMemo(() => {
-        let filtered = products;
+        let filtered = equipos;
         if (regionalFilter !== 'Todos') {
             filtered = filtered.filter(p => p.regional === regionalFilter);
         }
@@ -75,7 +78,7 @@ export default function InventarioDashboardPageComponent() {
             );
         }
         return filtered;
-    }, [products, searchTerm, regionalFilter, sedeFilter]);
+    }, [equipos, searchTerm, regionalFilter, sedeFilter]);
 
     const kpiStats = useMemo(() => {
         const stats = {

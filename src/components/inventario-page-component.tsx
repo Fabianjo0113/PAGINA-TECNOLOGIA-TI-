@@ -1,5 +1,3 @@
-
-
 "use client";
 
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
@@ -324,7 +322,12 @@ const DraggableColumnHeader = ({ header }: { header: Header<InventarioEquipoData
 const TABLE_STATE_KEY = 'inventario-table-state-v1';
 
 export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescription, customColumns }: InventarioPageComponentProps) {
-  const { products: inventario, refreshProducts, loading: inventoryLoading, sedes } = useInventory();
+  const { 
+    equipos: inventario, 
+    sedes, 
+    loading: inventoryLoading, 
+    fetchAllData: refreshProducts,
+  } = useInventory();
   
   const [itemToDelete, setItemToDelete] = useState<(InventarioEquipoData & { id: string }) | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
@@ -466,40 +469,48 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
   ], [t, handleOpenModal, openEditModal]);
 
   const columns = useMemo(() => customColumns || defaultColumns, [customColumns, defaultColumns]);
-
   const defaultColumnOrder = useMemo(() => columns.map(c => c.id!).filter(Boolean), [columns]);
 
   const getInitialState = useCallback(() => {
-    if (typeof window === 'undefined') {
-      return { sorting: [], columnFilters: [], columnVisibility: {}, columnOrder: defaultColumnOrder, rowSelection: {} };
+    // This function runs only once on the client
+    if (typeof window !== 'undefined') {
+        try {
+            const saved = localStorage.getItem(TABLE_STATE_KEY);
+            const parsed = saved ? JSON.parse(saved) : {};
+            return {
+                sorting: parsed.sorting || [],
+                columnFilters: parsed.columnFilters || [],
+                columnVisibility: parsed.columnVisibility || {},
+            };
+        } catch (e) {
+            console.error("Failed to parse table state:", e);
+        }
     }
-    try {
-      const saved = localStorage.getItem(TABLE_STATE_KEY);
-      const parsed = saved ? JSON.parse(saved) : {};
-      
-      const allColumnIds = new Set(defaultColumnOrder);
-      const savedOrder = Array.isArray(parsed.columnOrder) && parsed.columnOrder.length > 0 ? parsed.columnOrder : defaultColumnOrder;
-      const validatedOrder = savedOrder.filter((id: string) => allColumnIds.has(id));
-      const missingIds = defaultColumnOrder.filter(id => !validatedOrder.includes(id));
-      
-      return {
-        sorting: parsed.sorting || [],
-        columnFilters: parsed.columnFilters || [],
-        columnVisibility: parsed.columnVisibility || {},
-        columnOrder: [...validatedOrder, ...missingIds],
-        rowSelection: parsed.rowSelection || {},
-      };
-    } catch (e) {
-      console.error("Failed to parse table state from localStorage", e);
-      return { sorting: [], columnFilters: [], columnVisibility: {}, columnOrder: defaultColumnOrder, rowSelection: {} };
+    return { sorting: [], columnFilters: [], columnVisibility: {} };
+  }, []);
+  
+  const getInitialColumnOrder = useCallback(() => {
+    if (typeof window !== 'undefined') {
+        try {
+            const saved = localStorage.getItem(TABLE_STATE_KEY);
+            const parsed = saved ? JSON.parse(saved) : {};
+            const allColumnIds = new Set(defaultColumnOrder);
+            const savedOrder = Array.isArray(parsed.columnOrder) ? parsed.columnOrder : defaultColumnOrder;
+            const validatedOrder = savedOrder.filter((id: string) => allColumnIds.has(id));
+            const missingIds = defaultColumnOrder.filter(id => !validatedOrder.includes(id));
+            return [...validatedOrder, ...missingIds];
+        } catch (e) {
+            console.error("Failed to parse column order:", e);
+        }
     }
+    return defaultColumnOrder;
   }, [defaultColumnOrder]);
 
-  const [sorting, setSorting] = useState<SortingState>(() => getInitialState().sorting);
-  const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>(() => getInitialState().columnFilters);
-  const [columnVisibility, setColumnVisibility] = useState<VisibilityState>(() => getInitialState().columnVisibility);
-  const [columnOrder, setColumnOrder] = useState<string[]>(() => getInitialState().columnOrder);
-  const [rowSelection, setRowSelection] = useState<RowSelectionState>(() => getInitialState().rowSelection);
+  const [sorting, setSorting] = useState<SortingState>(getInitialState().sorting);
+  const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>(getInitialState().columnFilters);
+  const [columnVisibility, setColumnVisibility] = useState<VisibilityState>(getInitialState().columnVisibility);
+  const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
+  const [columnOrder, setColumnOrder] = useState<string[]>(getInitialColumnOrder);
 
   useEffect(() => {
     const state = { sorting, columnFilters, columnVisibility, columnOrder, rowSelection };
@@ -521,8 +532,9 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     if (search) {
         setGlobalFilter(search);
     }
+    refreshProducts();
     fetchOverdue();
-  }, [searchParams, fetchOverdue]);
+  }, [searchParams, refreshProducts, fetchOverdue]);
 
   const uniqueEstados = useMemo(() => ['Todos', ...Array.from(new Set((inventario || []).map(item => item.estado).filter(Boolean))).sort()], [inventario]);
   
@@ -1026,7 +1038,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
       if(result.id) {
           toast({ title: `Acta ${status === 'Borrador' ? 'guardada como borrador' : 'finalizada'}`, description: 'El acta se ha creado exitosamente.' });
           setIsActaFormOpen(false);
-          refreshProducts();
+          onSuccess(); // Refresh parent
       } else {
           toast({ title: "Error", description: result.error || 'No se pudo guardar el acta.', variant: 'destructive' });
       }
