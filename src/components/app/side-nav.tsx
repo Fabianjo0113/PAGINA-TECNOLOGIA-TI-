@@ -45,19 +45,18 @@ const NavItem = ({ item, pathname, level = 0, isVisible }: { item: any, pathname
                 <button
                     onClick={() => setIsOpen(!isOpen)}
                     className={cn(
-                        "flex items-center w-full gap-3 px-4 py-2 hover:bg-white/10 rounded-xl transition-all text-sm font-medium text-left",
+                        "flex items-center w-full gap-3 py-2 pr-4 hover:bg-white/10 rounded-xl transition-all text-sm font-medium text-left",
                         isOpen && "bg-white/10"
                     )}
+                    style={{ paddingLeft: `${0.75 + level * 0.75}rem` }}
                 >
-                    <div style={{ paddingLeft: `${level * 0.5}rem` }} className="flex items-center gap-3 flex-1">
-                        {Icon && <Icon className={cn("h-5 w-5", level > 0 && "h-4 w-4")} />}
-                        <span className="flex-1 text-left">{item.label}</span>
-                        <ChevronDown className={cn("h-4 w-4 shrink-0 transition-transform duration-200", isOpen && "rotate-180")} />
-                    </div>
+                    {Icon && <Icon className={cn("h-5 w-5", level > 0 && "h-4 w-4")} />}
+                    <span className="flex-1 text-left">{item.label}</span>
+                    <ChevronDown className={cn("h-4 w-4 shrink-0 transition-transform duration-200", isOpen && "rotate-180")} />
                 </button>
                 {isOpen && (
-                    <div className="pl-4 pt-1 pb-0">
-                        <div className="flex flex-col space-y-1 border-l-2 border-white/10 pl-4">
+                    <div className="pt-1">
+                        <div className="flex flex-col space-y-1">
                             {item.subItems.map((subItem: any, index: number) => (
                                <NavItem key={`${subItem.label}-${index}`} item={subItem} pathname={pathname} level={level + 1} isVisible={isVisible} />
                             ))}
@@ -76,10 +75,10 @@ const NavItem = ({ item, pathname, level = 0, isVisible }: { item: any, pathname
             <Link
                 href={item.href}
                 className={cn(
-                    "flex items-center gap-3 px-4 py-2 hover:bg-white/10 rounded-xl transition-all text-sm",
+                    "flex items-center gap-3 py-2 pr-4 hover:bg-white/10 rounded-xl transition-all text-sm",
                     isActive && "bg-[#1FAAFF] text-white font-semibold shadow-inner",
                 )}
-                style={{ paddingLeft: `${1 + level * 1.5}rem` }}
+                style={{ paddingLeft: `${0.75 + level * 0.75}rem` }}
             >
                 {Icon && <Icon className="h-4 w-4" />}
                 <span className="font-medium">{item.label}</span>
