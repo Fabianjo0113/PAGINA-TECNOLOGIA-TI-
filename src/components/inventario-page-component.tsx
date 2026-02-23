@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
@@ -115,7 +116,7 @@ interface InventarioPageComponentProps {
     categoryFilter?: string;
     pageTitle?: string;
     pageDescription?: string;
-    customColumns?: ColumnDef<InventarioEquipoData &amp; { id: string }>[];
+    customColumns?: ColumnDef<InventarioEquipoData & { id: string }>[];
 }
 
 const KpiCard = ({ title, value, icon: Icon, colorClass, description }: { title: string; value: string | number | React.ReactNode; icon: React.ElementType; colorClass: string, description?: string }) => (
@@ -124,7 +125,7 @@ const KpiCard = ({ title, value, icon: Icon, colorClass, description }: { title:
             <p className="text-sm font-medium text-muted-foreground">{title}</p>
             <div className="flex items-baseline gap-x-2">
                 <span className="text-2xl font-bold text-foreground">{value}</span>
-                {description &amp;&amp; <p className="text-xs text-muted-foreground">{description}</p>}
+                {description && <p className="text-xs text-muted-foreground">{description}</p>}
             </div>
         </div>
         <div className="kpi-icon opacity-80">
@@ -133,7 +134,7 @@ const KpiCard = ({ title, value, icon: Icon, colorClass, description }: { title:
     </div>
 );
 
-const customGlobalFilterFn: FilterFn<InventarioEquipoData &amp; { id: string }> = (row, columnId, filterValue, addMeta) => {
+const customGlobalFilterFn: FilterFn<InventarioEquipoData & { id: string }> = (row, columnId, filterValue, addMeta) => {
     const search = (filterValue as string).toLowerCase();
     const pc = row.original;
 
@@ -164,22 +165,22 @@ const perifericosConfig = [
     { tipo: 'Telefono IP', headers: { 'Teléfono IP Marca': 'marca', 'Teléfono IP': 'modelo', 'Teléfono IP Placa': 'placa', 'Teléfono IP Serial': 'serial' } }
 ];
 
-const allExportHeaders = [...mainHeadersOrdered, ...perifericosConfig.flatMap(p =&gt; Object.keys(p.headers))];
+const allExportHeaders = [...mainHeadersOrdered, ...perifericosConfig.flatMap(p => Object.keys(p.headers))];
 
 interface MaintenanceScheduleProps {
-  equipos: (InventarioEquipoData &amp; { id: string })[];
-  onSedeClick: (sede: string) =&gt; void;
+  equipos: (InventarioEquipoData & { id: string })[];
+  onSedeClick: (sede: string) => void;
   panicMode: boolean;
   overdueItems: string[];
 }
 
-const MaintenanceSchedule = ({ equipos, onSedeClick, panicMode, overdueItems }: MaintenanceScheduleProps) =&gt; {
+const MaintenanceSchedule = ({ equipos, onSedeClick, panicMode, overdueItems }: MaintenanceScheduleProps) => {
   const [currentDate, setCurrentDate] = useState(new Date());
-  const [scheduledVisits, setScheduledVisits] = useState&lt;(MantenimientoProgramadoData &amp; { id: string })[]&gt;([]);
+  const [scheduledVisits, setScheduledVisits] = useState<(MantenimientoProgramadoData & { id: string })[]>([]);
   const [loadingSchedule, setLoadingSchedule] = useState(true);
 
-  useEffect(() =&gt; {
-    const fetchSchedule = async () =&gt; {
+  useEffect(() => {
+    const fetchSchedule = async () => {
       setLoadingSchedule(true);
       const visits = await getMantenimientosProgramados();
       setScheduledVisits(visits);
@@ -193,99 +194,99 @@ const MaintenanceSchedule = ({ equipos, onSedeClick, panicMode, overdueItems }: 
   const days = eachDayOfInterval({ start, end });
   const weekdays = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"];
 
-  const changeMonth = (amount: number) =&gt; {
-    setCurrentDate(prev =&gt; addMonths(prev, amount));
+  const changeMonth = (amount: number) => {
+    setCurrentDate(prev => addMonths(prev, amount));
   };
   
   if (loadingSchedule) {
-    return &lt;Skeleton className="h-[500px] w-full" /&gt;;
+    return <Skeleton className="h-[500px] w-full" />;
   }
 
   // Group overdue items by 'ubicacion'
-  const overdueByLocation = overdueItems.reduce((acc, itemId) =&gt; {
-    const item = equipos.find(e =&gt; e.id === itemId);
-    if (item &amp;&amp; item.ubicacion) {
+  const overdueByLocation = overdueItems.reduce((acc, itemId) => {
+    const item = equipos.find(e => e.id === itemId);
+    if (item && item.ubicacion) {
         if (!acc[item.ubicacion]) {
             acc[item.ubicacion] = 0;
         }
         acc[item.ubicacion]++;
     }
     return acc;
-  }, {} as Record&lt;string, number&gt;);
+  }, {} as Record<string, number>);
 
   return (
-    &lt;div className="grid grid-cols-1 md:grid-cols-3 gap-6"&gt;
-        &lt;div className="md:col-span-2"&gt;
-            &lt;Card&gt;
-                &lt;CardHeader&gt;
-                    &lt;div className="flex justify-between items-center"&gt;
-                        &lt;div&gt;
-                            &lt;CardTitle&gt;Cronograma de Mantenimiento&lt;/CardTitle&gt;
-                            &lt;CardDescription&gt;Visualización de visitas programadas.&lt;/CardDescription&gt;
-                        &lt;/div&gt;
-                        &lt;div className="flex items-center gap-2"&gt;
-                            &lt;Button variant="outline" size="icon" onClick={() =&gt; changeMonth(-1)}&gt;&lt;ChevronLeft className="h-4 w-4" /&gt;&lt;/Button&gt;
-                            &lt;h2 className="text-lg font-semibold capitalize w-36 text-center"&gt;
+    <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div className="md:col-span-2">
+            <Card>
+                <CardHeader>
+                    <div className="flex justify-between items-center">
+                        <div>
+                            <CardTitle>Cronograma de Mantenimiento</CardTitle>
+                            <CardDescription>Visualización de visitas programadas.</CardDescription>
+                        </div>
+                        <div className="flex items-center gap-2">
+                            <Button variant="outline" size="icon" onClick={() => changeMonth(-1)}><ChevronLeft className="h-4 w-4" /></Button>
+                            <h2 className="text-lg font-semibold capitalize w-36 text-center">
                                 {format(currentDate, 'MMMM yyyy', { locale: es })}
-                            &lt;/h2&gt;
-                            &lt;Button variant="outline" size="icon" onClick={() =&gt; changeMonth(1)}&gt;&lt;ChevronRight className="h-4 w-4" /&gt;&lt;/Button&gt;
-                        &lt;/div&gt;
-                    &lt;/div&gt;
-                &lt;/CardHeader&gt;
-                &lt;CardContent&gt;
-                    &lt;div className="grid grid-cols-7 border-t border-l"&gt;
-                        {weekdays.map(day =&gt; (
-                            &lt;div key={day} className="text-center font-semibold text-xs p-2 border-b border-r bg-muted"&gt;
+                            </h2>
+                            <Button variant="outline" size="icon" onClick={() => changeMonth(1)}><ChevronRight className="h-4 w-4" /></Button>
+                        </div>
+                    </div>
+                </CardHeader>
+                <CardContent>
+                    <div className="grid grid-cols-7 border-t border-l">
+                        {weekdays.map(day => (
+                            <div key={day} className="text-center font-semibold text-xs p-2 border-b border-r bg-muted">
                                 {day}
-                            &lt;/div&gt;
+                            </div>
                         ))}
-                        {days.map(day =&gt; {
+                        {days.map(day => {
                             const isCurrentMonth = isSameMonth(day, currentDate);
                             const isTodayFlag = isSameDay(day, new Date());
-                            const dayVisits = scheduledVisits.filter(v =&gt; isSameDay(new Date(v.startDate), day));
+                            const dayVisits = scheduledVisits.filter(v => isSameDay(new Date(v.startDate), day));
                             
                             return (
-                                &lt;div key={day.toString()} className={cn("h-24 border-b border-r p-1 flex flex-col gap-1 overflow-y-auto text-xs", !isCurrentMonth &amp;&amp; "bg-gray-50 text-muted-foreground")}&gt;
-                                     &lt;span className={cn("font-medium", isTodayFlag &amp;&amp; "bg-primary text-primary-foreground rounded-full w-5 h-5 flex items-center justify-center")}&gt;
+                                <div key={day.toString()} className={cn("h-24 border-b border-r p-1 flex flex-col gap-1 overflow-y-auto text-xs", !isCurrentMonth && "bg-gray-50 text-muted-foreground")}>
+                                     <span className={cn("font-medium", isTodayFlag && "bg-primary text-primary-foreground rounded-full w-5 h-5 flex items-center justify-center")}>
                                         {format(day, 'd')}
-                                    &lt;/span&gt;
-                                    &lt;div className="space-y-1"&gt;
-                                        {dayVisits.map(visit =&gt; (
-                                            &lt;div key={visit.id} className="p-1 rounded bg-blue-100 text-blue-800 text-[10px] truncate cursor-pointer" onClick={() =&gt; onSedeClick(visit.municipio)}&gt;
+                                    </span>
+                                    <div className="space-y-1">
+                                        {dayVisits.map(visit => (
+                                            <div key={visit.id} className="p-1 rounded bg-blue-100 text-blue-800 text-[10px] truncate cursor-pointer" onClick={() => onSedeClick(visit.municipio)}>
                                                 {visit.title}
-                                            &lt;/div&gt;
+                                            </div>
                                         ))}
-                                    &lt;/div&gt;
-                                &lt;/div&gt;
+                                    </div>
+                                </div>
                             );
                         })}
-                    &lt;/div&gt;
-                &lt;/CardContent&gt;
-            &lt;/Card&gt;
-        &lt;/div&gt;
-        &lt;div className="md:col-span-1"&gt;
-             &lt;Card className={cn(panicMode &amp;&amp; 'panic-mode')}&gt;
-                &lt;CardHeader&gt;
-                    &lt;CardTitle className="flex items-center gap-2 text-destructive"&gt;&lt;AlertTriangle/&gt; Alertas de Mantenimiento&lt;/CardTitle&gt;
-                &lt;/CardHeader&gt;
-                &lt;CardContent&gt;
-                    &lt;p className="text-sm mb-4"&gt;Sedes con equipos que tienen más de 180 días sin mantenimiento.&lt;/p&gt;
-                    &lt;div className="space-y-2"&gt;
-                        {Object.entries(overdueByLocation).length &gt; 0 ? Object.entries(overdueByLocation).map(([sede, count]) =&gt; (
-                            &lt;div key={sede} onClick={() =&gt; onSedeClick(sede)} className="flex justify-between items-center p-2 rounded-md bg-red-50 hover:bg-red-100 cursor-pointer"&gt;
-                                &lt;span className="font-semibold text-red-800"&gt;{sede}&lt;/span&gt;
-                                &lt;Badge variant="destructive"&gt;{count} {count &gt; 1 ? 'equipos' : 'equipo'}&lt;/Badge&gt;
-                            &lt;/div&gt;
-                        )) : &lt;p className="text-sm text-muted-foreground text-center py-4"&gt;¡Todo al día! No hay equipos con mantenimiento vencido.&lt;/p&gt;}
-                    &lt;/div&gt;
-                &lt;/CardContent&gt;
-            &lt;/Card&gt;
-        &lt;/div&gt;
-    &lt;/div&gt;
+                    </div>
+                </CardContent>
+            </Card>
+        </div>
+        <div className="md:col-span-1">
+             <Card className={cn(panicMode && 'panic-mode')}>
+                <CardHeader>
+                    <CardTitle className="flex items-center gap-2 text-destructive"><AlertTriangle/> Alertas de Mantenimiento</CardTitle>
+                </CardHeader>
+                <CardContent>
+                    <p className="text-sm mb-4">Sedes con equipos que tienen más de 180 días sin mantenimiento.</p>
+                    <div className="space-y-2">
+                        {Object.entries(overdueByLocation).length > 0 ? Object.entries(overdueByLocation).map(([sede, count]) => (
+                            <div key={sede} onClick={() => onSedeClick(sede)} className="flex justify-between items-center p-2 rounded-md bg-red-50 hover:bg-red-100 cursor-pointer">
+                                <span className="font-semibold text-red-800">{sede}</span>
+                                <Badge variant="destructive">{count} {count > 1 ? 'equipos' : 'equipo'}</Badge>
+                            </div>
+                        )) : <p className="text-sm text-muted-foreground text-center py-4">¡Todo al día! No hay equipos con mantenimiento vencido.</p>}
+                    </div>
+                </CardContent>
+            </Card>
+        </div>
+    </div>
   );
 };
 
-const DraggableColumnHeader = ({ header }: { header: Header&lt;InventarioEquipoData &amp; { id: string }, unknown&gt; }) =&gt; {
+const DraggableColumnHeader = ({ header }: { header: Header<InventarioEquipoData & { id: string }, unknown> }) => {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: header.column.id,
   });
@@ -299,23 +300,23 @@ const DraggableColumnHeader = ({ header }: { header: Header&lt;InventarioEquipoD
   };
 
   return (
-    &lt;TableHead
+    <TableHead
       ref={setNodeRef}
       style={style}
       colSpan={header.colSpan}
-      className={cn('p-0 text-xs h-10', isDragging &amp;&amp; 'bg-primary/20')}
-    &gt;
-      &lt;div className="flex items-center h-full"&gt;
-        &lt;Button variant="ghost" size="sm" {...attributes} {...listeners} className="cursor-grab p-1 h-full rounded-none"&gt;
-          &lt;GripVertical className="h-4 w-4" /&gt;
-        &lt;/Button&gt;
-        &lt;div className="flex-grow"&gt;
+      className={cn('p-0 text-xs h-10', isDragging && 'bg-primary/20')}
+    >
+      <div className="flex items-center h-full">
+        <Button variant="ghost" size="sm" {...attributes} {...listeners} className="cursor-grab p-1 h-full rounded-none">
+          <GripVertical className="h-4 w-4" />
+        </Button>
+        <div className="flex-grow">
             {header.isPlaceholder
             ? null
             : flexRender(header.column.columnDef.header, header.getContext())}
-        &lt;/div&gt;
-      &lt;/div&gt;
-    &lt;/TableHead&gt;
+        </div>
+      </div>
+    </TableHead>
   );
 };
 
@@ -324,13 +325,13 @@ const TABLE_STATE_KEY = 'inventario-table-state-v1';
 export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescription, customColumns }: InventarioPageComponentProps) {
   const { products: inventario, refreshProducts, loading: inventoryLoading, sedes } = useInventory();
   
-  const [itemToDelete, setItemToDelete] = useState&lt;(InventarioEquipoData &amp; { id: string }) | null&gt;(null);
+  const [itemToDelete, setItemToDelete] = useState<(InventarioEquipoData & { id: string }) | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
   
-  const [selectedItem, setSelectedItem] = useState&lt;(InventarioEquipoData &amp; { id: string; dispositivosAdicionales: any[] }) | null&gt;(null);
-  const fileInputRef = useRef&lt;HTMLInputElement&gt;(null);
-  const jsonFileInputRef = useRef&lt;HTMLInputElement&gt;(null);
-  const csvFileInputRef = useRef&lt;HTMLInputElement&gt;(null);
+  const [selectedItem, setSelectedItem] = useState<(InventarioEquipoData & { id: string; dispositivosAdicionales: any[] }) | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const jsonFileInputRef = useRef<HTMLInputElement>(null);
+  const csvFileInputRef = useRef<HTMLInputElement>(null);
   
   const [isImporting, setIsImporting] = useState(false);
   const [importProgress, setImportProgress] = useState(0);
@@ -342,10 +343,10 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
   const [jsonImportFileName, setJsonImportFileName] = useState("");
   
   const [isFormModalOpen, setIsFormModalOpen] = useState(false);
-  const [editingItem, setEditingItem] = useState&lt;(InventarioEquipoData &amp; { id: string }) | null&gt;(null);
+  const [editingItem, setEditingItem] = useState<(InventarioEquipoData & { id: string }) | null>(null);
   
   const [globalFilter, setGlobalFilter] = useState('');
-  const [viewMode, setViewMode] = useState&lt;'grid' | 'table' | 'schedule'&gt;('grid');
+  const [viewMode, setViewMode] = useState<'grid' | 'table' | 'schedule'>('grid');
   const [categoryFilterState, setCategoryFilterState] = useState('Todos');
 
   const { toast } = useToast();
@@ -355,86 +356,86 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
   const { user, userProfile } = useAuth();
 
   const [isActaFormOpen, setIsActaFormOpen] = useState(false);
-  const [actaInitialData, setActaInitialData] = useState&lt;Partial&lt;ActaData&gt; | null&gt;(null);
+  const [actaInitialData, setActaInitialData] = useState<Partial<ActaData> | null>(null);
   const [isSavingActa, setIsSavingActa] = useState(false);
   const [isScannerOpen, setIsScannerOpen] = useState(false);
-  const [overdueMaintenance, setOverdueMaintenance] = useState&lt;(InventarioEquipoData &amp; { id: string })[]&gt;([]);
+  const [overdueMaintenance, setOverdueMaintenance] = useState<(InventarioEquipoData & { id: string })[]>([]);
   
-  const [sedeGestion, setSedeGestion] = useState&lt;string | null&gt;(null);
+  const [sedeGestion, setSedeGestion] = useState<string | null>(null);
   const [panicMode, setPanicMode] = useState(false);
   const [isPrintModalOpen, setIsPrintModalOpen] = useState(false);
 
-  const openEditModal = useCallback((item: InventarioEquipoData &amp; { id: string }) =&gt; {
+  const openEditModal = useCallback((item: InventarioEquipoData & { id: string }) => {
     setEditingItem(item);
     setIsFormModalOpen(true);
   }, []);
 
-  const handleOpenModal = useCallback((item: any) =&gt; {
+  const handleOpenModal = useCallback((item: any) => {
     setSelectedItem(item);
   }, []);
 
-  const defaultColumns: ColumnDef&lt;InventarioEquipoData &amp; { id: string }&gt;[] = useMemo(() =&gt; [
-    { id: 'select', header: ({ table }) =&gt; &lt;Checkbox checked={table.getIsAllPageRowsSelected()} onCheckedChange={(value) =&gt; table.toggleAllPageRowsSelected(!!value)} aria-label="Select all" /&gt;, cell: ({ row }) =&gt; &lt;Checkbox checked={row.getIsSelected()} onCheckedChange={(value) =&gt; row.toggleSelected(!!value)} aria-label="Select row" onClick={(e) =&gt; e.stopPropagation()} /&gt;, enableSorting: false, enableHiding: false },
-    { accessorKey: 'usuarioAsignado', header: ({ column }) =&gt; &lt;DataTableColumnHeader column={column} title={t('assigned_user')} /&gt; },
-    { accessorKey: 'nombreEquipo', header: ({ column }) =&gt; &lt;DataTableColumnHeader column={column} title={t('equipment_name')} /&gt;, cell: ({ row }) =&gt; &lt;span className="font-semibold"&gt;{row.original.nombreEquipo || row.original.nombre}&lt;/span&gt; },
-    { accessorKey: 'cedula', header: ({ column }) =&gt; &lt;DataTableColumnHeader column={column} title={t('id_document')} /&gt; },
-    { id: 'tipo', accessorKey: 'tipo', header: ({ column }) =&gt; &lt;DataTableColumnHeader column={column} title={t('type')} /&gt; },
-    { id: 'marca', accessorKey: 'marca', header: ({ column }) =&gt; &lt;DataTableColumnHeader column={column} title={t('brand')} /&gt; },
-    { accessorKey: 'modelo', header: ({ column }) =&gt; &lt;DataTableColumnHeader column={column} title={t('model')} /&gt; },
-    { accessorKey: 'placa', header: ({ column }) =&gt; &lt;DataTableColumnHeader column={column} title={t('plate')} /&gt; },
-    { accessorKey: 'serial', header: ({ column }) =&gt; &lt;DataTableColumnHeader column={column} title={t('serial')} /&gt; },
+  const defaultColumns: ColumnDef<InventarioEquipoData & { id: string }>[] = useMemo(() => [
+    { id: 'select', header: ({ table }) => <Checkbox checked={table.getIsAllPageRowsSelected()} onCheckedChange={(value) => table.toggleAllPageRowsSelected(!!value)} aria-label="Select all" />, cell: ({ row }) => <Checkbox checked={row.getIsSelected()} onCheckedChange={(value) => row.toggleSelected(!!value)} aria-label="Select row" onClick={(e) => e.stopPropagation()} />, enableSorting: false, enableHiding: false },
+    { accessorKey: 'usuarioAsignado', header: ({ column }) => <DataTableColumnHeader column={column} title={t('assigned_user')} /> },
+    { accessorKey: 'nombreEquipo', header: ({ column }) => <DataTableColumnHeader column={column} title={t('equipment_name')} />, cell: ({ row }) => <span className="font-semibold">{row.original.nombreEquipo || row.original.nombre}</span> },
+    { accessorKey: 'cedula', header: ({ column }) => <DataTableColumnHeader column={column} title={t('id_document')} /> },
+    { id: 'tipo', accessorKey: 'tipo', header: ({ column }) => <DataTableColumnHeader column={column} title={t('type')} /> },
+    { id: 'marca', accessorKey: 'marca', header: ({ column }) => <DataTableColumnHeader column={column} title={t('brand')} /> },
+    { accessorKey: 'modelo', header: ({ column }) => <DataTableColumnHeader column={column} title={t('model')} /> },
+    { accessorKey: 'placa', header: ({ column }) => <DataTableColumnHeader column={column} title={t('plate')} /> },
+    { accessorKey: 'serial', header: ({ column }) => <DataTableColumnHeader column={column} title={t('serial')} /> },
     { 
       id: 'estado', 
       accessorKey: 'estado', 
-      header: ({ column }) =&gt; &lt;DataTableColumnHeader column={column} title={t('status')} /&gt;, 
-      cell: ({row}) =&gt; &lt;Badge variant={row.original.estado === 'Activo' ? 'default' : 'destructive'} className={cn(row.original.estado === 'Activo' ? 'bg-green-100 text-green-700': 'bg-red-100 text-red-700' )}&gt;{t((row.original.estado?.toLowerCase() || '') as any) || row.original.estado}&lt;/Badge&gt;,
-      filterFn: (row, id, value) =&gt; {
+      header: ({ column }) => <DataTableColumnHeader column={column} title={t('status')} />, 
+      cell: ({row}) => <Badge variant={row.original.estado === 'Activo' ? 'default' : 'destructive'} className={cn(row.original.estado === 'Activo' ? 'bg-green-100 text-green-700': 'bg-red-100 text-red-700' )}>{t((row.original.estado?.toLowerCase() || '') as any) || row.original.estado}</Badge>,
+      filterFn: (row, id, value) => {
         if (!value) return true;
         const rowValue = row.getValue(id) as string | undefined;
         if (!rowValue) return false;
         return rowValue.toLocaleLowerCase('es').normalize("NFD").replace(/[\u0300-\u036f]/g, "") === (value as string).toLocaleLowerCase('es').normalize("NFD").replace(/[\u0300-\u036f]/g, "");
       },
     },
-    { accessorKey: 'ultimoLogin', header: ({ column }) =&gt; &lt;DataTableColumnHeader column={column} title='Último Login' /&gt;, cell: ({row}) =&gt; row.original.ultimoLogin ? format(new Date(row.original.ultimoLogin), 'dd/MM/yyyy HH:mm') : '-' },
-    { accessorKey: 'ultimoArranque', header: ({ column }) =&gt; &lt;DataTableColumnHeader column={column} title='Último Arranque' /&gt;, cell: ({row}) =&gt; row.original.ultimoArranque ? format(new Date(row.original.ultimoArranque), 'dd/MM/yyyy HH:mm') : '-' },
-    { accessorKey: 'ultimoEscaneo', header: ({ column }) =&gt; &lt;DataTableColumnHeader column={column} title='Último Escaneo' /&gt;, cell: ({row}) =&gt; row.original.ultimoEscaneo ? format(new Date(row.original.ultimoEscaneo), 'dd/MM/yyyy HH:mm') : '-' },
-    { accessorKey: 'fechaInstalacion', header: ({ column }) =&gt; &lt;DataTableColumnHeader column={column} title='Fecha Instalación' /&gt;, cell: ({row}) =&gt; row.original.fechaInstalacion ? format(new Date(row.original.fechaInstalacion), 'dd/MM/yyyy') : '-' },
-    { accessorKey: 'padreId', header: ({ column }) =&gt; &lt;DataTableColumnHeader column={column} title='Equipo Asociado (Padre)' /&gt; },
-    { accessorKey: 'imei', header: ({ column }) =&gt; &lt;DataTableColumnHeader column={column} title='IMEI' /&gt; },
-    { accessorKey: 'pin', header: ({ column }) =&gt; &lt;DataTableColumnHeader column={column} title='PIN' /&gt; },
-    { accessorKey: 'correo_asociado', header: ({ column }) =&gt; &lt;DataTableColumnHeader column={column} title='Correo Asociado' /&gt; },
+    { accessorKey: 'ultimoLogin', header: ({ column }) => <DataTableColumnHeader column={column} title='Último Login' />, cell: ({row}) => row.original.ultimoLogin ? format(new Date(row.original.ultimoLogin), 'dd/MM/yyyy HH:mm') : '-' },
+    { accessorKey: 'ultimoArranque', header: ({ column }) => <DataTableColumnHeader column={column} title='Último Arranque' />, cell: ({row}) => row.original.ultimoArranque ? format(new Date(row.original.ultimoArranque), 'dd/MM/yyyy HH:mm') : '-' },
+    { accessorKey: 'ultimoEscaneo', header: ({ column }) => <DataTableColumnHeader column={column} title='Último Escaneo' />, cell: ({row}) => row.original.ultimoEscaneo ? format(new Date(row.original.ultimoEscaneo), 'dd/MM/yyyy HH:mm') : '-' },
+    { accessorKey: 'fechaInstalacion', header: ({ column }) => <DataTableColumnHeader column={column} title='Fecha Instalación' />, cell: ({row}) => row.original.fechaInstalacion ? format(new Date(row.original.fechaInstalacion), 'dd/MM/yyyy') : '-' },
+    { accessorKey: 'padreId', header: ({ column }) => <DataTableColumnHeader column={column} title='Equipo Asociado (Padre)' /> },
+    { accessorKey: 'imei', header: ({ column }) => <DataTableColumnHeader column={column} title='IMEI' /> },
+    { accessorKey: 'pin', header: ({ column }) => <DataTableColumnHeader column={column} title='PIN' /> },
+    { accessorKey: 'correo_asociado', header: ({ column }) => <DataTableColumnHeader column={column} title='Correo Asociado' /> },
     {
       accessorKey: 'dispositivosAdicionales',
       header: t('peripherals'),
-      cell: ({ row }) =&gt; {
+      cell: ({ row }) => {
         const dispositivos = row.original.dispositivosAdicionales;
         if (!dispositivos || dispositivos.length === 0) {
-          return &lt;span className="text-muted-foreground"&gt;-&lt;/span&gt;;
+          return <span className="text-muted-foreground">-</span>;
         }
         return (
-          &lt;span className="text-xs"&gt;
-            {dispositivos.map(d =&gt; t((d.tipo || '') as any) || d.tipo).join(', ')}
-          &lt;/span&gt;
+          <span className="text-xs">
+            {dispositivos.map(d => t((d.tipo || '') as any) || d.tipo).join(', ')}
+          </span>
         );
       },
     },
     { 
       id: 'regional', 
       accessorKey: 'regional', 
-      header: ({ column }) =&gt; &lt;DataTableColumnHeader column={column} title={t('regional')} /&gt;,
-      filterFn: (row, id, value) =&gt; {
+      header: ({ column }) => <DataTableColumnHeader column={column} title={t('regional')} />,
+      filterFn: (row, id, value) => {
         if (!value || value === 'Todos') return true;
         const rowValue = row.getValue(id) as string | undefined;
         if (!rowValue) return false;
         return rowValue.toLocaleLowerCase('es').normalize("NFD").replace(/[\u0300-\u036f]/g, "") === (value as string).toLocaleLowerCase('es').normalize("NFD").replace(/[\u0300-\u036f]/g, "");
       },
     },
-    { id: 'area', accessorKey: 'area', header: ({ column }) =&gt; &lt;DataTableColumnHeader column={column} title={t('area')} /&gt; },
+    { id: 'area', accessorKey: 'area', header: ({ column }) => <DataTableColumnHeader column={column} title={t('area')} /> },
     { 
         id: 'ubicacion', 
         accessorKey: 'ubicacion', 
-        header: ({ column }) =&gt; &lt;DataTableColumnHeader column={column} title={t('location')} /&gt;,
-        filterFn: (row, id, value) =&gt; {
+        header: ({ column }) => <DataTableColumnHeader column={column} title={t('location')} />,
+        filterFn: (row, id, value) => {
             if (!value || value === 'Todos') return true;
             const rowValue = row.getValue(id) as string | undefined;
             if (!rowValue) return false;
@@ -444,28 +445,28 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
             return normalizedRowValue === normalizedFilterValue;
         },
     },
-     { accessorKey: 'fechaCompra', header: ({ column }) =&gt; &lt;DataTableColumnHeader column={column} title={t('purchase_date')} /&gt;, cell: ({row}) =&gt; row.original.fechaCompra ? format(new Date(row.original.fechaCompra), 'dd/MM/yyyy') : '-' },
-    { accessorKey: 'fechaGarantia', header: ({ column }) =&gt; &lt;DataTableColumnHeader column={column} title={t('warranty_expiration')} /&gt;, cell: ({row}) =&gt; row.original.fechaGarantia ? format(new Date(row.original.fechaGarantia), 'dd/MM/yyyy') : '-' },
-    { accessorKey: 'ip', header: ({ column }) =&gt; &lt;DataTableColumnHeader column={column} title={t('ip_address')} /&gt; },
-    { id: 'actions', enableHiding: false, cell: ({ row }) =&gt; (
-        &lt;div className="flex justify-end items-center"&gt;
-            &lt;DropdownMenu&gt;
-              &lt;DropdownMenuTrigger asChild&gt;&lt;Button variant="ghost" className="h-8 w-8 p-0"&gt;&lt;span className="sr-only"&gt;Abrir menú&lt;/span&gt;&lt;MoreHorizontal className="h-4 w-4" /&gt;&lt;/Button&gt;&lt;/DropdownMenuTrigger&gt;
-              &lt;DropdownMenuContent align="end"&gt;
-                &lt;DropdownMenuItem onSelect={() =&gt; handleOpenModal(row.original)}&gt;&lt;Eye className="mr-2 h-4 w-4"/&gt;Ver Detalles&lt;/DropdownMenuItem&gt;
-                &lt;DropdownMenuItem onSelect={() =&gt; openEditModal(row.original)}&gt;&lt;Pencil className="mr-2 h-4 w-4"/&gt;Editar&lt;/DropdownMenuItem&gt;
-                &lt;DropdownMenuSeparator /&gt;
-                &lt;DropdownMenuItem onClick={() =&gt; setItemToDelete(row.original)} className="text-destructive focus:text-destructive"&gt;&lt;Trash2 className="mr-2 h-4 w-4" /&gt; Eliminar&lt;/DropdownMenuItem&gt;
-              &lt;/DropdownMenuContent&gt;
-            &lt;/DropdownMenu&gt;
-        &lt;/div&gt;
+     { accessorKey: 'fechaCompra', header: ({ column }) => <DataTableColumnHeader column={column} title={t('purchase_date')} />, cell: ({row}) => row.original.fechaCompra ? format(new Date(row.original.fechaCompra), 'dd/MM/yyyy') : '-' },
+    { accessorKey: 'fechaGarantia', header: ({ column }) => <DataTableColumnHeader column={column} title={t('warranty_expiration')} />, cell: ({row}) => row.original.fechaGarantia ? format(new Date(row.original.fechaGarantia), 'dd/MM/yyyy') : '-' },
+    { accessorKey: 'ip', header: ({ column }) => <DataTableColumnHeader column={column} title={t('ip_address')} /> },
+    { id: 'actions', enableHiding: false, cell: ({ row }) => (
+        <div className="flex justify-end items-center">
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild><Button variant="ghost" className="h-8 w-8 p-0"><span className="sr-only">Abrir menú</span><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem onSelect={() => handleOpenModal(row.original)}><Eye className="mr-2 h-4 w-4"/>Ver Detalles</DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => openEditModal(row.original)}><Pencil className="mr-2 h-4 w-4"/>Editar</DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onClick={() => setItemToDelete(row.original)} className="text-destructive focus:text-destructive"><Trash2 className="mr-2 h-4 w-4" /> Eliminar</DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+        </div>
       ),
     },
   ], [t, handleOpenModal, openEditModal]);
 
-  const defaultColumnOrder = useMemo(() =&gt; columns.map(c =&gt; c.id!).filter(Boolean), [columns]);
+  const defaultColumnOrder = useMemo(() => columns.map(c => c.id!).filter(Boolean), [columns]);
 
-  const getInitialState = useCallback(() =&gt; {
+  const getInitialState = useCallback(() => {
     if (typeof window === 'undefined') {
       return { sorting: [], columnFilters: [], columnVisibility: {}, columnOrder: defaultColumnOrder };
     }
@@ -474,9 +475,9 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
       const parsed = saved ? JSON.parse(saved) : {};
       
       const allColumnIds = new Set(defaultColumnOrder);
-      const savedOrder = Array.isArray(parsed.columnOrder) &amp;&amp; parsed.columnOrder.length &gt; 0 ? parsed.columnOrder : defaultColumnOrder;
-      const validatedOrder = savedOrder.filter((id: string) =&gt; allColumnIds.has(id));
-      const missingIds = defaultColumnOrder.filter(id =&gt; !validatedOrder.includes(id));
+      const savedOrder = Array.isArray(parsed.columnOrder) && parsed.columnOrder.length > 0 ? parsed.columnOrder : defaultColumnOrder;
+      const validatedOrder = savedOrder.filter((id: string) => allColumnIds.has(id));
+      const missingIds = defaultColumnOrder.filter(id => !validatedOrder.includes(id));
       
       return {
         sorting: parsed.sorting || [],
@@ -489,27 +490,27 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     }
   }, [defaultColumnOrder, columnVisibility]);
 
-  const [sorting, setSorting] = useState&lt;SortingState&gt;(() =&gt; getInitialState().sorting);
-  const [columnFilters, setColumnFilters] = useState&lt;ColumnFiltersState&gt;(() =&gt; getInitialState().columnFilters);
-  const [columnVisibility, setColumnVisibility] = useState&lt;VisibilityState&gt;(() =&gt; getInitialState().columnVisibility);
-  const [columnOrder, setColumnOrder] = useState&lt;string[]&gt;(() =&gt; getInitialState().columnOrder);
+  const [sorting, setSorting] = useState<SortingState>(() => getInitialState().sorting);
+  const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>(() => getInitialState().columnFilters);
+  const [columnVisibility, setColumnVisibility] = useState<VisibilityState>(() => getInitialState().columnVisibility);
+  const [columnOrder, setColumnOrder] = useState<string[]>(() => getInitialState().columnOrder);
 
-  useEffect(() =&gt; {
+  useEffect(() => {
     const state = { sorting, columnFilters, columnVisibility, columnOrder };
     localStorage.setItem(TABLE_STATE_KEY, JSON.stringify(state));
   }, [sorting, columnFilters, columnVisibility, columnOrder]);
 
-  const fetchOverdue = useCallback(async () =&gt; {
+  const fetchOverdue = useCallback(async () => {
     const result = await checkOverdueMaintenance();
     if(result?.success) {
         setOverdueMaintenance(result.overdueItems || []);
-        if (result.overdueItems &amp;&amp; result.overdueItems.length &gt; 0) {
+        if (result.overdueItems && result.overdueItems.length > 0) {
             setPanicMode(true);
         }
     }
   }, []);
   
-  useEffect(() =&gt; {
+  useEffect(() => {
     const search = searchParams.get('search');
     if (search) {
         setGlobalFilter(search);
@@ -517,36 +518,36 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     fetchOverdue();
   }, [searchParams, fetchOverdue]);
 
-  const uniqueEstados = useMemo(() =&gt; ['Todos', ...Array.from(new Set((inventario || []).map(item =&gt; item.estado).filter(Boolean))).sort()], [inventario]);
+  const uniqueEstados = useMemo(() => ['Todos', ...Array.from(new Set((inventario || []).map(item => item.estado).filter(Boolean))).sort()], [inventario]);
   
-  const columns = useMemo(() =&gt; customColumns || defaultColumns, [customColumns, defaultColumns]);
+  const columns = useMemo(() => customColumns || defaultColumns, [customColumns, defaultColumns]);
 
-  const filteredData = useMemo(() =&gt; {
+  const filteredData = useMemo(() => {
     let data = inventario || [];
 
     if (categoryFilter) {
-      data = data.filter(item =&gt; item.category === categoryFilter);
+      data = data.filter(item => item.category === categoryFilter);
     } else if (categoryFilterState !== 'Todos') {
         const lowerCaseCategory = categoryFilterState.toLowerCase();
         const computerTypes = ['laptop', 'portatil', 'escritorio', 'todo en uno', 'cpu'];
         
         switch (lowerCaseCategory) {
             case 'computadores':
-                data = data.filter(p =&gt; computerTypes.includes((p.tipo || '').toLowerCase()));
+                data = data.filter(p => computerTypes.includes((p.tipo || '').toLowerCase()));
                 break;
             case 'impresoras':
-                 data = data.filter(p =&gt; (p.tipo || '').toLowerCase().includes('impresora'));
+                 data = data.filter(p => (p.tipo || '').toLowerCase().includes('impresora'));
                  break;
             case 'escáneres':
-                 data = data.filter(p =&gt; (p.tipo || '').toLowerCase().includes('escaner'));
+                 data = data.filter(p => (p.tipo || '').toLowerCase().includes('escaner'));
                  break;
             case 'monitores':
-                 data = data.filter(p =&gt; (p.tipo || '').toLowerCase().includes('monitor'));
+                 data = data.filter(p => (p.tipo || '').toLowerCase().includes('monitor'));
                  break;
         }
     } else if (!categoryFilter) {
       // Default view for general inventory: exclude telecomunicaciones
-      data = data.filter(item =&gt; item.category !== 'Telecomunicaciones');
+      data = data.filter(item => item.category !== 'Telecomunicaciones');
     }
     return data;
   }, [inventario, categoryFilter, categoryFilterState]);
@@ -570,22 +571,22 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
 
   const selectedRegional = table.getColumn('regional')?.getFilterValue() as string | undefined;
 
-  useEffect(() =&gt; {
+  useEffect(() => {
     table.getColumn('ubicacion')?.setFilterValue(undefined);
   }, [selectedRegional, table]);
 
-  const uniqueRegionalesOptions = useMemo(() =&gt; {
-    const options = regions.flatMap(region =&gt; {
+  const uniqueRegionalesOptions = useMemo(() => {
+    const options = regions.flatMap(region => {
       if (region.subRegions) {
-        return region.subRegions.map(sub =&gt; ({ label: sub.name, value: sub.name }));
+        return region.subRegions.map(sub => ({ label: sub.name, value: sub.name }));
       }
-      if (region.slug !== 'general' &amp;&amp; region.slug !== 'oficina-central' &amp;&amp; region.slug !== 'bogota' ) {
+      if (region.slug !== 'general' && region.slug !== 'oficina-central' && region.slug !== 'bogota' ) {
         return [{ label: region.name, value: region.name }];
       }
       return [];
     }).flat();
 
-    options.sort((a, b) =&gt; a.label.localeCompare(b.label));
+    options.sort((a, b) => a.label.localeCompare(b.label));
 
     return [
       { value: 'Todos', label: 'Todas las Regionales' },
@@ -593,10 +594,10 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     ];
   }, []);
 
-  const uniqueSedesOptions = useMemo(() =&gt; {
+  const uniqueSedesOptions = useMemo(() => {
     let municipios: string[] = [];
   
-    const subregionMap: Record&lt;string, string[]&gt; = {
+    const subregionMap: Record<string, string[]> = {
         'BOLIVAR NORTE': bolivarNorteMunicipios,
         'BOLIVAR CENTRO': bolivarCentroMunicipios,
         'BOLIVAR SUR': bolivarSurMunicipios,
@@ -607,33 +608,33 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
         'CÓRDOBA ALTO SINÚ': cordobaAltoSinuMunicipios,
     };
     
-    if (selectedRegional &amp;&amp; selectedRegional !== 'Todos') {
+    if (selectedRegional && selectedRegional !== 'Todos') {
         const municipiosForRegion = subregionMap[selectedRegional.toUpperCase()];
         if(municipiosForRegion) {
             municipios = municipiosForRegion;
         } else {
             // Fallback for regions that are not subregions
             municipios = sedes
-                .filter(s =&gt; s.regional?.toUpperCase() === selectedRegional.toUpperCase())
-                .map(s =&gt; s.municipio);
+                .filter(s => s.regional?.toUpperCase() === selectedRegional.toUpperCase())
+                .map(s => s.municipio);
         }
     } else {
-        municipios = [...new Set(sedes.map(s =&gt; s.municipio).filter(Boolean))];
+        municipios = [...new Set(sedes.map(s => s.municipio).filter(Boolean))];
     }
     
     return [
         { value: 'Todos', label: 'Todas las Sedes' }, 
-        ...[...new Set(municipios)].filter(Boolean).sort().map(m =&gt; ({ value: m, label: m }))
+        ...[...new Set(municipios)].filter(Boolean).sort().map(m => ({ value: m, label: m }))
     ];
   }, [sedes, selectedRegional]);
 
-  const handleClearFilters = () =&gt; {
+  const handleClearFilters = () => {
     setGlobalFilter('');
     table.resetColumnFilters();
   };
   
-  const prepareDataForExport = (data: (InventarioEquipoData &amp; { id: string })[]) =&gt; {
-      const mainMappings: Record&lt;string, keyof InventarioEquipoData&gt; = {
+  const prepareDataForExport = (data: (InventarioEquipoData & { id: string })[]) => {
+      const mainMappings: Record<string, keyof InventarioEquipoData> = {
           'Usuario': 'usuarioAsignado',
           'Cedula': 'cedula',
           'Correo Electronico Responsable': 'email',
@@ -667,14 +668,14 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
           'Correo Asociado': 'correo_asociado'
       };
 
-      const dataToExport = data.map(equipo =&gt; {
-          const row: Record&lt;string, any&gt; = {};
+      const dataToExport = data.map(equipo => {
+          const row: Record<string, any> = {};
 
           for (const header of mainHeadersOrdered) {
               const key = mainMappings[header];
               if (key) {
                   let value = equipo[key];
-                  if ((key === 'fechaCompra' || key === 'fechaGarantia' || key === 'fechaInstalacion' || key === 'ultimoLogin' || key === 'ultimoArranque' || key === 'ultimoEscaneo') &amp;&amp; value) {
+                  if ((key === 'fechaCompra' || key === 'fechaGarantia' || key === 'fechaInstalacion' || key === 'ultimoLogin' || key === 'ultimoArranque' || key === 'ultimoEscaneo') && value) {
                       try {
                           row[header] = format(new Date(value as string), 'yyyy-MM-dd');
                       } catch {
@@ -688,9 +689,9 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
           
           const allPeripherals = equipo.dispositivosAdicionales || [];
 
-          perifericosConfig.forEach(config =&gt; {
-              const periferico = allPeripherals.find(p =&gt; p.tipo?.trim().toLowerCase() === config.tipo.trim().toLowerCase());
-              Object.entries(config.headers).forEach(([header, key]) =&gt; {
+          perifericosConfig.forEach(config => {
+              const periferico = allPeripherals.find(p => p.tipo?.trim().toLowerCase() === config.tipo.trim().toLowerCase());
+              Object.entries(config.headers).forEach(([header, key]) => {
                   row[header] = periferico ? (periferico as any)[key] || '' : '';
               });
           });
@@ -702,17 +703,17 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
   };
 
   const { globalFilter: currentTableFilter, columnFilters: currentColumnFilters } = table.getState();
-  const isFiltered = !!currentTableFilter || currentColumnFilters.length &gt; 0;
+  const isFiltered = !!currentTableFilter || currentColumnFilters.length > 0;
   const selectedCount = Object.keys(rowSelection).length;
   
-  const kpiStats = useMemo(() =&gt; {
-    const dataToCalculate = table.getFilteredRowModel().rows.map(row =&gt; row.original);
+  const kpiStats = useMemo(() => {
+    const dataToCalculate = table.getFilteredRowModel().rows.map(row => row.original);
     const total = dataToCalculate.length;
     let asignados = 0;
     let bodega = 0;
     let mantenimiento = 0;
   
-    dataToCalculate.forEach(item =&gt; {
+    dataToCalculate.forEach(item => {
         const est = (item.estado || '').toUpperCase();
         
         if (est === 'ASIGNADO' || est === 'ACTIVO') {
@@ -731,7 +732,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     ? `de ${inventario?.length || 0} activos en total`
     : `${inventario?.length || 0} activos en total`;
 
-  const handleDelete = async () =&gt; {
+  const handleDelete = async () => {
     if (!itemToDelete) return;
     setIsDeleting(true);
     const result = await deleteInventarioEquipo(itemToDelete.id!);
@@ -745,9 +746,9 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     setItemToDelete(null);
   };
   
-  const confirmDeleteMultiple = async () =&gt; {
+  const confirmDeleteMultiple = async () => {
       setIsDeleting(true);
-      const idsToDelete = table.getFilteredSelectedRowModel().rows.map(row =&gt; row.original.id);
+      const idsToDelete = table.getFilteredSelectedRowModel().rows.map(row => row.original.id);
       const result = await deleteMultipleInventarioEquipos(idsToDelete);
        if (result.success) {
           toast({ title: "Éxito", description: `${result.deletedCount} equipos han sido eliminados.` });
@@ -760,19 +761,19 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
       setItemToDelete(null);
   };
   
-  const openNewModal = () =&gt; {
+  const openNewModal = () => {
     setEditingItem(null);
     setIsFormModalOpen(true);
   };
 
-  const handleFormSuccess = () =&gt; {
+  const handleFormSuccess = () => {
     setIsFormModalOpen(false);
     setEditingItem(null);
     refreshProducts();
   };
 
-  const handleExportCsv = () =&gt; {
-    const datos = table.getFilteredRowModel().rows.map(row =&gt; row.original);
+  const handleExportCsv = () => {
+    const datos = table.getFilteredRowModel().rows.map(row => row.original);
     if (datos.length === 0) {
       const csv = Papa.unparse({
           fields: allExportHeaders,
@@ -796,8 +797,8 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     saveAs(blob, `inventario_export_${new Date().toISOString().split('T')[0]}.xlsx`);
   };
   
-  const handleExportExcel = () =&gt; {
-    const datos = table.getFilteredRowModel().rows.map(row =&gt; row.original);
+  const handleExportExcel = () => {
+    const datos = table.getFilteredRowModel().rows.map(row => row.original);
     if (datos.length === 0) {
         const worksheet = XLSX.utils.aoa_to_sheet([allExportHeaders]);
         const workbook = XLSX.utils.book_new();
@@ -815,19 +816,19 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     XLSX.writeFile(workbook, `inventario_export_${new Date().toISOString().split('T')[0]}.xlsx`);
   };
 
-  const handleImportClick = () =&gt; {
+  const handleImportClick = () => {
     fileInputRef.current?.click();
   };
   
-  const handleJsonImportClick = () =&gt; {
+  const handleJsonImportClick = () => {
     jsonFileInputRef.current?.click();
   };
 
-  const handleCsvImportClick = () =&gt; {
+  const handleCsvImportClick = () => {
     csvFileInputRef.current?.click();
   };
 
-  const handleCsvFileChange = (event: React.ChangeEvent&lt;HTMLInputElement&gt;) =&gt; {
+  const handleCsvFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (!file) return;
 
@@ -840,11 +841,11 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
         header: true,
         skipEmptyLines: true,
         separator: ';',
-        complete: async (results) =&gt; {
+        complete: async (results) => {
             try {
                 setImportStatusText(`Procesando ${results.data.length} filas...`);
                 
-                const limpiar = (val: any): string | undefined =&gt; {
+                const limpiar = (val: any): string | undefined => {
                     if (!val || typeof val !== 'string' || val.trim() === '' || ['nan', 'ninguna', 'no tiene', 'n/a', 'ninguno'].includes(val.trim().toLowerCase())) return undefined;
                     return val.trim();
                 };
@@ -852,23 +853,23 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                 const allItemsToUpload: InventarioEquipoData[] = [];
 
                 for (const [index, row] of (results.data as any[]).entries()) {
-                    const typedRow = row as Record&lt;string, string&gt;;
+                    const typedRow = row as Record<string, string>;
 
                     let serialPadre = limpiar(typedRow['No Serial']);
                     let placaPadre = limpiar(typedRow['Placa de Inventario']);
 
-                    if (!serialPadre &amp;&amp; !placaPadre) {
+                    if (!serialPadre && !placaPadre) {
                         console.warn(`⚠️ Fila ${index + 2} omitida: Se requiere 'No Serial' o 'Placa de Inventario'.`);
                         continue;
                     }
                     
                     const dispositivosAdicionalesSummary: DispositivoAdicionalData[] = [];
                     for (const p of perifericosConfig) {
-                         const headers = p.headers as Record&lt;string, keyof DispositivoAdicionalData&gt;;
-                         const serialKey = Object.keys(headers).find(h =&gt; h.toLowerCase().includes('serial'))!;
-                         const modeloKey = Object.keys(headers).find(h =&gt; h.toLowerCase().includes('modelo') || h === 'Teléfono IP')!;
-                         const marcaKey = Object.keys(headers).find(h =&gt; h.toLowerCase().includes('marca'))!;
-                         const placaKey = Object.keys(headers).find(h =&gt; h.toLowerCase().includes('placa'))!;
+                         const headers = p.headers as Record<string, keyof DispositivoAdicionalData>;
+                         const serialKey = Object.keys(headers).find(h => h.toLowerCase().includes('serial'))!;
+                         const modeloKey = Object.keys(headers).find(h => h.toLowerCase().includes('modelo') || h === 'Teléfono IP')!;
+                         const marcaKey = Object.keys(headers).find(h => h.toLowerCase().includes('marca'))!;
+                         const placaKey = Object.keys(headers).find(h => h.toLowerCase().includes('placa'))!;
                          
                          let serialHijo = limpiar(typedRow[serialKey]);
                          let modeloHijo = limpiar(typedRow[modeloKey]);
@@ -934,18 +935,18 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                 console.error("Error processing CSV data:", error);
                 toast({ title: "Error de Procesamiento", description: error.message, variant: "destructive" });
             } finally {
-                setTimeout(() =&gt; setIsImporting(false), 2000);
+                setTimeout(() => setIsImporting(false), 2000);
                 if (event.target) event.target.value = '';
             }
         },
-        error: (error: Error) =&gt; {
+        error: (error: Error) => {
             toast({ title: "Error al leer archivo CSV", description: error.message, variant: "destructive" });
             setIsImporting(false);
         }
     });
   };
   
-  const handleJsonFileChange = async (event: React.ChangeEvent&lt;HTMLInputElement&gt;) =&gt; {
+  const handleJsonFileChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (!file) return;
 
@@ -955,7 +956,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     setImportStatusText('Leyendo archivo JSON...');
 
     const reader = new FileReader();
-    reader.onload = async (evt) =&gt; {
+    reader.onload = async (evt) => {
         try {
             const fileContent = evt.target!.result as string;
             const items = JSON.parse(fileContent);
@@ -970,12 +971,12 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
             const batchSize = 400;
             let total = 0;
 
-            for (let i = 0; i &lt; items.length; i += batchSize) {
+            for (let i = 0; i < items.length; i += batchSize) {
                 const chunk = items.slice(i, i + batchSize);
                 const batch = writeBatch(db);
 
-                chunk.forEach((item: any) =&gt; {
-                    if (item.collection &amp;&amp; item.docId &amp;&amp; item.data) {
+                chunk.forEach((item: any) => {
+                    if (item.collection && item.docId && item.data) {
                         const docRef = doc(db, item.collection, item.docId);
                         batch.set(docRef, item.data);
                     }
@@ -996,25 +997,25 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
             console.error("Error importing JSON:", error);
             toast({ title: "Error de Importación JSON", description: error.message, variant: "destructive" });
         } finally {
-            setTimeout(() =&gt; setIsJsonImporting(false), 2000);
+            setTimeout(() => setIsJsonImporting(false), 2000);
             if (event.target) event.target.value = '';
         }
     };
     reader.readAsText(file);
   };
 
-  const handleSedeClick = (sede: string) =&gt; {
+  const handleSedeClick = (sede: string) => {
     setGlobalFilter(sede);
     setViewMode('grid');
   };
   
-  const handleScan = (code: string) =&gt; {
+  const handleScan = (code: string) => {
     setGlobalFilter(code);
     setIsScannerOpen(false);
     toast({ title: "Código Escaneado", description: `Buscando activo con serial/placa: ${code}`});
   };
 
-  const handleSaveActa = async (data: ActaData, status: 'Borrador' | 'Finalizado') =&gt; {
+  const handleSaveActa = async (data: ActaData, status: 'Borrador' | 'Finalizado') => {
       setIsSavingActa(true);
       const result = await saveActa(data);
       setIsSavingActa(false);
@@ -1036,8 +1037,8 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
 
   function handleDragEnd(event: DragEndEvent) {
     const { active, over } = event;
-    if (active &amp;&amp; over &amp;&amp; active.id !== over.id) {
-      setColumnOrder((currentOrder) =&gt; {
+    if (active && over && active.id !== over.id) {
+      setColumnOrder((currentOrder) => {
         const oldIndex = currentOrder.indexOf(active.id as string);
         const newIndex = currentOrder.indexOf(over.id as string);
         return arrayMove(currentOrder, oldIndex, newIndex);
@@ -1046,145 +1047,143 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
   }
   
   return (
-    &lt;div className="flex h-full overflow-hidden"&gt;
-        &lt;div className={cn("flex-grow p-6 overflow-y-auto transition-all duration-300 ease-in-out", selectedItem ? "pr-0" : "pr-6")}&gt;
-          &lt;PageHeader
+    <div className="flex h-full overflow-hidden">
+        <div className={cn("flex-grow p-6 overflow-y-auto transition-all duration-300 ease-in-out", selectedItem ? "pr-0" : "pr-6")}>
+          <PageHeader
               title={t(pageTitle || 'general_inventory_title' as any)}
               description={t(pageDescription || 'general_inventory_description' as any)}
-          /&gt;
-          &lt;Tabs defaultValue="grid" value={viewMode} onValueChange={(value) =&gt; setViewMode(value as any)}&gt;
-              &lt;div className="toolbar-container sticky top-0 z-10 bg-background/95 backdrop-blur-sm -mx-6 px-6 py-4 mb-4 flex flex-col md:flex-row gap-4 items-center border-b"&gt;
-                &lt;div className="relative flex-grow"&gt;
-                    &lt;Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" /&gt;
-                    &lt;Input id="txtBuscador" className="pl-10 h-12 w-full" placeholder="Buscar por Serial, Placa, Responsable o Modelo..." value={globalFilter} onChange={(e) =&gt; setGlobalFilter(e.target.value)} /&gt;
-                    &lt;Button variant="ghost" size="icon" className="absolute right-2 top-1/2 -translate-y-1/2" onClick={() =&gt; setIsScannerOpen(true)}&gt;&lt;BarcodeIcon className="h-5 w-5"/&gt;&lt;/Button&gt;
-                &lt;/div&gt;
-                 &lt;TabsList&gt;
-                    &lt;TabsTrigger value="grid"&gt;&lt;LayoutGrid className="h-4 w-4" /&gt;&lt;/TabsTrigger&gt;
-                    &lt;TabsTrigger value="table"&gt;&lt;List className="h-4 w-4" /&gt;&lt;/TabsTrigger&gt;
-                    &lt;TabsTrigger value="schedule"&gt;&lt;Calendar className="h-4 w-4" /&gt;&lt;/TabsTrigger&gt;
-                &lt;/TabsList&gt;
-                &lt;div className="flex flex-col sm:flex-row items-center gap-2"&gt;
-                    {!categoryFilter &amp;&amp; (
-                      &lt;Select onValueChange={setCategoryFilterState} value={categoryFilterState}&gt;
-                          &lt;SelectTrigger className="h-12 flex-1 min-w-[150px]"&gt;&lt;SelectValue placeholder="Categoría"/&gt;&lt;/SelectTrigger&gt;
-                          &lt;SelectContent&gt;
-                              &lt;SelectItem value="Todos"&gt;Todos los Equipos&lt;/SelectItem&gt;
-                              &lt;SelectItem value="Computadores"&gt;Computadores&lt;/SelectItem&gt;
-                              &lt;SelectItem value="Impresoras"&gt;Impresoras&lt;/SelectItem&gt;
-                              &lt;SelectItem value="Escáneres"&gt;Escáneres&lt;/SelectItem&gt;
-                              &lt;SelectItem value="Monitores"&gt;Monitores&lt;/SelectItem&gt;
-                          &lt;/SelectContent&gt;
-                      &lt;/Select&gt;
+          />
+          <Tabs defaultValue="grid" value={viewMode} onValueChange={(value) => setViewMode(value as any)}>
+              <div className="toolbar-container sticky top-0 z-10 bg-background/95 backdrop-blur-sm -mx-6 px-6 py-4 mb-4 flex flex-col md:flex-row gap-4 items-center border-b">
+                <div className="relative flex-grow">
+                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
+                    <Input id="txtBuscador" className="pl-10 h-12 w-full" placeholder="Buscar por Serial, Placa, Responsable o Modelo..." value={globalFilter} onChange={(e) => setGlobalFilter(e.target.value)} />
+                    <Button variant="ghost" size="icon" className="absolute right-2 top-1/2 -translate-y-1/2" onClick={() => setIsScannerOpen(true)}><BarcodeIcon className="h-5 w-5"/></Button>
+                </div>
+                 <TabsList>
+                    <TabsTrigger value="grid"><LayoutGrid className="h-4 w-4" /></TabsTrigger>
+                    <TabsTrigger value="table"><List className="h-4 w-4" /></TabsTrigger>
+                    <TabsTrigger value="schedule"><Calendar className="h-4 w-4" /></TabsTrigger>
+                </TabsList>
+                <div className="flex flex-col sm:flex-row items-center gap-2">
+                    {!categoryFilter && (
+                      <Select onValueChange={setCategoryFilterState} value={categoryFilterState}>
+                          <SelectTrigger className="h-12 flex-1 min-w-[150px]"><SelectValue placeholder="Categoría"/></SelectTrigger>
+                          <SelectContent>
+                              <SelectItem value="Todos">Todos los Equipos</SelectItem>
+                              <SelectItem value="Computadores">Computadores</SelectItem>
+                              <SelectItem value="Impresoras">Impresoras</SelectItem>
+                              <SelectItem value="Escáneres">Escáneres</SelectItem>
+                              <SelectItem value="Monitores">Monitores</SelectItem>
+                          </SelectContent>
+                      </Select>
                     )}
-                    &lt;Select onValueChange={(value) =&gt; table.getColumn('estado')?.setFilterValue(value === 'Todos' ? undefined : value)}&gt;&lt;SelectTrigger className="h-12 flex-1 min-w-[150px]"&gt;&lt;SelectValue placeholder="📋 Todos los Estados" /&gt;&lt;/SelectTrigger&gt;&lt;SelectContent&gt;{uniqueEstados.map(s =&gt; &lt;SelectItem key={s} value={s}&gt;{s === 'Todos' ? '📋 Todos los Estados' : (t((s?.toLowerCase() || '') as any) || s)}&lt;/SelectItem&gt;)}&lt;/SelectContent&gt;&lt;/Select&gt;
-                    &lt;Select onValueChange={(value) =&gt; table.getColumn('regional')?.setFilterValue(value === 'Todos' ? undefined : value)}&gt;&lt;SelectTrigger className="h-12 flex-1 min-w-[150px]"&gt;&lt;SelectValue placeholder="🌍 Todas las Regionales" /&gt;&lt;/SelectTrigger&gt;&lt;SelectContent&gt;{uniqueRegionalesOptions.map(r =&gt; &lt;SelectItem key={r.value} value={r.value}&gt;{r.label}&lt;/SelectItem&gt;)}&lt;/SelectContent&gt;&lt;/Select&gt;
-                    &lt;Select onValueChange={(value) =&gt; table.getColumn('ubicacion')?.setFilterValue(value === 'Todos' ? undefined : value)} disabled={!selectedRegional}&gt;&lt;SelectTrigger className="h-12 flex-1 min-w-[150px]"&gt;&lt;SelectValue placeholder="📍 Todas las Sedes" /&gt;&lt;/SelectTrigger&gt;&lt;SelectContent&gt;&lt;ScrollArea className="h-60"&gt;{uniqueSedesOptions.map(s =&gt; &lt;SelectItem key={s.value} value={s.value}&gt;{s.label}&lt;/SelectItem&gt;)}&lt;/ScrollArea&gt;&lt;/SelectContent&gt;&lt;/Select&gt;
-                    &lt;Button onClick={handleClearFilters} variant="secondary" className="h-12"&gt;Limpiar Filtros&lt;/Button&gt;
-                &lt;/div&gt;
-              &lt;/div&gt;
-              &lt;TabsContent value="grid"&gt;
-                 {inventoryLoading ? &lt;div className="loader-container"&gt;&lt;div className="spinner"&gt;&lt;/div&gt;&lt;/div&gt; : (
-                  &lt;&gt;
-                    &lt;div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-4"&gt;
-                        {table.getRowModel().rows.length &gt; 0 ? (
-                            table.getRowModel().rows.map(row =&gt; (
-                                &lt;EquipoCard key={row.id} equipo={row.original} onSelect={() =&gt; handleOpenModal(row.original)} /&gt;
+                    <Select onValueChange={(value) => table.getColumn('estado')?.setFilterValue(value === 'Todos' ? undefined : value)}><SelectTrigger className="h-12 flex-1 min-w-[150px]"><SelectValue placeholder="📋 Todos los Estados" /></SelectTrigger><SelectContent>{uniqueEstados.map(s => <SelectItem key={s} value={s}>{s === 'Todos' ? '📋 Todos los Estados' : (t((s?.toLowerCase() || '') as any) || s)}</SelectItem>)}</SelectContent></Select>
+                    <Select onValueChange={(value) => table.getColumn('regional')?.setFilterValue(value === 'Todos' ? undefined : value)}><SelectTrigger className="h-12 flex-1 min-w-[150px]"><SelectValue placeholder="🌍 Todas las Regionales" /></SelectTrigger><SelectContent>{uniqueRegionalesOptions.map(r => <SelectItem key={r.value} value={r.value}>{r.label}</SelectItem>)}</SelectContent></Select>
+                    <Select onValueChange={(value) => table.getColumn('ubicacion')?.setFilterValue(value === 'Todos' ? undefined : value)} disabled={!selectedRegional}><SelectTrigger className="h-12 flex-1 min-w-[150px]"><SelectValue placeholder="📍 Todas las Sedes" /></SelectTrigger><SelectContent><ScrollArea className="h-60">{uniqueSedesOptions.map(s => <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>)}</ScrollArea></SelectContent></Select>
+                    <Button onClick={handleClearFilters} variant="secondary" className="h-12">Limpiar Filtros</Button>
+                </div>
+              </div>
+              <TabsContent value="grid">
+                 {inventoryLoading ? <div className="loader-container"><div className="spinner"></div></div> : (
+                  <>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-4">
+                        {table.getRowModel().rows.length > 0 ? (
+                            table.getRowModel().rows.map(row => (
+                                <EquipoCard key={row.id} equipo={row.original} onSelect={() => handleOpenModal(row.original)} />
                             ))
                         ) : (
-                          &lt;EmptyState onClearFilters={handleClearFilters} /&gt;
+                          <EmptyState onClearFilters={handleClearFilters} />
                         )}
-                    &lt;/div&gt;
-                    &lt;CardFooter className="sticky bottom-0 bg-background/80 backdrop-blur-sm flex items-center justify-between py-2 border-t mt-4 -mx-6 -mb-6 px-6"&gt;
-                      &lt;div className="text-xs text-muted-foreground"&gt;{t('selected_rows', table.getFilteredSelectedRowModel().rows.length, table.getFilteredRowModel().rows.length)}&lt;/div&gt;
-                      &lt;div className="flex items-center space-x-2"&gt;
-                          &lt;Select value={`${table.getState().pagination.pageSize}`} onValueChange={(value) =&gt; { table.setPageSize(Number(value)) }}&gt;&lt;SelectTrigger className="h-8 w-[70px] text-xs"&gt;&lt;SelectValue placeholder={table.getState().pagination.pageSize} /&gt;&lt;/SelectTrigger&gt;&lt;SelectContent side="top"&gt;{[10, 25, 50, 100, 500, 1000].map(pageSize =&gt; (&lt;SelectItem key={pageSize} value={`${pageSize}`}&gt;{pageSize}&lt;/SelectItem&gt;))}&lt;/SelectContent&gt;&lt;/Select&gt;
-                          &lt;p className="text-xs"&gt;{t('page_x_of_y', table.getState().pagination.pageIndex + 1, table.getPageCount())}&lt;/p&gt;
-                          &lt;Button variant="outline" size="sm" onClick={() =&gt; table.previousPage()} disabled={!table.getCanPreviousPage()}&gt;{t('previous')}&lt;/Button&gt;
-                          &lt;Button variant="outline" size="sm" onClick={() =&gt; table.nextPage()} disabled={!table.getCanNextPage()}&gt;{t('next')}&lt;/Button&gt;
-                      &lt;/div&gt;
-                    &lt;/CardFooter&gt;
-                  &lt;/&gt;
+                    </div>
+                    <CardFooter className="sticky bottom-0 bg-background/80 backdrop-blur-sm flex items-center justify-between py-2 border-t mt-4 -mx-6 -mb-6 px-6">
+                      <div className="text-xs text-muted-foreground">{t('selected_rows', table.getFilteredSelectedRowModel().rows.length, table.getFilteredRowModel().rows.length)}</div>
+                      <div className="flex items-center space-x-2">
+                          <Select value={`${table.getState().pagination.pageSize}`} onValueChange={(value) => { table.setPageSize(Number(value)) }}><SelectTrigger className="h-8 w-[70px] text-xs"><SelectValue placeholder={table.getState().pagination.pageSize} /></SelectTrigger><SelectContent side="top">{[10, 25, 50, 100, 500, 1000].map(pageSize => (<SelectItem key={pageSize} value={`${pageSize}`}>{pageSize}</SelectItem>))}</SelectContent></Select>
+                          <p className="text-xs">{t('page_x_of_y', table.getState().pagination.pageIndex + 1, table.getPageCount())}</p>
+                          <Button variant="outline" size="sm" onClick={() => table.previousPage()} disabled={!table.getCanPreviousPage()}>{t('previous')}</Button>
+                          <Button variant="outline" size="sm" onClick={() => table.nextPage()} disabled={!table.getCanNextPage()}>{t('next')}</Button>
+                      </div>
+                    </CardFooter>
+                  </>
                 )}
-              &lt;/TabsContent&gt;
-              &lt;TabsContent value="table"&gt;
-                  &lt;Card&gt;
-                       &lt;div className="p-4 border-b"&gt;
-                            &lt;div className="flex flex-col sm:flex-row gap-2"&gt;
-                                &lt;div className="ml-auto flex items-center"&gt;
-                                    &lt;DataTableViewOptions table={table} /&gt;
-                                &lt;/div&gt;
-                            &lt;/div&gt;
-                         &lt;/div&gt;
-                      &lt;CardContent className="p-0"&gt;
-                        &lt;div className="table-responsive"&gt;
-                            &lt;DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}&gt;
-                                &lt;Table className="text-xs"&gt;
-                                    &lt;TableHeader className="sticky top-0 bg-background z-10"&gt;
-                                        {table.getHeaderGroups().map(headerGroup =&gt; (
-                                            &lt;TableRow key={headerGroup.id}&gt;
-                                                &lt;SortableContext items={columnOrder} strategy={horizontalListSortingStrategy}&gt;
-                                                    {headerGroup.headers.map(header =&gt; (
-                                                        &lt;DraggableColumnHeader key={header.id} header={header} /&gt;
+              </TabsContent>
+              <TabsContent value="table">
+                  <Card>
+                       <div className="p-4 border-b">
+                            <div className="flex flex-col sm:flex-row gap-2">
+                                <div className="ml-auto flex items-center">
+                                    <DataTableViewOptions table={table} />
+                                </div>
+                            </div>
+                         </div>
+                      <CardContent className="p-0">
+                        <div className="table-responsive">
+                            <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
+                                <Table className="text-xs">
+                                    <TableHeader className="sticky top-0 bg-background z-10">
+                                        {table.getHeaderGroups().map(headerGroup => (
+                                            <TableRow key={headerGroup.id}>
+                                                <SortableContext items={columnOrder} strategy={horizontalListSortingStrategy}>
+                                                    {headerGroup.headers.map(header => (
+                                                        <DraggableColumnHeader key={header.id} header={header} />
                                                     ))}
-                                                &lt;/SortableContext&gt;
-                                            &lt;/TableRow&gt;
+                                                </SortableContext>
+                                            </TableRow>
                                         ))}
-                                    &lt;/TableHeader&gt;
-                                    &lt;TableBody&gt;
+                                    </TableHeader>
+                                    <TableBody>
                                         {inventoryLoading ? (
-                                            &lt;TableRow&gt;
-                                              &lt;TableCell colSpan={columns.length} className="h-24 text-center"&gt;
-                                                &lt;div className="loader-container"&gt;&lt;div className="spinner"&gt;&lt;/div&gt;&lt;/div&gt;
-                                              &lt;/TableCell&gt;
-                                            &lt;/TableRow&gt;
-                                        ) : table.getRowModel().rows.length &gt; 0 ? (
-                                            table.getRowModel().rows.map(row =&gt; (
-                                                &lt;TableRow key={row.id} data-state={row.getIsSelected() &amp;&amp; "selected"} onClick={() =&gt; handleOpenModal(row.original)} className="cursor-pointer h-12"&gt;
-                                                    {row.getVisibleCells().map(cell =&gt; (
-                                                        &lt;TableCell key={cell.id} className="px-2 py-1"&gt;{flexRender(cell.column.columnDef.cell, cell.getContext())}&lt;/TableCell&gt;
+                                            <TableRow>
+                                              <TableCell colSpan={columns.length} className="h-24 text-center">
+                                                <div className="loader-container"><div className="spinner"></div></div>
+                                              </TableCell>
+                                            </TableRow>
+                                        ) : table.getRowModel().rows.length > 0 ? (
+                                            table.getRowModel().rows.map(row => (
+                                                <TableRow key={row.id} data-state={row.getIsSelected() && "selected"} onClick={() => handleOpenModal(row.original)} className="cursor-pointer h-12">
+                                                    {row.getVisibleCells().map(cell => (
+                                                        <TableCell key={cell.id} className="px-2 py-1">{flexRender(cell.column.columnDef.cell, cell.getContext())}</TableCell>
                                                     ))}
-                                                &lt;/TableRow&gt;
+                                                </TableRow>
                                             ))
                                         ) : (
-                                            &lt;TableRow&gt;
-                                                &lt;TableCell colSpan={columns.length} className="h-64"&gt;
-                                                    &lt;EmptyState onClearFilters={handleClearFilters} /&gt;
-                                                &lt;/TableCell&gt;
-                                            &lt;/TableRow&gt;
+                                            <TableRow>
+                                                <TableCell colSpan={columns.length} className="h-64">
+                                                    <EmptyState onClearFilters={handleClearFilters} />
+                                                </TableCell>
+                                            </TableRow>
                                         )}
-                                    &lt;/TableBody&gt;
-                                &lt;/Table&gt;
-                            &lt;/DndContext&gt;
-                          &lt;/div&gt;
-                      &lt;/CardContent&gt;
-                      &lt;CardFooter className="sticky bottom-0 bg-card z-10 flex items-center justify-between py-2 border-t"&gt;
-                            &lt;div className="text-xs text-muted-foreground"&gt;{t('selected_rows', table.getFilteredSelectedRowModel().rows.length, table.getFilteredRowModel().rows.length)}&lt;/div&gt;
-                            &lt;div className="flex items-center space-x-2"&gt;
-                                &lt;Select value={`${table.getState().pagination.pageSize}`} onValueChange={(value) =&gt; { table.setPageSize(Number(value)) }}&gt;&lt;SelectTrigger className="h-8 w-[70px] text-xs"&gt;&lt;SelectValue placeholder={table.getState().pagination.pageSize} /&gt;&lt;/SelectTrigger&gt;&lt;SelectContent side="top"&gt;{[10, 25, 50, 100, 500, 1000].map(pageSize =&gt; (&lt;SelectItem key={pageSize} value={`${pageSize}`}&gt;{pageSize}&lt;/SelectItem&gt;))}&lt;/SelectContent&gt;&lt;/Select&gt;
-                                &lt;p className="text-xs"&gt;{t('page_x_of_y', table.getState().pagination.pageIndex + 1, table.getPageCount())}&lt;/p&gt;
-                                &lt;Button variant="outline" size="sm" onClick={() =&gt; table.previousPage()} disabled={!table.getCanPreviousPage()}&gt;{t('previous')}&lt;/Button&gt;
-                                &lt;Button variant="outline" size="sm" onClick={() =&gt; table.nextPage()} disabled={!table.getCanNextPage()}&gt;{t('next')}&lt;/Button&gt;
-                            &lt;/div&gt;
-                      &lt;/CardFooter&gt;
-                  &lt;/Card&gt;
-              &lt;/TabsContent&gt;
-               &lt;TabsContent value="schedule" className="mt-4"&gt;
-                  &lt;MaintenanceSchedule equipos={inventario || []} onSedeClick={handleSedeClick} panicMode={panicMode} overdueItems={overdueMaintenance.map(item =&gt; item.id)} /&gt;
-              &lt;/TabsContent&gt;
-          &lt;/Tabs&gt;
-        &lt;/div&gt;
-        &lt;div className={cn("fixed inset-y-0 right-0 z-50 w-full lg:w-1/3 bg-background shadow-2xl transform transition-transform duration-300 ease-in-out border-l border-gray-200 overflow-y-auto", selectedItem ? 'translate-x-0' : 'translate-x-full')}&gt;
-            {selectedItem &amp;&amp; (
-                 &lt;ViewModeDisplay
+                                    </TableBody>
+                                </Table>
+                            </DndContext>
+                          </div>
+                      </CardContent>
+                      <CardFooter className="sticky bottom-0 bg-card z-10 flex items-center justify-between py-2 border-t">
+                            <div className="text-xs text-muted-foreground">{t('selected_rows', table.getFilteredSelectedRowModel().rows.length, table.getFilteredRowModel().rows.length)}</div>
+                            <div className="flex items-center space-x-2">
+                                <Select value={`${table.getState().pagination.pageSize}`} onValueChange={(value) => { table.setPageSize(Number(value)) }}><SelectTrigger className="h-8 w-[70px] text-xs"><SelectValue placeholder={table.getState().pagination.pageSize} /></SelectTrigger><SelectContent side="top">{[10, 25, 50, 100, 500, 1000].map(pageSize => (<SelectItem key={pageSize} value={`${pageSize}`}>{pageSize}</SelectItem>))}</SelectContent></Select>
+                                <p className="text-xs">{t('page_x_of_y', table.getState().pagination.pageIndex + 1, table.getPageCount())}</p>
+                                <Button variant="outline" size="sm" onClick={() => table.previousPage()} disabled={!table.getCanPreviousPage()}>{t('previous')}</Button>
+                                <Button variant="outline" size="sm" onClick={() => table.nextPage()} disabled={!table.getCanNextPage()}>{t('next')}</Button>
+                            </div>
+                      </CardFooter>
+                  </Card>
+              </TabsContent>
+               <TabsContent value="schedule" className="mt-4">
+                  <MaintenanceSchedule equipos={inventario || []} onSedeClick={handleSedeClick} panicMode={panicMode} overdueItems={overdueMaintenance.map(item => item.id)} />
+              </TabsContent>
+          </Tabs>
+        </div>
+        <div className={cn("fixed inset-y-0 right-0 z-50 w-full lg:w-1/3 bg-background shadow-2xl transform transition-transform duration-300 ease-in-out border-l border-gray-200 overflow-y-auto", selectedItem ? 'translate-x-0' : 'translate-x-full')}>
+            {selectedItem && (
+                 <ViewModeDisplay
                     item={selectedItem}
-                    onSuccess={onSuccess}
-                    onClose={() =&gt; setSelectedItem(null)}
-                /&gt;
+                    onSuccess={handleFormSuccess}
+                    onClose={() => setSelectedItem(null)}
+                />
             )}
-        &lt;/div&gt;
-      &lt;/div&gt;
+        </div>
+      </div>
   );
 }
-
-    
