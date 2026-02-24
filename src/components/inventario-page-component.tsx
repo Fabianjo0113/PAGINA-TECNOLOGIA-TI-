@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
@@ -511,6 +512,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
   const [columnVisibility, setColumnVisibility] = useState<VisibilityState>(getInitialState().columnVisibility);
   const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
   const [columnOrder, setColumnOrder] = useState<string[]>(getInitialColumnOrder);
+  const [isMultiDeleteOpen, setIsMultiDeleteOpen] = useState(false);
 
   useEffect(() => {
     const state = { sorting, columnFilters, columnVisibility, columnOrder, rowSelection };
@@ -764,7 +766,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
   
   const confirmDeleteMultiple = async () => {
       setIsDeleting(true);
-      const idsToDelete = table.getFilteredSelectedRowModel().rows.map(row => row.original.id);
+      const idsToDelete = table.getSelectedRowModel().rows.map(row => row.original.id);
       const result = await deleteMultipleInventarioEquipos(idsToDelete);
        if (result.success) {
           toast({ title: "Éxito", description: `${result.deletedCount} equipos han sido eliminados.` });
@@ -774,7 +776,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
           toast({ title: "Error", description: result.error, variant: "destructive" });
       }
       setIsDeleting(false);
-      setItemToDelete(null);
+      setIsMultiDeleteOpen(false);
   };
   
   const openNewModal = () => {
@@ -1062,13 +1064,72 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     }
   }
   
+  const onSuccess = useCallback(() => {
+    refreshProducts();
+    handleOpenModal(null);
+  }, [refreshProducts, handleOpenModal]);
+
   return (
     <div className="flex h-full overflow-hidden">
         <div className={cn("flex-grow p-6 overflow-y-auto transition-all duration-300 ease-in-out", selectedItem ? "pr-0" : "pr-6")}>
           <PageHeader
               title={t(pageTitle || 'general_inventory_title' as any)}
               description={t(pageDescription || 'general_inventory_description' as any)}
-          />
+          >
+            <div className="flex items-center gap-2">
+                {selectedCount > 0 && (
+                     <AlertDialog open={isMultiDeleteOpen} onOpenChange={setIsMultiDeleteOpen}>
+                        <AlertDialogTrigger asChild>
+                            <Button variant="destructive" size="sm">
+                                <Trash2 className="mr-2 h-4 w-4" /> {t('delete')} ({selectedCount})
+                            </Button>
+                        </AlertDialogTrigger>
+                         <AlertDialogContent>
+                            <AlertDialogHeader>
+                                <AlertDialogTitle>¿Estás absolutamente seguro?</AlertDialogTitle>
+                                <AlertDialogDescription>
+                                    Esta acción no se puede deshacer. Esto eliminará permanentemente {selectedCount} registro(s).
+                                </AlertDialogDescription>
+                            </AlertDialogHeader>
+                            <ShadcnAlertDialogFooter>
+                                <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                                <AlertDialogAction onClick={confirmDeleteMultiple} className="bg-destructive hover:bg-destructive/90">
+                                    {isDeleting ? <Loader2 className="mr-2 h-4 w-4 animate-spin"/> : null}
+                                    Confirmar Eliminación
+                                </AlertDialogAction>
+                            </ShadcnAlertDialogFooter>
+                        </AlertDialogContent>
+                    </AlertDialog>
+                )}
+                <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                        <Button variant="outline" size="sm"><FileUp className="mr-2 h-4 w-4" />{t('import')}</Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent>
+                        <DropdownMenuItem onSelect={handleCsvImportClick}>Desde CSV (Equipos)</DropdownMenuItem>
+                        <DropdownMenuItem onSelect={handleJsonImportClick}>Desde JSON (Backup)</DropdownMenuItem>
+                    </DropdownMenuContent>
+                </DropdownMenu>
+                
+                <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                        <Button variant="outline" size="sm"><FileDown className="mr-2 h-4 w-4"/>{t('export')}</Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent>
+                        <DropdownMenuItem onSelect={handleExportCsv}>Exportar a CSV</DropdownMenuItem>
+                        <DropdownMenuItem onSelect={handleExportExcel}>Exportar a Excel</DropdownMenuItem>
+                    </DropdownMenuContent>
+                </DropdownMenu>
+
+                <input type="file" ref={csvFileInputRef} onChange={handleCsvFileChange} className="hidden" accept=".csv"/>
+                <input type="file" ref={jsonFileInputRef} onChange={handleJsonFileChange} className="hidden" accept=".json"/>
+
+                <Button onClick={openNewModal} size="sm">
+                    <PlusCircle className="mr-2 h-4 w-4"/>
+                    {t('new_equipment')}
+                </Button>
+            </div>
+          </PageHeader>
           <Tabs defaultValue="grid" value={viewMode} onValueChange={(value) => setViewMode(value as any)}>
               <div className="toolbar-container sticky top-0 z-10 bg-background/95 backdrop-blur-sm -mx-6 px-6 py-4 mb-4 flex flex-col md:flex-row gap-4 items-center border-b">
                 <div className="relative flex-grow">
