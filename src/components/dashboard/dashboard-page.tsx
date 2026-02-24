@@ -1,6 +1,7 @@
+
 "use client";
 
-import { useMemo, useEffect, useState } from 'react';
+import { useMemo, useEffect, useState, useCallback } from 'react';
 import { useAuth } from '@/hooks/use-auth';
 import { useInventory } from '@/contexts/inventory-context';
 import { getActas } from '@/lib/actions/actas';
@@ -20,29 +21,31 @@ import { es } from 'date-fns/locale';
 
 export default function DashboardPageComponent() {
     const { user, userProfile } = useAuth();
-    const { equipos: inventory, loading: inventoryLoading } = useInventory();
+    const { equipos: inventory, loading: inventoryLoading, fetchAllData } = useInventory();
     const [actas, setActas] = useState<ActaData[]>([]);
     const [prestamos, setPrestamos] = useState<PrestamoEquipoData[]>([]);
     const [viaticos, setViaticos] = useState<ViaticosData[]>([]);
     const [loading, setLoading] = useState(true);
 
-    useEffect(() => {
-        const fetchData = async () => {
-            if (user) {
-                setLoading(true);
-                const [actasData, prestamosData, viaticosData] = await Promise.all([
-                    getActas(),
-                    getPrestamosEquipos(),
-                    getViaticos()
-                ]);
-                setActas(actasData);
-                setPrestamos(prestamosData);
-                setViaticos(viaticosData);
-                setLoading(false);
-            }
-        };
-        fetchData();
+    const fetchData = useCallback(async () => {
+        if (user) {
+            setLoading(true);
+            const [actasData, prestamosData, viaticosData] = await Promise.all([
+                getActas(),
+                getPrestamosEquipos(),
+                getViaticos()
+            ]);
+            setActas(actasData);
+            setPrestamos(prestamosData);
+            setViaticos(viaticosData);
+            setLoading(false);
+        }
     }, [user]);
+
+    useEffect(() => {
+        fetchAllData();
+        fetchData();
+    }, [fetchAllData, fetchData]);
 
     const activityData = useMemo(() => {
         const activities: { [key: string]: { actas: number, prestamos: number } } = {};
