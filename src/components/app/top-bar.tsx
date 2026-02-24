@@ -85,12 +85,12 @@ export function TopBar({ onProfileClick }: { onProfileClick: () => void }) {
     const totalNotifications = Object.values(notificationCounts).reduce((a, b) => a + b, 0);
 
   return (
-    <header className="sticky top-0 z-30 flex h-16 w-full items-center justify-between bg-card px-4 sm:px-6 border-b">
+    <header className="sticky top-0 z-30 flex h-16 w-full items-center justify-between bg-[#004AAD] text-white px-4 sm:px-6 border-b border-white/10">
       
       <div className="flex items-center gap-4">
         <Sheet open={isMobileMenuOpen} onOpenChange={setIsMobileMenuOpen}>
             <SheetTrigger asChild>
-                <Button size="icon" variant="ghost" className="lg:hidden text-foreground">
+                <Button size="icon" variant="ghost" className="lg:hidden text-white hover:bg-white/10">
                     <Menu size={20} />
                 </Button>
             </SheetTrigger>
@@ -99,14 +99,14 @@ export function TopBar({ onProfileClick }: { onProfileClick: () => void }) {
             </SheetContent>
         </Sheet>
 
-        <form onSubmit={handleSearch} className="hidden md:flex items-center gap-2 rounded-full bg-muted/60 px-4 py-2 border border-transparent focus-within:border-primary focus-within:ring-1 focus-within:ring-primary/50 transition-all">
-          <Search size={18} className="text-muted-foreground" />
+        <form onSubmit={handleSearch} className="hidden md:flex items-center gap-2 rounded-full bg-white/10 px-4 py-2 border border-transparent focus-within:border-white/50 focus-within:ring-1 focus-within:ring-white/20 transition-all">
+          <Search size={18} className="text-white/70" />
           <input 
             type="text" 
             placeholder={t('search_placeholder')}
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className="bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground w-64"
+            className="bg-transparent text-sm text-white outline-none placeholder:text-gray-300 w-64"
           />
         </form>
       </div>
@@ -115,7 +115,7 @@ export function TopBar({ onProfileClick }: { onProfileClick: () => void }) {
 
         <DropdownMenu>
             <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="icon" className="relative h-10 w-10 text-foreground hover:bg-accent hover:text-accent-foreground">
+                <Button variant="ghost" size="icon" className="relative h-10 w-10 text-white hover:bg-white/10">
                     <Bell size={20} />
                     {totalNotifications > 0 &&
                         <Badge variant="destructive" className="absolute top-1.5 right-1.5 h-5 w-5 justify-center p-0 text-[10px]">
@@ -134,18 +134,18 @@ export function TopBar({ onProfileClick }: { onProfileClick: () => void }) {
             </DropdownMenuContent>
         </DropdownMenu>
 
-        <div className="h-6 w-px bg-border mx-1"></div>
+        <div className="h-6 w-px bg-white/20 mx-1"></div>
 
         <DropdownMenu>
             <DropdownMenuTrigger asChild>
-                 <button className="flex items-center gap-3 cursor-pointer hover:bg-accent p-1 pr-2 rounded-full transition-colors">
+                 <button className="flex items-center gap-3 cursor-pointer hover:bg-white/10 p-1 pr-2 rounded-full transition-colors">
                     <Avatar className="h-9 w-9">
                         <AvatarImage src={userProfile?.photoURL || user?.photoURL || undefined} alt={displayName || 'Avatar'} />
                         <AvatarFallback>{getInitials(displayName)}</AvatarFallback>
                     </Avatar>
                     <div className="hidden flex-col md:flex items-start">
-                        <span className="text-sm font-semibold text-foreground">{displayName}</span>
-                        <span className="text-xs text-muted-foreground capitalize">{roleDisplay}</span>
+                        <span className="text-sm font-semibold text-white">{displayName}</span>
+                        <span className="text-xs text-gray-300 capitalize">{roleDisplay}</span>
                     </div>
                  </button>
             </DropdownMenuTrigger>
