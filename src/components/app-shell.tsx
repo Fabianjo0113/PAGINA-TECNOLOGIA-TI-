@@ -78,7 +78,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             <SideNav />
             <div className="lg:pl-64">
                 <TopBar onProfileClick={handleProfileOpen} />
-                <main className="p-6 bg-[#F4F6FA] min-h-[calc(100vh-4rem)] rounded-tl-3xl">
+                <main className="p-6 bg-[#F4F6FA] min-h-[calc(100vh-4rem)] lg:ml-2">
                     {children}
                 </main>
             </div>

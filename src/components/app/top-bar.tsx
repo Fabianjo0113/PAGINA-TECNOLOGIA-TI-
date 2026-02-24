@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useState, useEffect } from 'react';
@@ -85,7 +86,7 @@ export function TopBar({ onProfileClick }: { onProfileClick: () => void }) {
     const totalNotifications = Object.values(notificationCounts).reduce((a, b) => a + b, 0);
 
   return (
-    <header className="sticky top-0 z-30 flex h-16 w-full items-center justify-between bg-[#004AAD] text-white px-4 sm:px-6 border-b border-white/10">
+    <header className="sticky top-0 z-30 flex h-16 w-full items-center justify-between bg-[#004AAD] text-white px-4 sm:px-6 border-b border-white/10 lg:ml-2 rounded-tl-2xl">
       
       <div className="flex items-center gap-4">
         <Sheet open={isMobileMenuOpen} onOpenChange={setIsMobileMenuOpen}>
