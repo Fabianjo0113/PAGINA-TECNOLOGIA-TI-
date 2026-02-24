@@ -248,6 +248,7 @@ export async function deleteMultipleInventarioEquipos(ids: string[]): Promise<{ 
 
     try {
         await batch.commit();
+        revalidatePath('/inventario');
         return { success: true, deletedCount: ids.length };
     } catch (error: any) {
         console.error("Error deleting multiple inventory items:", error);
@@ -421,8 +422,72 @@ export async function getInventarioEquipos(): Promise<(InventarioEquipoData & { 
   try {
     const collectionRef = collection(db, 'inventario');
     const q = query(collectionRef);
-    const querySnapshot = await getDocs(q);
-    
+    let querySnapshot = await getDocs(q);
+
+    // If the collection is empty, populate it with sample data.
+    if (querySnapshot.empty) {
+        console.log("Inventario vacío, añadiendo datos de ejemplo...");
+        const sampleInventory = [
+            {
+                placa: "MUT-019917",
+                serial: "MXL123456",
+                tipo: "LAPTOP",
+                nombreEquipo: "HP ProBook 440 G8",
+                marca: "HP",
+                modelo: "ProBook 440 G8",
+                usuarioAsignado: "FABIAN JOSE CARBAL GONZALEZ",
+                cedula: "123456789",
+                email: "fcarbal@mutualser.org",
+                regional: "BOLIVAR NORTE",
+                ubicacion: "CARTAGENA",
+                area: "GERENCIA DE TI",
+                discoDuro: "512GB SSD",
+                processorType: "Intel Core i5",
+                memoria: "16GB",
+                sistemaOperativo: "Windows 11 Pro",
+                estado: "ASIGNADO",
+                createdAt: new Date(),
+                dispositivosAdicionales: [
+                    { tipo: 'Monitor', marca: 'Dell', modelo: 'P2419H', serial: 'MN-123', placa: 'P-MN-123' },
+                    { tipo: 'Teclado', marca: 'Logitech', modelo: 'K120', serial: 'KB-456', placa: 'P-KB-456' },
+                    { tipo: 'Mouse', marca: 'Logitech', modelo: 'M90', serial: 'MS-789', placa: 'P-MS-789' }
+                ]
+            },
+            {
+                placa: "MUT-020011",
+                serial: "DELL-789XYZ",
+                tipo: "ESCRITORIO",
+                nombreEquipo: "Dell OptiPlex 7080",
+                marca: "Dell",
+                modelo: "OptiPlex 7080",
+                usuarioAsignado: "USUARIO DE PRUEBA",
+                cedula: "987654321",
+                email: "prueba@mutualser.org",
+                regional: "ATLANTICO",
+                ubicacion: "BARRANQUILLA",
+                area: "OPERACIONES",
+                discoDuro: "1TB HDD",
+                processorType: "Intel Core i7",
+                memoria: "32GB",
+                sistemaOperativo: "Windows 10 Pro",
+                estado: "EN BODEGA",
+                createdAt: new Date(),
+                dispositivosAdicionales: []
+            }
+        ];
+        
+        const batch = writeBatch(db);
+        sampleInventory.forEach(item => {
+            const docId = item.placa; // Use placa as the ID for consistency
+            const docRef = doc(db, "inventario", docId);
+            batch.set(docRef, { ...item, createdAt: Timestamp.fromDate(item.createdAt) });
+        });
+        await batch.commit();
+
+        querySnapshot = await getDocs(q);
+        revalidatePath('/inventario');
+    }
+
     const products = querySnapshot.docs.map(doc => {
       try {
           const data = doc.data();
