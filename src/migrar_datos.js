@@ -112,7 +112,7 @@ fs.createReadStream(ARCHIVO_CSV)
             sistemaOperativo: limpiar(row['Sistema operativo']),
             
             estado: 'ASIGNADO',
-            padreId: null,
+            padreId: null, // Los padres no tienen padre
             createdAt: admin.firestore.FieldValue.serverTimestamp(),
         };
 
@@ -164,7 +164,7 @@ fs.createReadStream(ARCHIVO_CSV)
         }
         
         // --- C. CONTROL DE LOTES (BATCH) ---
-        if (contadorBatch >= 400) {
+        if (contadorBatch >= 400) { // Un poco menos del límite para estar seguros
             await batch.commit();
             totalSubidos += contadorBatch;
             console.log(`   -> Guardados ${totalSubidos} documentos...`);
