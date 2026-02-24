@@ -30,6 +30,7 @@ export default function DashboardPageComponent() {
     const fetchData = useCallback(async () => {
         if (user) {
             setLoading(true);
+            await fetchAllData();
             const [actasData, prestamosData, viaticosData] = await Promise.all([
                 getActas(),
                 getPrestamosEquipos(),
@@ -40,12 +41,11 @@ export default function DashboardPageComponent() {
             setViaticos(viaticosData);
             setLoading(false);
         }
-    }, [user]);
+    }, [user, fetchAllData]);
 
     useEffect(() => {
-        fetchAllData();
         fetchData();
-    }, [fetchAllData, fetchData]);
+    }, [fetchData]);
 
     const activityData = useMemo(() => {
         const activities: { [key: string]: { actas: number, prestamos: number } } = {};
