@@ -3,8 +3,9 @@
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { AppShell } from "@/components/app-shell";
 
-export default function ViaticosManagerPage() {
+function ViaticosManagerPageComponent() {
   return (
     <Card>
       <CardHeader>
@@ -40,4 +41,12 @@ export default function ViaticosManagerPage() {
       </CardContent>
     </Card>
   );
+}
+
+export default function ViaticosManagerPage() {
+    return (
+        <AppShell>
+            <ViaticosManagerPageComponent />
+        </AppShell>
+    );
 }

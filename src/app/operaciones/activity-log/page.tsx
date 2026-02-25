@@ -4,8 +4,9 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
+import { AppShell } from "@/components/app-shell";
 
-export default function ActivityLogPage() {
+function ActivityLogPageComponent() {
   return (
     <Card>
       <CardHeader>
@@ -40,4 +41,12 @@ export default function ActivityLogPage() {
       </CardContent>
     </Card>
   );
+}
+
+export default function ActivityLogPage() {
+    return (
+        <AppShell>
+            <ActivityLogPageComponent />
+        </AppShell>
+    );
 }

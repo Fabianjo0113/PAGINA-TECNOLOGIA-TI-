@@ -3,8 +3,9 @@
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { AppShell } from "@/components/app-shell";
 
-export default function ReportsPage() {
+function ReportsPageComponent() {
   return (
     <Card>
       <CardHeader>
@@ -23,4 +24,12 @@ export default function ReportsPage() {
       </CardContent>
     </Card>
   );
+}
+
+export default function ReportsPage() {
+    return (
+        <AppShell>
+            <ReportsPageComponent />
+        </AppShell>
+    );
 }
