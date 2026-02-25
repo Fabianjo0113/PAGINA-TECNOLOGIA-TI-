@@ -39,7 +39,7 @@ service cloud.firestore {
     
     match /inventario/{itemId} {
       allow read: if isAuthenticated();
-      allow write: if isAdmin();
+      allow write: if isAuthenticated();
     }
     
     match /stockMovements/{movementId} {
@@ -59,6 +59,7 @@ service cloud.firestore {
     match /permissions/{docId} { allow read: if isAuthenticated(); }
     match /sedes/{docId} { allow read: if isAuthenticated(); }
     match /actas/{docId} { allow read, write: if isAuthenticated(); }
+    match /actasEntregaRetiro/{docId} { allow read, write: if isAuthenticated(); }
     match /remisiones/{docId} { allow read, write: if isAuthenticated(); }
     match /prestamosEquipos/{docId} { allow read, write: if isAuthenticated(); }
     match /viaticos/{docId} { allow read, write: if isAuthenticated(); }
