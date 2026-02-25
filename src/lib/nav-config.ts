@@ -4,9 +4,9 @@ import {
 
 export const navConfig = [
     {
-        href: '/',
-        label: 'Inicio',
-        icon: Home,
+        href: '/dashboard',
+        label: 'Dashboard Principal',
+        icon: LayoutDashboard,
         permissions: 'view:dashboard',
     },
     {
@@ -151,7 +151,6 @@ export const navConfig = [
                 icon: LayoutDashboard,
                 permissions: 'view:dashboard',
                 subItems: [
-                    { href: '/dashboard', label: 'Dashboard Principal', icon: Home, permissions: 'view:dashboard' },
                     { href: '/dashboard/operaciones', label: 'Reporte de Operaciones', icon: Wrench, permissions: 'view:dashboard' },
                     { href: '/dashboard/financiero', label: 'Reporte Financiero', icon: DollarSign, permissions: 'view:dashboard' },
                     { href: '/dashboard/operaciones/reporte-semanal', label: 'Reporte Semanal Eficiencia', icon: BarChart, permissions: 'view:dashboard' },
