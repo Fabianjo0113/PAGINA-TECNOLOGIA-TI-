@@ -1,3 +1,4 @@
+
 import {
     Home, FileText, FilePlus, List, PackageOpen, Wrench, Package, Truck, KeyRound, User as UserIcon, Users, Settings, Bell, ShoppingCart, Store, ClipboardCheck, Plane, LayoutDashboard, Briefcase, Wand2, Video, Presentation, Calendar, PackageCheck, Bot, BookOpen, BarChart, FileDiff, MessageSquare, ListPlus, Phone, ArrowRight, ArrowLeft, FileStack, FileBarChart, Archive, LandPlot, Search, Shield, Map, ArrowLeftRight, Recycle, Check, Network, PackagePlus, PackageMinus, Handshake, DollarSign, Workflow, Zap
 } from 'lucide-react';
@@ -8,6 +9,18 @@ export const navConfig = [
         label: 'Dashboard Principal',
         icon: LayoutDashboard,
         permissions: 'view:dashboard',
+    },
+    {
+        label: 'Operaciones',
+        icon: Zap,
+        permissions: 'view:operaciones',
+        subItems: [
+            { href: '/operaciones/planeador', label: 'Planeador Operativo', icon: Calendar, permissions: 'view:operaciones:planeador' },
+            { href: '/operaciones/route-manager', label: 'Gestor de Rutas', icon: Map, permissions: 'view:operaciones:rutas' },
+            { href: '/operaciones/viaticos', label: 'Viáticos Integrados', icon: Plane, permissions: 'view:operaciones:viaticos' },
+            { href: '/operaciones/activity-log', label: 'Registro de Actividades', icon: List, permissions: 'view:operaciones:log' },
+            { href: '/operaciones/reports', label: 'Reportes Operativos', icon: BarChart, permissions: 'view:operaciones:reportes' },
+        ],
     },
     {
         label: 'Gestión y Soporte',
