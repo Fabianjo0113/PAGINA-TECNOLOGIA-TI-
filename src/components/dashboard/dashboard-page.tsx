@@ -10,9 +10,9 @@ import { useAuth } from '@/hooks/use-auth';
 import DashboardLoading from './loading';
 
 export default function DashboardPageComponent() {
-    const { userProfile, loading, userPermissions } = useAuth();
+    const { user, userProfile, loading, userPermissions } = useAuth();
 
-    if (loading || !userProfile) {
+    if (loading) {
         return <DashboardLoading />;
     }
   
