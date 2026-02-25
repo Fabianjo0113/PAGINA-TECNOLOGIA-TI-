@@ -14,7 +14,6 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { LogIn, AlertCircle, Eye, EyeOff, Loader2 } from 'lucide-react';
 import { useAuth } from '@/hooks/use-auth';
 import Image from 'next/image';
-import { AnimatedBackground } from '@/components/ui/animated-background';
 import { AnimatedParticles } from '@/components/ui/animated-particles';
 import { initiateEmailSignIn, onAuthUIError } from '@/firebase/non-blocking-login';
 
@@ -65,8 +64,7 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="relative flex items-center justify-center min-h-screen overflow-hidden p-4">
-        <AnimatedBackground />
+    <div className="relative flex items-center justify-center min-h-screen overflow-hidden p-4 bg-[#e5f0ff]">
         <AnimatedParticles />
         <div className="relative z-10 w-full max-w-md mx-auto bg-[#161623]/80 backdrop-blur-xl border border-white/20 rounded-2xl shadow-2xl overflow-hidden">
             <div className="p-8 md:p-12">
