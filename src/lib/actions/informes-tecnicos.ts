@@ -6,6 +6,7 @@ import { InformeTecnicoDataSchema, type InformeTecnicoData } from '@/lib/schema'
 import { collection, addDoc, getDocs, doc, getDoc, Timestamp, orderBy, query, runTransaction } from 'firebase/firestore';
 import { revalidatePath } from 'next/cache';
 import type { ZodIssue } from 'zod';
+import { toISOStringOrNull } from './utils';
 
 /**
  * Saves a new technical report to Firestore.
@@ -74,15 +75,15 @@ export async function getInformesTecnicos(): Promise<(InformeTecnicoData & { id:
       return {
         id: doc.id,
         ...docData,
-        fechaInforme: (docData.fechaInforme as Timestamp)?.toDate(),
-        fechaEntregaEquipo: (docData.fechaEntregaEquipo as Timestamp)?.toDate(),
-        fechaHoraEvento: (docData.fechaHoraEvento as Timestamp)?.toDate(),
-        fechaCreacion: (docData.fechaCreacion as Timestamp)?.toDate(),
+        fechaInforme: toISOStringOrNull(docData.fechaInforme),
+        fechaEntregaEquipo: toISOStringOrNull(docData.fechaEntregaEquipo),
+        fechaHoraEvento: toISOStringOrNull(docData.fechaHoraEvento),
+        fechaCreacion: toISOStringOrNull(docData.fechaCreacion),
       } as InformeTecnicoData & { id: string };
     });
 
     // Sort in code
-    data.sort((a, b) => (new Date(b.fechaCreacion as Date).getTime() || 0) - (new Date(a.fechaCreacion as Date).getTime() || 0));
+    data.sort((a, b) => (new Date(b.fechaCreacion as string).getTime() || 0) - (new Date(a.fechaCreacion as string).getTime() || 0));
     return data;
 
   } catch (error) {
@@ -105,10 +106,10 @@ export async function getInformeTecnico(id: string): Promise<(InformeTecnicoData
       return {
         id: docSnap.id,
         ...data,
-        fechaInforme: (data.fechaInforme as Timestamp)?.toDate(),
-        fechaEntregaEquipo: (data.fechaEntregaEquipo as Timestamp)?.toDate(),
-        fechaHoraEvento: (data.fechaHoraEvento as Timestamp)?.toDate(),
-        fechaCreacion: (data.fechaCreacion as Timestamp)?.toDate(),
+        fechaInforme: toISOStringOrNull(data.fechaInforme),
+        fechaEntregaEquipo: toISOStringOrNull(data.fechaEntregaEquipo),
+        fechaHoraEvento: toISOStringOrNull(data.fechaHoraEvento),
+        fechaCreacion: toISOStringOrNull(data.fechaCreacion),
       } as InformeTecnicoData & { id: string };
     }
     return null;

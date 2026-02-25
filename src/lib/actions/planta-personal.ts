@@ -7,6 +7,7 @@ import { collection, addDoc, getDocs, doc, Timestamp, orderBy, query, where, lim
 import { revalidatePath } from 'next/cache';
 import type { ZodIssue } from 'zod';
 import { lideresDeProceso } from '@/lib/options';
+import { toISOStringOrNull } from './utils';
 
 export async function savePlantaPersonal(data: Omit<PlantaPersonalData, 'id' | 'createdAt'>, id?: string): Promise<{ success: boolean; id?: string; error?: string; issues?: ZodIssue[] }> {
     const validation = PlantaPersonalSchema.omit({ id: true, createdAt: true }).safeParse(data);
@@ -36,11 +37,13 @@ export async function getPlantaPersonal(): Promise<(PlantaPersonalData & { id: s
     try {
         const personalCollection = collection(db, 'planta-personal');
         const q = query(personalCollection);
-        let querySnapshot = await getDocs(q);
+        const querySnapshot = await getDocs(q);
 
         if (querySnapshot.empty) {
             console.log("Colección 'planta-personal' vacía. Sembrando datos iniciales...");
             const batch = writeBatch(db);
+            const seededData: (PlantaPersonalData & { id: string })[] = [];
+
             lideresDeProceso.forEach((lider, index) => {
                 const docRef = doc(personalCollection); // Auto-generate ID
                 const nameParts = lider.nombre.split(' ');
@@ -56,18 +59,30 @@ export async function getPlantaPersonal(): Promise<(PlantaPersonalData & { id: s
                     nombre_centro_costo: lider.area,
                     correo: email,
                 };
-                batch.set(docRef, { ...personalData, createdAt: Timestamp.now() });
+                const now = new Date();
+                batch.set(docRef, { ...personalData, createdAt: Timestamp.fromDate(now) });
+
+                seededData.push({
+                    id: docRef.id,
+                    ...personalData,
+                    createdAt: now.toISOString(),
+                });
             });
+            
             await batch.commit();
             console.log("Datos iniciales de personal sembrados.");
-            // Re-fetch data
-            querySnapshot = await getDocs(q);
+            
+            return seededData.sort((a, b) => (a.apellidos || '').localeCompare(b.apellidos || ''));
         }
 
-        const data = querySnapshot.docs.map(doc => ({
-            id: doc.id,
-            ...doc.data()
-        } as PlantaPersonalData & { id: string }));
+        const data = querySnapshot.docs.map(doc => {
+            const docData = doc.data();
+            return {
+                id: doc.id,
+                ...docData,
+                createdAt: toISOStringOrNull(docData.createdAt),
+            } as PlantaPersonalData & { id: string };
+        });
 
         data.sort((a, b) => (a.apellidos || '').localeCompare(b.apellidos || ''));
         

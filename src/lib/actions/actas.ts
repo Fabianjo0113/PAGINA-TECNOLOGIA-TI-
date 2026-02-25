@@ -8,19 +8,7 @@ import { revalidatePath } from 'next/cache';
 import type { ZodIssue } from 'zod';
 import { getInventarioEquipos, updateInventarioEquipo, findInventarioByIdentifier } from './inventory';
 import { scheduleNextMaintenance } from './maintenance-schedule';
-
-// Helper to convert Firestore Timestamp or other date formats to an ISO string, or null.
-const toISOStringOrNull = (date: any): string | null => {
-    if (!date) return null;
-    if (date instanceof Timestamp) return date.toDate().toISOString();
-    if (date instanceof Date) return date.toISOString();
-    if (typeof date === 'string' || typeof date === 'number') {
-        const d = new Date(date);
-        if (!isNaN(d.getTime())) return d.toISOString();
-    }
-    return null;
-};
-
+import { toISOStringOrNull } from './utils';
 
 export async function saveActa(data: ActaData): Promise<{ id?: string; consecutivoPlaceholder?: string; error?: string; issues?: ZodIssue[] }> {
   const validation = ActaDataSchema.safeParse(data);

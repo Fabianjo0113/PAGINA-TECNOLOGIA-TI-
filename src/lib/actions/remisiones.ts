@@ -6,6 +6,7 @@ import { RemisionDataSchema, type RemisionData, type InventarioEquipoData } from
 import { collection, addDoc, getDocs, doc, getDoc, Timestamp, orderBy, query, runTransaction, updateDoc, deleteDoc, where, writeBatch } from 'firebase/firestore';
 import { revalidatePath } from 'next/cache';
 import type { ZodIssue } from 'zod';
+import { toISOStringOrNull } from './utils';
 
 /**
  * Saves a new remission guide to Firestore.
@@ -87,8 +88,8 @@ export async function getRemisiones(
       return {
         id: doc.id,
         ...docData,
-        fechaCreacion: (docData.fechaCreacion as Timestamp)?.toDate(),
-        fechaSolicitud: (docData.fechaSolicitud as Timestamp)?.toDate(),
+        fechaCreacion: toISOStringOrNull(docData.fechaCreacion),
+        fechaSolicitud: toISOStringOrNull(docData.fechaSolicitud),
       } as RemisionData & { id: string };
     });
 
@@ -100,7 +101,7 @@ export async function getRemisiones(
     }
     
     // Sort in code
-    data.sort((a, b) => (new Date(b.fechaCreacion as Date).getTime() || 0) - (new Date(a.fechaCreacion as Date).getTime() || 0));
+    data.sort((a, b) => (new Date(b.fechaCreacion as string).getTime() || 0) - (new Date(a.fechaCreacion as string).getTime() || 0));
     return data;
     
   } catch (error) {
@@ -124,8 +125,8 @@ export async function getRemision(id: string): Promise<(RemisionData & { id: str
       return {
         id: docSnap.id,
         ...data,
-        fechaCreacion: (data.fechaCreacion as Timestamp)?.toDate(),
-        fechaSolicitud: (data.fechaSolicitud as Timestamp)?.toDate(),
+        fechaCreacion: toISOStringOrNull(data.fechaCreacion),
+        fechaSolicitud: toISOStringOrNull(data.fechaSolicitud),
       } as RemisionData & { id: string };
     } else {
       return null;

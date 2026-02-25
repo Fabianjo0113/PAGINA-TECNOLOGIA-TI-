@@ -6,6 +6,7 @@ import { SatisfaccionMantenimientoSchema, type SatisfaccionMantenimientoData, En
 import { collection, addDoc, getDocs, doc, Timestamp, orderBy, query, runTransaction, updateDoc, where, limit, deleteDoc } from 'firebase/firestore';
 import { revalidatePath } from 'next/cache';
 import type { ZodIssue } from 'zod';
+import { toISOStringOrNull } from './utils';
 
 export async function saveSatisfaccionMantenimiento(data: SatisfaccionMantenimientoData): Promise<{ success: boolean, id?: string; error?: string; issues?: ZodIssue[] }> {
   const validation = SatisfaccionMantenimientoSchema.safeParse(data);
@@ -46,7 +47,7 @@ export async function getSatisfaccionSurveys(): Promise<(SatisfaccionMantenimien
       return {
         id: doc.id,
         ...docData,
-        fechaCreacion: (docData.fechaCreacion as Timestamp)?.toDate(),
+        fechaCreacion: toISOStringOrNull(docData.fechaCreacion),
       } as SatisfaccionMantenimientoData & { id: string };
     });
 
@@ -68,7 +69,7 @@ export async function getSatisfaccionMantenimiento(actaId: string): Promise<Sati
         const data = docSnap.data();
         return {
             ...data,
-            fechaCreacion: (data.fechaCreacion as Timestamp)?.toDate(),
+            fechaCreacion: toISOStringOrNull(data.fechaCreacion),
         } as SatisfaccionMantenimientoData;
     } catch (error) {
         console.error("Error fetching satisfaction survey by actaId: ", error);
@@ -83,7 +84,7 @@ export async function getEncuestaPreguntas(): Promise<(EncuestaPreguntaData & { 
     const querySnapshot = await getDocs(q);
     const data = querySnapshot.docs.map(doc => {
       const docData = doc.data();
-      return { id: doc.id, ...docData } as EncuestaPreguntaData & { id: string };
+      return { id: doc.id, ...docData, createdAt: toISOStringOrNull(docData.createdAt) } as EncuestaPreguntaData & { id: string };
     });
     // Sort in code
     data.sort((a, b) => (a.createdAt && b.createdAt) ? new Date(a.createdAt as Date).getTime() - new Date(b.createdAt as Date).getTime() : 0);
