@@ -1,4 +1,3 @@
-
 "use client";
 
 import React from 'react';
@@ -10,14 +9,16 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Save, Loader2, CalendarIcon } from 'lucide-react';
+import { cn } from '@/lib/utils';
 
 interface PersonalFormProps {
     initialData?: Partial<PlantaPersonalData>;
     onSubmit: (data: PlantaPersonalData) => Promise<void>;
     isLoading?: boolean;
+    className?: string;
 }
 
-export function PersonalForm({ initialData, onSubmit, isLoading = false }: PersonalFormProps) {
+export function PersonalForm({ initialData, onSubmit, isLoading = false, className }: PersonalFormProps) {
     const form = useForm<PlantaPersonalData>({
         resolver: zodResolver(PlantaPersonalSchema),
         defaultValues: {
@@ -31,9 +32,21 @@ export function PersonalForm({ initialData, onSubmit, isLoading = false }: Perso
         },
     });
 
+    React.useEffect(() => {
+        form.reset({
+            identificacion: '',
+            nombres: '',
+            apellidos: '',
+            descripcion_cargo: '',
+            nombre_centro_costo: '',
+            correo: '',
+            ...initialData,
+        });
+    }, [initialData, form]);
+
     return (
         <Form {...form}>
-            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+            <form id="personal-form" onSubmit={form.handleSubmit(onSubmit)} className={cn("space-y-4", className)}>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <FormField control={form.control} name="identificacion" render={({ field }) => (
                         <FormItem><FormLabel>Identificación</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
@@ -58,16 +71,7 @@ export function PersonalForm({ initialData, onSubmit, isLoading = false }: Perso
                         <FormItem><FormLabel>Nombre Centro de Costo</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
                     )} />
                 </div>
-                
-                <div className="flex justify-end pt-4">
-                    <Button type="submit" disabled={isLoading}>
-                        {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
-                        Guardar Empleado
-                    </Button>
-                </div>
             </form>
         </Form>
     );
 }
-
-    

@@ -28,6 +28,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select';
 import type { UserProfileData } from '@/lib/schema';
 import { AppShell } from '@/components/app-shell';
+import { Save } from 'lucide-react';
 
 function PlantaPersonalPageComponent() {
     const [personal, setPersonal] = useState<(PlantaPersonalData & { id: string })[]>([]);
@@ -239,9 +240,7 @@ function PlantaPersonalPageComponent() {
         { id: 'actions', enableHiding: false, cell: ({ row }) => (
             <div className="text-right">
               <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button variant="ghost" className="h-8 w-8 p-0"><span className="sr-only">Abrir menú</span><MoreHorizontal className="h-4 w-4" /></Button>
-                </DropdownMenuTrigger>
+                <DropdownMenuTrigger asChild><Button variant="ghost" className="h-8 w-8 p-0"><span className="sr-only">Abrir menú</span><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger>
                 <DropdownMenuContent align="end">
                   <DropdownMenuItem onClick={() => openEditDialog(row.original)}><Pencil className="mr-2 h-4 w-4" /> Editar</DropdownMenuItem>
                   <DropdownMenuItem className="text-destructive focus:text-destructive" onClick={() => setItemToDelete(row.original)}><Trash2 className="mr-2 h-4 w-4" /> Eliminar</DropdownMenuItem>
@@ -400,18 +399,27 @@ function PlantaPersonalPageComponent() {
                   </AlertDialogContent>
                 </AlertDialog>
                 
-                <Dialog open={isFormOpen} onOpenChange={(isOpen) => {
-                  if (!isOpen) {
-                    setEditingPersonal(null);
-                  }
-                  setIsFormOpen(isOpen);
-                }}>
-                    <DialogContent className="max-w-4xl p-0">
-                         <PersonalForm 
+                <Dialog open={isFormOpen} onOpenChange={setIsFormOpen}>
+                    <DialogContent className="max-w-2xl">
+                        <DialogHeader>
+                            <DialogTitle>{editingPersonal ? 'Editar Funcionario' : 'Añadir Nuevo Funcionario'}</DialogTitle>
+                            <DialogDescription>
+                                {editingPersonal ? 'Modifica los datos del funcionario.' : 'Completa los datos para registrar un nuevo empleado en la planta de personal.'}
+                            </DialogDescription>
+                        </DialogHeader>
+                        <PersonalForm 
                             onSubmit={handleFormSubmit}
                             initialData={editingPersonal || undefined}
                             isLoading={isSaving}
-                         />
+                            className="py-4"
+                        />
+                         <DialogModalFooter>
+                            <Button type="button" variant="outline" onClick={() => setIsFormOpen(false)}>Cancelar</Button>
+                            <Button type="submit" form="personal-form" disabled={isSaving}>
+                                {isSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                                {editingPersonal ? 'Guardar Cambios' : 'Crear Funcionario'}
+                            </Button>
+                        </DialogModalFooter>
                     </DialogContent>
                 </Dialog>
 

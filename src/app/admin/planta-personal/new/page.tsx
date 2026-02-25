@@ -8,8 +8,8 @@ import { savePlantaPersonal } from '@/lib/actions/planta-personal';
 import { useToast } from "@/hooks/use-toast";
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
-import { ArrowLeft } from 'lucide-react';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { ArrowLeft, Save, Loader2 } from 'lucide-react';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
 import { AppShell } from '@/components/app-shell';
 
 function NewPlantaPersonalPageComponent() {
@@ -58,6 +58,12 @@ function NewPlantaPersonalPageComponent() {
             isLoading={isLoading} 
           />
         </CardContent>
+        <CardFooter>
+            <Button type="submit" form="personal-form" disabled={isLoading} className="ml-auto">
+              {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
+              Guardar Empleado
+            </Button>
+        </CardFooter>
       </Card>
     </div>
   );
