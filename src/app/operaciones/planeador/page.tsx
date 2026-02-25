@@ -22,7 +22,7 @@ const statuses: TaskStatus[] = ['PENDIENTE', 'EN CURSO', 'EN ESPERA', 'COMPLETAD
 
 function PlaneadorPageComponent() {
     const { user } = useAuth();
-    const { equipos: inventory, loading: inventoryLoading } = useInventory();
+    const { equipos: inventory, loading: inventoryLoading, fetchAllData: fetchInventoryData } = useInventory();
     const [tasks, setTasks] = useState<(TaskData & { id: string })[]>([]);
     const [users, setUsers] = useState<UserProfileData[]>([]);
     const [loading, setLoading] = useState(true);
@@ -41,10 +41,12 @@ function PlaneadorPageComponent() {
     const fetchAllData = useCallback(async () => {
         setLoading(true);
         try {
-            const [tasksData, usersData] = await Promise.all([
-                getTasks(),
-                getUsers(),
-            ]);
+            const tasksPromise = getTasks();
+            const usersPromise = getUsers();
+            const inventoryPromise = fetchInventoryData();
+
+            const [tasksData, usersData] = await Promise.all([tasksPromise, usersPromise, inventoryPromise]);
+            
             setTasks(tasksData);
             setUsers(usersData);
         } catch (error) {
@@ -53,7 +55,7 @@ function PlaneadorPageComponent() {
         } finally {
             setLoading(false);
         }
-    }, [toast]);
+    }, [toast, fetchInventoryData]);
 
     useEffect(() => {
         fetchAllData();
