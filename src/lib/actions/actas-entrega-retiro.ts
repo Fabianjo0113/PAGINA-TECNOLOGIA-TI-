@@ -34,7 +34,7 @@ export async function saveEntregaRetiroActa(data: EntregaRetiroActaData): Promis
         nextConsecutivoValue = (counterSnap.data().currentValue || 0) + 1;
       }
 
-      const consecutivoFormatted = `AER-${String(nextValue).padStart(5, '0')}`;
+      const consecutivoFormatted = `AER-${String(nextConsecutivoValue).padStart(5, '0')}`;
       consecutivoFormattedForToast = consecutivoFormatted;
 
       const { firmas, ...restOfData } = validation.data;
