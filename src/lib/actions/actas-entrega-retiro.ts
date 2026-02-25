@@ -2,11 +2,11 @@
 'use server';
 
 import { db } from '@/lib/firebase';
-import { EntregaRetiroActaDataSchema, type EntregaRetiroActaData } from '@/lib/schema';
+import { EntregaRetiroActaDataSchema, type EntregaRetiroActaData, type InventarioEquipoData } from '@/lib/schema';
 import { collection, addDoc, getDocs, doc, getDoc, Timestamp, orderBy, query, runTransaction, updateDoc, writeBatch } from 'firebase/firestore';
 import { revalidatePath } from 'next/cache';
 import type { ZodIssue } from 'zod';
-import { getInventarioEquipos } from './inventory';
+import { findInventarioByIdentifier, updateInventarioEquipo } from './inventory';
 import { toISOStringOrNull } from './utils';
 
 /**
@@ -34,7 +34,7 @@ export async function saveEntregaRetiroActa(data: EntregaRetiroActaData): Promis
         nextConsecutivoValue = (counterSnap.data().currentValue || 0) + 1;
       }
 
-      const consecutivoFormatted = `AER-${String(nextConsecutivoValue).padStart(5, '0')}`;
+      const consecutivoFormatted = `AER-${String(nextValue).padStart(5, '0')}`;
       consecutivoFormattedForToast = consecutivoFormatted;
 
       const { firmas, ...restOfData } = validation.data;
@@ -62,42 +62,59 @@ export async function saveEntregaRetiroActa(data: EntregaRetiroActaData): Promis
 
       return newActaRef.id;
     });
-    
-    // This part of the logic seems better placed in the inventory update actions.
-    // For now, it's kept as per the original structure, but consider refactoring.
-    if (validation.data.tipo === 'ENTREGA' && validation.data.equipo) {
-        const allInventory = await getInventarioEquipos();
-        const inventorySerials = new Set(allInventory.map(item => item.serial?.toLowerCase()));
-        const batch = writeBatch(db);
 
-        const equipo = validation.data.equipo.portatil;
-        const serial = equipo.sn?.trim().toLowerCase();
-        if (serial && !inventorySerials.has(serial)) {
-            console.log(`Equipment with serial ${serial} not found in inventory. Adding it from delivery act.`);
-            const newInventoryItemRef = doc(collection(db, 'inventario'));
-            const newItemPayload = {
-                tipo: validation.data.equipo.nombreEquipo || 'Equipo Portatil',
-                marca: equipo.marca || 'Desconocido',
-                modelo: equipo.modelo || 'Desconocido',
-                serial: equipo.sn,
-                placa: equipo.placa || '',
-                nombreEquipo: validation.data.equipo.nombreEquipo || `${equipo.marca} ${equipo.modelo}`,
-                usuarioAsignado: validation.data.usuario?.nombre || 'No asignado',
-                cedula: validation.data.usuario?.cc || '',
-                regional: validation.data.ubicacion?.regional || 'No especificada',
-                ubicacion: validation.data.ubicacion?.sede || 'No especificada',
-                area: validation.data.ubicacion?.area || '',
-                estado: 'Activo',
-                createdAt: Timestamp.now(),
+    // Automatically update inventory based on the act type
+    const equipoPrincipal = validation.data.equipo?.portatil;
+    const identifier = equipoPrincipal?.sn?.trim() || equipoPrincipal?.placa?.trim();
+
+    if (identifier) {
+        const existingItem = await findInventarioByIdentifier(identifier);
+        const tipoActa = validation.data.tipo;
+
+        if (tipoActa === 'ENTREGA') {
+            const payload: Partial<InventarioEquipoData> = {
+                usuarioAsignado: validation.data.usuario?.nombre,
+                cedula: validation.data.usuario?.cc,
+                ubicacion: validation.data.ubicacion?.sede,
+                regional: validation.data.ubicacion?.regional,
+                area: validation.data.ubicacion?.area,
+                estado: 'ASIGNADO',
             };
-            batch.set(newInventoryItemRef, newItemPayload);
-            await batch.commit();
-            revalidatePath('/inventario');
+
+            if (existingItem) {
+                // Update existing item
+                await updateInventarioEquipo(existingItem.id, payload, 'system', `Asignado a usuario por Acta de Entrega ${consecutivoFormattedForToast}`);
+            } else {
+                // Create new item if it doesn't exist
+                const newItemData: InventarioEquipoData = {
+                    ...payload,
+                    tipo: validation.data.equipo?.nombreEquipo || 'Equipo Portatil',
+                    marca: equipoPrincipal?.marca || 'Desconocido',
+                    modelo: equipoPrincipal?.modelo || 'Desconocido',
+                    serial: equipoPrincipal?.sn || '',
+                    placa: equipoPrincipal?.placa || '',
+                    nombreEquipo: `${equipoPrincipal?.marca || 'Equipo'} ${equipoPrincipal?.modelo || ''}`.trim(),
+                    createdAt: new Date(),
+                } as InventarioEquipoData;
+                
+                await addDoc(collection(db, 'inventario'), { ...newItemData, createdAt: Timestamp.now() });
+            }
+        } else if (tipoActa === 'RETIRO') {
+            if (existingItem) {
+                const payload: Partial<InventarioEquipoData> = {
+                    usuarioAsignado: "BODEGA TI",
+                    cedula: '',
+                    estado: 'EN BODEGA',
+                };
+                await updateInventarioEquipo(existingItem.id, payload, 'system', `Retirado a bodega por Acta de Retiro ${consecutivoFormattedForToast}`);
+            }
         }
     }
 
+
     revalidatePath('/'); 
     revalidatePath('/actas/entrega-retiro');
+    revalidatePath('/inventario');
     revalidatePath(`/actas/entrega-retiro/${newActaId}`);
     return { id: newActaId, consecutivoPlaceholder: consecutivoFormattedForToast };
 
