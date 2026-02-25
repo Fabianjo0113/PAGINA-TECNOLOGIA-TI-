@@ -1,5 +1,6 @@
 
 "use client";
+import React from 'react';
 import { useActa } from '@/store/actaStore';
 import { Card, CardContent, CardHeader, CardTitle } from '../ui/card';
 import { Label } from '../ui/label';
