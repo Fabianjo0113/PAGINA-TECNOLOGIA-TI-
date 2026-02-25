@@ -6,6 +6,7 @@ import { PlantaPersonalSchema, type PlantaPersonalData } from '@/lib/schema';
 import { collection, addDoc, getDocs, doc, Timestamp, orderBy, query, where, limit, deleteDoc, writeBatch, updateDoc } from 'firebase/firestore';
 import { revalidatePath } from 'next/cache';
 import type { ZodIssue } from 'zod';
+import { lideresDeProceso } from '@/lib/options';
 
 export async function savePlantaPersonal(data: Omit<PlantaPersonalData, 'id' | 'createdAt'>, id?: string): Promise<{ success: boolean; id?: string; error?: string; issues?: ZodIssue[] }> {
     const validation = PlantaPersonalSchema.omit({ id: true, createdAt: true }).safeParse(data);
@@ -34,14 +35,40 @@ export async function savePlantaPersonal(data: Omit<PlantaPersonalData, 'id' | '
 export async function getPlantaPersonal(): Promise<(PlantaPersonalData & { id: string })[]> {
     try {
         const personalCollection = collection(db, 'planta-personal');
-        const q = query(personalCollection); // Eliminado orderBy
-        const querySnapshot = await getDocs(q);
+        const q = query(personalCollection);
+        let querySnapshot = await getDocs(q);
+
+        if (querySnapshot.empty) {
+            console.log("Colección 'planta-personal' vacía. Sembrando datos iniciales...");
+            const batch = writeBatch(db);
+            lideresDeProceso.forEach((lider, index) => {
+                const docRef = doc(personalCollection); // Auto-generate ID
+                const nameParts = lider.nombre.split(' ');
+                const nombres = nameParts.length > 2 ? nameParts.slice(0, 2).join(' ') : nameParts[0] || '';
+                const apellidos = nameParts.length > 2 ? nameParts.slice(2).join(' ') : nameParts.slice(1).join(' ');
+                const email = `${(nombres.split(' ')[0] || '').toLowerCase()}.${(apellidos.split(' ')[0] || '').toLowerCase()}@mutualser.org`.replace(/\s/g, '');
+
+                const personalData: Omit<PlantaPersonalData, 'id' | 'createdAt'> = {
+                    identificacion: `10000000${index}`,
+                    nombres: nombres,
+                    apellidos: apellidos,
+                    descripcion_cargo: lider.cargo,
+                    nombre_centro_costo: lider.area,
+                    correo: email,
+                };
+                batch.set(docRef, { ...personalData, createdAt: Timestamp.now() });
+            });
+            await batch.commit();
+            console.log("Datos iniciales de personal sembrados.");
+            // Re-fetch data
+            querySnapshot = await getDocs(q);
+        }
+
         const data = querySnapshot.docs.map(doc => ({
             id: doc.id,
             ...doc.data()
         } as PlantaPersonalData & { id: string }));
 
-        // Ordenar en el código del servidor
         data.sort((a, b) => (a.apellidos || '').localeCompare(b.apellidos || ''));
         
         return data;
