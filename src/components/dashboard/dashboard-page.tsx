@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useMemo } from 'react';
+import React, { useEffect, useState, useMemo } from 'react';
 import { getPendingViaticosCount, getPendingOrdersCount, getUpcomingMaintenanceCount } from '@/lib/actions/notifications';
 import { getTasks } from '@/lib/actions/tasks';
 import { getPrestamosEquipos } from '@/lib/actions/prestamos';
@@ -62,7 +62,7 @@ export default function DashboardPageComponent() {
     });
     const [taskPriorities, setTaskPriorities] = useState([]);
     const [loading, setLoading] = useState(true);
-    const [dateRange, setDateRange] = React.useState<DateRange | undefined>({
+    const [dateRange, setDateRange] = useState<DateRange | undefined>({
       from: subDays(new Date(), 29),
       to: new Date(),
     })
