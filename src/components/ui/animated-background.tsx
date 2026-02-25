@@ -1,7 +1,13 @@
+
 "use client";
 
 export function AnimatedBackground() {
   return (
-    <div className="bg-[#e5f0ff] h-full w-full absolute top-0 z-[-1]"></div>
+    <div 
+      className="h-full w-full absolute top-0 z-[-2] bg-cover bg-center"
+      style={{backgroundImage: "url('https://i.ibb.co/tM18ZMd/FONDO-DE-SOPORTE-TECNICO.png')"}}
+    >
+      <div className="absolute inset-0 bg-blue-900/40 backdrop-blur-sm" />
+    </div>
   );
 }

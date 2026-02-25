@@ -16,6 +16,7 @@ import { useAuth } from '@/hooks/use-auth';
 import Image from 'next/image';
 import { AnimatedParticles } from '@/components/ui/animated-particles';
 import { initiateEmailSignIn, onAuthUIError } from '@/firebase/non-blocking-login';
+import { AnimatedBackground } from '@/components/ui/animated-background';
 
 const loginSchema = z.object({
   email: z.string().email("Por favor, introduce un correo válido."),
@@ -64,7 +65,8 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="relative flex items-center justify-center min-h-screen overflow-hidden p-4 bg-[#e5f0ff]">
+    <div className="relative flex items-center justify-center min-h-screen overflow-hidden p-4">
+        <AnimatedBackground />
         <AnimatedParticles />
         <div className="relative z-10 w-full max-w-md mx-auto bg-[#161623]/80 backdrop-blur-xl border border-white/20 rounded-2xl shadow-2xl overflow-hidden">
             <div className="p-8 md:p-12">
@@ -128,7 +130,7 @@ export default function LoginPage() {
                 </Form>
 
                  <div className="mt-8 text-center text-xs text-gray-400">
-                    <p>¿No tienes una cuenta? <Link href="/signup" className="font-medium text-[#0ef] hover:underline">Crea una aquí</Link></p>
+                    <p>¿Ya tienes una cuenta? <Link href="/signup" className="font-medium text-[#0ef] hover:underline">Crea una aquí</Link></p>
                 </div>
             </div>
         </div>
