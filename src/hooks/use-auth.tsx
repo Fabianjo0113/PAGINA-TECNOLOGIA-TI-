@@ -84,61 +84,69 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }, []);
 
     useEffect(() => {
-        if (!auth) return;
+        if (!auth) {
+            setLoading(false); // Stop loading if auth service isn't available
+            return;
+        }
         
         const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
-            setLoading(true);
-            setUser(currentUser);
+            try {
+                setUser(currentUser);
 
-            if (currentUser) {
-                let profile = await getUserProfile(currentUser.uid);
-                
-                if (!profile) {
-                    const isSuperAdmin = currentUser.email?.toLowerCase() === ADMIN_EMAIL.toLowerCase();
-                    const nameParts = currentUser.displayName?.split(' ') || [];
+                if (currentUser) {
+                    let profile = await getUserProfile(currentUser.uid);
                     
-                    const newProfileData: Omit<UserProfileData, 'id'> = {
-                        email: currentUser.email!,
-                        displayName: currentUser.displayName || currentUser.email?.split('@')[0] || 'Nuevo Usuario',
-                        photoURL: currentUser.photoURL || '',
-                        createdAt: Timestamp.now(),
-                        role: isSuperAdmin ? ['admin'] : ['usuario'],
-                        firstName: nameParts[0] || '',
-                        lastName: nameParts.slice(1).join(' '),
-                        cargo: '',
-                        location: '',
-                        phoneNumber: '',
-                        documentoIdentidad: '',
-                        dependencia: '',
-                        nombreSuperior: '',
-                        cargoSuperior: '',
-                        individualPermissions: [],
-                    };
-
-                    try {
-                        const userDocRef = doc(db, 'users', currentUser.uid);
-                        await setDoc(userDocRef, newProfileData);
+                    if (!profile) {
+                        const isSuperAdmin = currentUser.email?.toLowerCase() === ADMIN_EMAIL.toLowerCase();
+                        const nameParts = currentUser.displayName?.split(' ') || [];
                         
-                        profile = {
-                            id: currentUser.uid,
-                            ...newProfileData,
-                            createdAt: newProfileData.createdAt.toDate().toISOString(),
+                        const newProfileData: Omit<UserProfileData, 'id'> = {
+                            email: currentUser.email!,
+                            displayName: currentUser.displayName || currentUser.email?.split('@')[0] || 'Nuevo Usuario',
+                            photoURL: currentUser.photoURL || '',
+                            createdAt: Timestamp.now(),
+                            role: isSuperAdmin ? ['admin'] : ['usuario'],
+                            firstName: nameParts[0] || '',
+                            lastName: nameParts.slice(1).join(' '),
+                            cargo: '',
+                            location: '',
+                            phoneNumber: '',
+                            documentoIdentidad: '',
+                            dependencia: '',
+                            nombreSuperior: '',
+                            cargoSuperior: '',
+                            individualPermissions: [],
                         };
-                    } catch (error) {
-                         console.error("Failed to create user profile:", error);
-                         profile = null;
-                         // Removed client-side error emitter from server action context
+
+                        try {
+                            const userDocRef = doc(db, 'users', currentUser.uid);
+                            await setDoc(userDocRef, newProfileData);
+                            
+                            profile = {
+                                id: currentUser.uid,
+                                ...newProfileData,
+                                createdAt: (newProfileData.createdAt as Timestamp).toDate().toISOString(),
+                            };
+                        } catch (error) {
+                             console.error("Failed to create user profile:", error);
+                             profile = null;
+                        }
                     }
+                    
+                    setUserProfile(profile);
+                    const permissions = await fetchUserPermissions(profile, currentUser);
+                    setUserPermissions(permissions);
+                } else {
+                    setUserProfile(null);
+                    setUserPermissions(new Set());
                 }
-                
-                setUserProfile(profile);
-                const permissions = await fetchUserPermissions(profile, currentUser);
-                setUserPermissions(permissions);
-            } else {
+            } catch (error) {
+                console.error("Error during auth state change processing:", error);
                 setUserProfile(null);
                 setUserPermissions(new Set());
+            } finally {
+                setLoading(false); // This is the crucial part.
             }
-            setLoading(false);
         });
 
         return () => unsubscribe();
