@@ -11,6 +11,8 @@ import { subDays, isWithinInterval } from 'date-fns';
 import type { ActaData, SatisfaccionMantenimientoData } from '@/lib/schema';
 import { getInitials } from '@/lib/utils';
 import { Separator } from '@/components/ui/separator';
+import { AppShell } from '@/components/app-shell';
+
 
 interface Stats {
   completedActs: number;
@@ -30,7 +32,7 @@ const StatCard = ({ title, value, icon: Icon }: { title: string; value: string |
     </Card>
 );
 
-export default function ReporteSemanalPage() {
+function ReporteSemanalPageComponent() {
   const [stats, setStats] = useState<Stats | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -48,14 +50,14 @@ export default function ReporteSemanalPage() {
       const recentActas = actas.filter(acta => 
         acta.status === 'Finalizado' && 
         acta.fechaMantenimiento && 
-        isWithinInterval(new Date(acta.fechaMantenimiento), { start: oneWeekAgo, end: today })
+        isWithinInterval(new Date(acta.fechaMantenimiento as string), { start: oneWeekAgo, end: today })
       );
 
       const completedActs = recentActas.length;
 
       const recentSurveys = encuestas.filter(encuesta => 
         encuesta.fechaCreacion && 
-        isWithinInterval(new Date(encuesta.fechaCreacion), { start: oneWeekAgo, end: today })
+        isWithinInterval(new Date(encuesta.fechaCreacion as string), { start: oneWeekAgo, end: today })
       );
       
       const avgRating = recentSurveys.length > 0
@@ -137,4 +139,13 @@ export default function ReporteSemanalPage() {
       )}
     </div>
   );
+}
+
+
+export default function ReporteSemanalPage() {
+    return (
+        <AppShell>
+            <ReporteSemanalPageComponent />
+        </AppShell>
+    );
 }

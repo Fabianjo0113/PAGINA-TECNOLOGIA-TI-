@@ -19,7 +19,7 @@ export const navConfig = [
             { href: '/operaciones/route-manager', label: 'Gestor de Rutas', icon: Map, permissions: 'view:operaciones:rutas' },
             { href: '/operaciones/viaticos', label: 'Viáticos Integrados', icon: Plane, permissions: 'view:operaciones:viaticos' },
             { href: '/operaciones/activity-log', label: 'Registro de Actividades', icon: List, permissions: 'view:operaciones:log' },
-            { href: '/operaciones/reports', label: 'Reportes Operativos', icon: BarChart, permissions: 'view:operaciones:reportes' },
+            { href: '/dashboard/operaciones/reporte-semanal', label: 'Reporte Semanal', icon: BarChart, permissions: 'view:operaciones:reportes' },
         ],
     },
     {
