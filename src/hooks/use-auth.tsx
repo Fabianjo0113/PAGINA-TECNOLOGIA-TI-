@@ -1,9 +1,8 @@
-
 "use client";
 
 import React, { createContext, useContext, useState, useEffect, ReactNode, useCallback } from 'react';
-import { onAuthStateChanged, signOut, type User } from 'firebase/auth';
-import { useFirebase } from '@/firebase/provider';
+import { onAuthStateChanged, signOut, type User, type Auth } from 'firebase/auth';
+import { auth as firebaseAuth } from '@/lib/firebase';
 import { useRouter } from 'next/navigation';
 import { getUserProfile, getRolesAndPermissions } from '@/lib/actions/users';
 import type { UserProfileData, RoleData, Permission } from '@/lib/schema';
@@ -21,13 +20,13 @@ interface AuthContextType {
     userPermissions: Set<string>;
     loading: boolean;
     logout: () => void;
-    auth: ReturnType<typeof useFirebase>['auth'];
+    auth: Auth | null;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-    const { auth } = useFirebase();
+    const auth = firebaseAuth;
     const [user, setUser] = useState<User | null>(null);
     const [userProfile, setUserProfile] = useState<UserProfileData | null>(null);
     const [userPermissions, setUserPermissions] = useState<Set<string>>(new Set());
