@@ -190,10 +190,10 @@ export async function updateInventarioEquipo(
             const formatValue = (val: any) => {
                 if (val === null || val === undefined) return 'vacío';
                 if (val && typeof val === 'object' && 'toDate' in val) {
-                    return `'${format(val.toDate(), 'dd/MM/yyyy', { locale: es })}'`;
+                    return `'${'' + format(val.toDate(), 'dd/MM/yyyy', { locale: es })}'`;
                 }
                 if (typeof val === 'object') return JSON.stringify(val);
-                return `'${String(val)}'`;
+                return `'${'' + String(val)}'`;
             };
             return `${key}: de ${formatValue(value.from)} a ${formatValue(value.to)}`;
         });
@@ -503,7 +503,7 @@ export async function getInventarioEquipos(): Promise<(InventarioEquipoData & { 
             fechaInstalacion: toISOStringOrNull(data.fechaInstalacion),
           } as InventarioEquipoData & { id: string };
       } catch (e) {
-          console.error(`Error processing inventory document ${doc.id}:`, e);
+          console.error(`Error processing inventory document ${'' + doc.id}:`, e);
           return null;
       }
     }).filter((item): item is InventarioEquipoData & { id: string } => item !== null);
@@ -589,7 +589,26 @@ export async function getInventarioHistory(equipoId: string): Promise<any[]> {
         history.sort((a,b) => new Date(b.fecha as string).getTime() - new Date(a.fecha as string).getTime());
         return history;
     } catch (error) {
-        console.error(`Error fetching history for item ${equipoId}:`, error);
+        console.error(`Error fetching history for item ${'' + equipoId}:`, error);
+        return [];
+    }
+}
+
+export async function getAllInventarioHistory(): Promise<any[]> {
+    try {
+        const historyCollection = collection(db, 'historial');
+        const q = query(historyCollection, orderBy('fecha', 'desc'), limit(100)); // Get latest 100 entries
+        const querySnapshot = await getDocs(q);
+        return querySnapshot.docs.map(doc => {
+            const data = doc.data();
+            return {
+                id: doc.id,
+                ...data,
+                fecha: toISOStringOrNull(data.fecha),
+            };
+        });
+    } catch (error) {
+        console.error(`Error fetching all history:`, error);
         return [];
     }
 }
