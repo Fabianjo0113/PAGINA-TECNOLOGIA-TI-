@@ -25,13 +25,18 @@ const isChildActive = (items: any[], pathname: string): boolean => {
   });
 };
 
-const NavItem = ({ item, pathname, level = 0, isVisible }: { item: any, pathname: string, level?: number, isVisible: (item: any) => boolean }) => {
+const NavItem = ({ item, pathname, level = 0, isVisible, openGroups, onToggleGroup, parentId }: { 
+    item: any, 
+    pathname: string, 
+    level?: number, 
+    isVisible: (item: any) => boolean,
+    openGroups: Set<string>,
+    onToggleGroup: (id: string) => void,
+    parentId: string,
+}) => {
     const isGroup = item.subItems && item.subItems.length > 0;
-    const [isOpen, setIsOpen] = useState(() => isChildActive(item.subItems || [], pathname));
-
-    useEffect(() => {
-        setIsOpen(isChildActive(item.subItems || [], pathname));
-    }, [pathname, item.subItems]);
+    const itemId = `${parentId}${item.label}`;
+    const isOpen = openGroups.has(itemId);
 
     if (!isVisible(item)) {
         return null;
@@ -39,14 +44,16 @@ const NavItem = ({ item, pathname, level = 0, isVisible }: { item: any, pathname
 
     if (isGroup) {
         const Icon = item.icon;
+        
+        const isActive = isOpen || isChildActive(item.subItems || [], pathname);
 
         return (
             <div className="w-full">
                 <button
-                    onClick={() => setIsOpen(!isOpen)}
+                    onClick={() => onToggleGroup(itemId)}
                     className={cn(
                         "flex items-center w-full gap-3 py-2 pr-4 hover:bg-white/10 rounded-xl transition-all text-sm font-medium text-left",
-                        isOpen && "bg-white/10"
+                        isActive && "bg-white/10"
                     )}
                     style={{ paddingLeft: `${0.75 + level * 0.75}rem` }}
                 >
@@ -58,7 +65,16 @@ const NavItem = ({ item, pathname, level = 0, isVisible }: { item: any, pathname
                     <div className="pt-1">
                         <div className="flex flex-col space-y-1">
                             {item.subItems.map((subItem: any, index: number) => (
-                               <NavItem key={`${subItem.label}-${index}`} item={subItem} pathname={pathname} level={level + 1} isVisible={isVisible} />
+                               <NavItem 
+                                    key={`${subItem.label}-${index}`} 
+                                    item={subItem} 
+                                    pathname={pathname} 
+                                    level={level + 1} 
+                                    isVisible={isVisible}
+                                    openGroups={openGroups}
+                                    onToggleGroup={onToggleGroup}
+                                    parentId={`${itemId}>`}
+                                />
                             ))}
                         </div>
                     </div>
@@ -93,32 +109,78 @@ const NavItem = ({ item, pathname, level = 0, isVisible }: { item: any, pathname
 export function SideNavContent() {
     const pathname = usePathname();
     const { userPermissions } = useAuth();
-    
+    const [openGroups, setOpenGroups] = useState<Set<string>>(new Set());
+
+    useEffect(() => {
+        const newOpenGroups = new Set<string>();
+        const findActivePath = (items: any[], prefix = '') => {
+            for (const item of items) {
+                const id = prefix + item.label;
+                if (item.subItems && isChildActive(item.subItems, pathname)) {
+                    newOpenGroups.add(id);
+                    findActivePath(item.subItems, id + '>');
+                }
+            }
+        };
+        findActivePath(navConfig, '');
+        setOpenGroups(newOpenGroups);
+    }, [pathname]);
+
+    const handleToggleGroup = (toggledId: string) => {
+        setOpenGroups(prev => {
+            const newSet = new Set(prev);
+            
+            const parentId = toggledId.includes('>') ? toggledId.substring(0, toggledId.lastIndexOf('>') + 1) : '';
+
+            // Close all siblings at the same level
+            prev.forEach(id => {
+                const itemParentId = id.includes('>') ? id.substring(0, id.lastIndexOf('>') + 1) : '';
+                if (itemParentId === parentId && id !== toggledId) {
+                    newSet.delete(id);
+                    // Also close all children of the sibling
+                    prev.forEach(childId => {
+                        if (childId.startsWith(id + '>')) {
+                            newSet.delete(childId);
+                        }
+                    });
+                }
+            });
+
+            // Toggle the clicked item
+            if (newSet.has(toggledId)) {
+                // Close it and all its children
+                prev.forEach(id => {
+                    if (id.startsWith(toggledId)) {
+                        newSet.delete(id);
+                    }
+                });
+            } else {
+                newSet.add(toggledId);
+            }
+
+            return newSet;
+        });
+    };
+
     const isVisible = useCallback((item: any): boolean => {
       if (userPermissions.has('*')) return true;
 
-      // If item has no specific permission, it's visible by default if it's a structural group
       if (!item.permissions) {
         if (item.subItems && item.subItems.length > 0) {
-            // A group is visible if any of its children are visible
             return item.subItems.some(isVisible);
         }
-        // A link with no permissions is visible to all authenticated users
         return !!item.href;
       }
 
-      // Check if user has the specific permission for this item
       if (userPermissions.has(item.permissions)) {
           return true;
       }
       
-      // Special check for parent permissions, e.g. "view:actas" should show the "Actas" group
       const basePermission = item.permissions.split(':')[0];
       if (userPermissions.has(basePermission)) {
         return true;
       }
       
-      // A group should be visible if any of its children are visible
       if (item.subItems && item.subItems.length > 0) {
           return item.subItems.some(isVisible);
       }
@@ -147,7 +209,15 @@ export function SideNavContent() {
             <ScrollArea className="flex-1">
                 <nav className="mt-4 space-y-1 px-3">
                     {visibleNavConfig.map((item, index) => (
-                        <NavItem key={`${item.label}-${index}`} item={item} pathname={pathname} isVisible={isVisible} />
+                        <NavItem 
+                            key={`${item.label}-${index}`} 
+                            item={item} 
+                            pathname={pathname} 
+                            isVisible={isVisible}
+                            openGroups={openGroups}
+                            onToggleGroup={handleToggleGroup}
+                            parentId=""
+                        />
                     ))}
                 </nav>
             </ScrollArea>
