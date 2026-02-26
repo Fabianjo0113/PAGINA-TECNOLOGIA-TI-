@@ -95,7 +95,7 @@ export function TopBar({ onProfileClick }: { onProfileClick: () => void }) {
                     <Menu size={20} />
                 </Button>
             </SheetTrigger>
-            <SheetContent side="left" className="p-0 w-[260px] bg-[#004AAD] text-white border-r-0">
+            <SheetContent side="left" className="p-0 w-[260px] bg-[#004AAD]/90 backdrop-blur-xl text-white border-r-0">
                 <SideNavContent />
             </SheetContent>
         </Sheet>
