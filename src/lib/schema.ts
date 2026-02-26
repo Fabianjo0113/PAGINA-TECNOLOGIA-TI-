@@ -880,27 +880,6 @@ export const TaskSchema = z.object({
 });
 export type TaskData = z.infer<typeof TaskSchema>;
 
-// Maintenance Planner AI Schemas
-export const MaintenanceEquipmentItemSchema = z.object({
-  id: z.string(),
-  nombreEquipo: z.string(),
-  usuarioAsignado: z.string(),
-  ubicacion: z.string(),
-  serial: z.string(),
-});
-
-export const MaintenancePlanInputSchema = z.object({
-  municipio: z.string(),
-  equipment: z.array(MaintenanceEquipmentItemSchema),
-});
-
-export const MaintenancePlanSchema = z.object({
-  title: z.string().describe("Un título claro para la visita de mantenimiento."),
-  summary: z.string().describe("Un resumen conciso del objetivo general de la visita."),
-  tasks: z.array(z.string()).describe("Una lista de tareas específicas y accionables para la visita."),
-});
-export type MaintenancePlan = z.infer<typeof MaintenancePlanSchema>;
-
 export const MantenimientoProgramadoObjectSchema = z.object({
   id: z.string().optional(),
   title: z.string().min(1, "El título es requerido."),
@@ -941,3 +920,25 @@ export const DocumentoSchema = z.object({
   createdAt: z.union([z.date(), z.string()]).optional(),
 });
 export type DocumentoData = z.infer<typeof DocumentoSchema>;
+
+
+// Maintenance Planner AI Schemas
+export const MaintenanceEquipmentItemSchema = z.object({
+  id: z.string(),
+  nombreEquipo: z.string(),
+  usuarioAsignado: z.string(),
+  ubicacion: z.string(),
+  serial: z.string(),
+});
+
+export const MaintenancePlanInputSchema = z.object({
+  municipio: z.string(),
+  equipment: z.array(MaintenanceEquipmentItemSchema),
+});
+
+export const MaintenancePlanSchema = z.object({
+  title: z.string().describe("Un título claro para la visita de mantenimiento."),
+  summary: z.string().describe("Un resumen conciso del objetivo general de la visita."),
+  tasks: z.array(z.string()).describe("Una lista de tareas específicas y accionables para la visita."),
+});
+export type MaintenancePlan = z.infer<typeof MaintenancePlanSchema>;
