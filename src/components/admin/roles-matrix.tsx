@@ -238,30 +238,33 @@ export function RolesMatrix() {
                                 <DialogTrigger asChild>
                                     <Button variant="outline" onClick={() => openRoleDialog(null)}><PlusCircle className="mr-2 h-4 w-4"/>Crear Rol</Button>
                                 </DialogTrigger>
-                                 <DialogContent>
-                                    <DialogHeader>
+                                 <DialogContent className="p-0">
+                                    <DialogHeader className="p-6 bg-primary text-primary-foreground rounded-t-lg">
                                       <DialogTitle>{editingRole ? 'Editar Rol' : 'Crear Nuevo Rol'}</DialogTitle>
+                                       <DialogDescription className="text-primary-foreground/80">{editingRole ? 'Modifica los detalles del rol.' : 'Crea un nuevo rol y luego asígnale permisos en la matriz.'}</DialogDescription>
                                     </DialogHeader>
-                                    <Form {...form}>
-                                      <form onSubmit={form.handleSubmit(handleRoleFormSubmit)} className="space-y-4">
-                                        <FormField control={form.control} name="name" render={({ field }) => (
-                                          <FormItem><FormLabel>Nombre del Rol</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
-                                        )} />
-                                        <FormField control={form.control} name="id" render={({ field }) => (
-                                          <FormItem><FormLabel>ID del Rol</FormLabel><FormControl><Input {...field} disabled={!!editingRole} /></FormControl><FormMessage /></FormItem>
-                                        )} />
-                                        <FormField control={form.control} name="description" render={({ field }) => (
-                                          <FormItem><FormLabel>Descripción</FormLabel><FormControl><Textarea {...field} /></FormControl><FormMessage /></FormItem>
-                                        )} />
-                                        <DialogFooter>
-                                          <Button type="button" variant="ghost" onClick={() => setIsRoleFormOpen(false)}>Cancelar</Button>
-                                          <Button type="submit" disabled={form.formState.isSubmitting}>
-                                            {form.formState.isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin"/>}
-                                            Guardar
-                                          </Button>
-                                        </DialogFooter>
-                                      </form>
-                                    </Form>
+                                    <div className="p-6">
+                                        <Form {...form}>
+                                          <form onSubmit={form.handleSubmit(handleRoleFormSubmit)} className="space-y-4">
+                                            <FormField control={form.control} name="name" render={({ field }) => (
+                                              <FormItem><FormLabel>Nombre del Rol</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
+                                            )} />
+                                            <FormField control={form.control} name="id" render={({ field }) => (
+                                              <FormItem><FormLabel>ID del Rol</FormLabel><FormControl><Input {...field} disabled={!!editingRole} /></FormControl><FormMessage /></FormItem>
+                                            )} />
+                                            <FormField control={form.control} name="description" render={({ field }) => (
+                                              <FormItem><FormLabel>Descripción</FormLabel><FormControl><Textarea {...field} /></FormControl><FormMessage /></FormItem>
+                                            )} />
+                                            <DialogFooter>
+                                              <Button type="button" variant="ghost" onClick={() => setIsRoleFormOpen(false)}>Cancelar</Button>
+                                              <Button type="submit" disabled={form.formState.isSubmitting}>
+                                                {form.formState.isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin"/>}
+                                                Guardar
+                                              </Button>
+                                            </DialogFooter>
+                                          </form>
+                                        </Form>
+                                    </div>
                                   </DialogContent>
                             </Dialog>
                             <Button onClick={() => setIsEditMode(true)}>

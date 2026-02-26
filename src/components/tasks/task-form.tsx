@@ -205,15 +205,15 @@ export function TaskForm({ task, onSuccess, userId }: TaskFormProps) {
 
     return (
         <>
-            <DialogHeader className="p-4 bg-muted/50 rounded-t-lg border-b">
+            <DialogHeader className="p-4 bg-primary text-primary-foreground rounded-t-lg">
                 <DialogTitle>{task ? 'Editar Tarea' : 'Nueva Tarea'}</DialogTitle>
-                <DialogDescription>
+                <DialogDescription className="text-primary-foreground/80">
                     {task ? 'Modifica los detalles de la tarea.' : 'Completa la información para crear una nueva tarea.'}
                 </DialogDescription>
             </DialogHeader>
             <Form {...form}>
                 <form onSubmit={handleHookSubmit(onSubmit)} className="flex flex-col h-full">
-                    <div className="flex-grow space-y-4 p-4 max-h-[65vh] overflow-y-auto">
+                    <div className="flex-grow space-y-4 p-6 max-h-[65vh] overflow-y-auto">
                         <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
                             <div className="md:col-span-2">
                                 <FormField control={form.control} name="title" render={({ field }) => (
@@ -427,7 +427,7 @@ export function TaskForm({ task, onSuccess, userId }: TaskFormProps) {
                             </Accordion>
                         )}
                     </div>
-                    <DialogFooter className="p-4 border-t bg-background rounded-b-lg">
+                    <DialogFooter className="p-4 border-t bg-background sm:justify-end">
                         <Button type="submit" disabled={isLoading}>
                             {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin"/> : <Save className="mr-2 h-4 w-4"/>}
                             Guardar
