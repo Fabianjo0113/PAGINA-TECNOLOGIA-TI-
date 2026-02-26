@@ -215,6 +215,45 @@
         "codigo": { "type": "string", "description": "An internal code for the site, if any." }
       },
       "required": ["regional", "municipio"]
+    },
+    "Tutorial": {
+      "title": "Tutorial",
+      "type": "object",
+      "description": "Represents a step-by-step tutorial or guide.",
+      "properties": {
+        "title": { "type": "string" },
+        "slug": { "type": "string" },
+        "description": { "type": "string" },
+        "steps": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "title": { "type": "string" },
+              "content": { "type": "string" },
+              "imageSrc": { "type": "string", "format": "uri" }
+            },
+            "required": ["title", "content"]
+          }
+        },
+        "notes": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "slug", "description", "steps"]
+    },
+    "Documento": {
+      "title": "Documento",
+      "type": "object",
+      "description": "Representa un documento técnico o manual.",
+      "properties": {
+        "title": { "type": "string" },
+        "slug": { "type": "string" },
+        "description": { "type": "string" },
+        "content": { "type": "string", "description": "Contenido del documento en formato Markdown o HTML." },
+        "tags": { "type": "array", "items": { "type": "string" } },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "slug", "content"]
     }
   },
   "auth": {
@@ -270,7 +309,18 @@
         "$ref": "#/entities/MantenimientoProgramado"
       },
       "description": "Stores scheduled maintenance visits and tasks."
+    },
+     "/tutorials/{tutorialId}": {
+      "schema": {
+        "$ref": "#/entities/Tutorial"
+      },
+      "description": "Stores step-by-step tutorial documents."
+    },
+    "/documentos/{documentoId}": {
+      "schema": {
+        "$ref": "#/entities/Documento"
+      },
+      "description": "Almacena documentos técnicos y manuales."
     }
   }
 }
-

@@ -930,3 +930,14 @@ export const MantenimientoProgramadoSchema = MantenimientoProgramadoObjectSchema
 });
 
 export type MantenimientoProgramadoData = z.infer<typeof MantenimientoProgramadoSchema>;
+
+export const DocumentoSchema = z.object({
+  id: z.string().optional(),
+  title: z.string().min(1, "El título es requerido."),
+  slug: z.string().min(1, "La URL (slug) es requerida.").regex(/^[a-z0-9-]+$/, "La URL solo puede contener letras minúsculas, números y guiones."),
+  description: z.string().min(1, "La descripción es requerida."),
+  content: z.string().min(1, "El contenido es requerido."),
+  tags: z.array(z.string()).optional().default([]),
+  createdAt: z.union([z.date(), z.string()]).optional(),
+});
+export type DocumentoData = z.infer<typeof DocumentoSchema>;
