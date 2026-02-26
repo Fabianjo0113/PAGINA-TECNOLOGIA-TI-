@@ -20,7 +20,6 @@ export const navConfig = [
             { href: '/operaciones/route-manager', label: 'Gestor de Rutas', icon: Map, permissions: 'view:operaciones:rutas' },
             { href: '/operaciones/viaticos', label: 'Viáticos Integrados', icon: Plane, permissions: 'view:operaciones:viaticos' },
             { href: '/operaciones/activity-log', label: 'Registro de Actividades', icon: List, permissions: 'view:operaciones:log' },
-            { href: '/dashboard/operaciones/reporte-semanal', label: 'Reporte Semanal', icon: BarChart, permissions: 'view:operaciones:reportes' },
         ],
     },
     {
@@ -166,8 +165,10 @@ export const navConfig = [
                 icon: LayoutDashboard,
                 permissions: 'view:dashboard',
                 subItems: [
+                    { href: '/dashboard', label: 'Dashboard Principal', icon: LayoutDashboard, permissions: 'view:dashboard' },
                     { href: '/dashboard/operaciones', label: 'Reporte de Operaciones', icon: Wrench, permissions: 'view:dashboard' },
                     { href: '/dashboard/financiero', label: 'Reporte Financiero', icon: DollarSign, permissions: 'view:dashboard' },
+                    { href: '/dashboard/inventario', label: 'Reporte de Inventario', icon: Package, permissions: 'view:dashboard' },
                     { href: '/dashboard/operaciones/reporte-semanal', label: 'Reporte Semanal Eficiencia', icon: BarChart, permissions: 'view:dashboard' },
                 ]
             },
