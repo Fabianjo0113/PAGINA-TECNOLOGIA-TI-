@@ -150,6 +150,7 @@ export const navConfig = [
             { href: '/curso-induccion', label: 'Curso de Inducción', icon: BookOpen, permissions: 'view:course' },
             { href: '/tutoriales', label: 'Tutoriales y Guías', icon: Video, permissions: 'view:tutorials' },
             { href: '/knowledge-base', label: 'Asistente IA', icon: Bot, permissions: 'view:knowledge_base' },
+            { href: '/documentacion', label: 'Documentación Técnica', icon: FileText, permissions: 'view:documentation' },
             { href: '/presentacion', label: 'Presentaciones', icon: Presentation, permissions: 'view:presentations' },
             { href: '/presentacion/vision-y-roadmap', label: 'Visión y Roadmap', icon: Zap, permissions: 'view:dashboard' },
         ]
