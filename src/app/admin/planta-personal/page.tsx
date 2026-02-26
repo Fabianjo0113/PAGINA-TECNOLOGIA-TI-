@@ -2,7 +2,7 @@
 "use client";
 
 import React, { useEffect, useState, useCallback, useRef, useMemo } from 'react';
-import { getPlantaPersonal, deletePlantaPersonal, type PlantaPersonalData, importPlantaPersonal, savePlantaPersonal, updatePlantaPersonal, deleteMultipleInventarioEquipos } from '@/lib/actions/planta-personal';
+import { getPlantaPersonal, deletePlantaPersonal, type PlantaPersonalData, importPlantaPersonal, savePlantaPersonal, updatePlantaPersonal, deleteMultiplePlantaPersonal } from '@/lib/actions/planta-personal';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
@@ -33,17 +33,16 @@ import { Save } from 'lucide-react';
 function PlantaPersonalPageComponent() {
     const [personal, setPersonal] = useState<(PlantaPersonalData & { id: string })[]>([]);
     const [loading, setLoading] = useState(true);
-    const [itemToDelete, setItemToDelete] = useState<(PlantaPersonalData & { id: string }) | null>(null);
+    const [itemToDelete, setItemToDelete] = useState<(PlantaPersonalData & { id: string | 'multiple' }) | null>(null);
     const { toast } = useToast();
     const fileInputRef = useRef<HTMLInputElement>(null);
     const [isImporting, setIsImporting] = useState(false);
     const [importProgress, setImportProgress] = useState(0);
     const [importFileName, setImportFileName] = useState("");
-    const [isFormOpen, setIsFormOpen] = useState(false);
+    const [isEditFormOpen, setIsEditFormOpen] = useState(false);
     const [editingPersonal, setEditingPersonal] = useState<(PlantaPersonalData & { id: string }) | null>(null);
     const [isSaving, setIsSaving] = useState(false);
     
-    // State for import preview
     const [previewData, setPreviewData] = useState<PlantaPersonalData[]>([]);
     const [isImportPreviewOpen, setIsImportPreviewOpen] = useState(false);
 
@@ -53,8 +52,6 @@ function PlantaPersonalPageComponent() {
     const [globalFilter, setGlobalFilter] = useState('');
     const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
 
-    const tableRef = useRef<{ getFilteredData: () => UserProfileData[] }>(null);
-
     const fetchPersonal = useCallback(async () => {
         setLoading(true);
         const data = await getPlantaPersonal();
@@ -62,7 +59,7 @@ function PlantaPersonalPageComponent() {
             setPersonal(data);
         } else {
             console.error("Received non-array data from getPlantaPersonal:", data);
-            setPersonal([]); // Ensure `personal` is always an array
+            setPersonal([]);
         }
         setLoading(false);
     }, []);
@@ -73,24 +70,19 @@ function PlantaPersonalPageComponent() {
 
     const handleFormSubmit = async (data: PlantaPersonalData) => {
         setIsSaving(true);
+        if (!editingPersonal?.id) return;
         
-        let result;
-        if (editingPersonal && editingPersonal.id) {
-            result = await savePlantaPersonal(data, editingPersonal.id);
-        } else {
-            result = await savePlantaPersonal(data);
-        }
-        
+        const result = await savePlantaPersonal(data, editingPersonal.id);
         setIsSaving(false);
 
         if (result.success && result.id) {
             toast({
-                title: `Funcionario ${editingPersonal ? 'Actualizado' : 'Registrado'}`,
+                title: `Funcionario Actualizado`,
                 description: `El funcionario ha sido guardado correctamente.`,
             });
-            setIsFormOpen(false);
+            setIsEditFormOpen(false);
             setEditingPersonal(null);
-            fetchPersonal(); // Refresh the table
+            fetchPersonal();
         } else {
             toast({
                 title: "Error al Guardar",
@@ -99,15 +91,26 @@ function PlantaPersonalPageComponent() {
             });
         }
     };
+    
+    const handleDeleteMultiple = async () => {
+        const idsToDelete = Object.keys(rowSelection);
+        const result = await deleteMultiplePlantaPersonal(idsToDelete);
+        if (result.success) {
+            toast({ title: "Registros Eliminados", description: `${result.deletedCount} registros han sido eliminados.` });
+            fetchPersonal();
+            setRowSelection({});
+        } else {
+            toast({ title: "Error", description: result.error || "No se pudieron eliminar los registros.", variant: "destructive" });
+        }
+    };
 
     const handleDelete = async () => {
         if (!itemToDelete) return;
         
         setIsSaving(true);
         if(itemToDelete.id === 'multiple' && Object.keys(rowSelection).length > 0) {
-            // This function needs to be adapted for your API or removed if not applicable
-            // await handleDeleteMultiple(); 
-        } else {
+            await handleDeleteMultiple();
+        } else if (itemToDelete.id !== 'multiple') {
             const result = await deletePlantaPersonal(itemToDelete.id!);
             if (result.success) {
                 toast({ title: "Registro Eliminado", description: `El registro de ${itemToDelete.nombres} ha sido eliminado.` });
@@ -119,21 +122,6 @@ function PlantaPersonalPageComponent() {
         setIsSaving(false);
         setItemToDelete(null);
     };
-
-     const handleDeleteMultiple = async () => {
-        // This function would need a corresponding API endpoint e.g., apiClient.post('/planta-personal/delete-multiple', { ids });
-        console.warn("Delete multiple not implemented for API backend yet.");
-        // const idsToDelete = Object.keys(rowSelection);
-        // const result = await deleteMultipleInventarioEquipos(idsToDelete);
-        // if (result.success) {
-        //     toast({ title: "Registros Eliminados", description: `${result.deletedCount} registros han sido eliminados.` });
-        //     fetchPersonal();
-        //     setRowSelection({});
-        // } else {
-        //     toast({ title: "Error", description: result.error || "No se pudieron eliminar los registros.", variant: "destructive" });
-        // }
-    };
-
 
     const handleImportClick = () => {
         fileInputRef.current?.click();
@@ -226,7 +214,7 @@ function PlantaPersonalPageComponent() {
 
     const openEditDialog = (personal: PlantaPersonalData & { id: string }) => {
         setEditingPersonal(personal);
-        setIsFormOpen(true);
+        setIsEditFormOpen(true);
     };
 
     const columns = useMemo<ColumnDef<PlantaPersonalData & { id: string }>[]>(() => [
@@ -288,7 +276,7 @@ function PlantaPersonalPageComponent() {
                         <Button variant="outline" size="sm" onClick={handleImportClick}><FileUp className="mr-2 h-4 w-4"/>Importar</Button>
                         <Button variant="outline" size="sm" onClick={handleExport}><FileDown className="mr-2 h-4 w-4" />Exportar</Button>
                         <input type="file" ref={fileInputRef} onChange={handleFileChange} className="hidden" accept=".csv" />
-                        <Button variant="outline" onClick={() => { setEditingPersonal(null); setIsFormOpen(true); }}><PlusCircle className="mr-2 h-4 w-4" />Nuevo Funcionario</Button>
+                        <Button variant="outline" asChild><Link href="/admin/planta-personal/new"><PlusCircle className="mr-2 h-4 w-4" />Nuevo Funcionario</Link></Button>
                     </div>
                 </PageHeader>
                 
@@ -386,25 +374,26 @@ function PlantaPersonalPageComponent() {
                       <AlertDialogDescription>
                           {itemToDelete?.id === 'multiple'
                              ? `Esta acción eliminará permanentemente ${Object.keys(rowSelection).length} registros.`
-                             : `Esta acción eliminará permanentemente el registro de <strong>${itemToDelete?.nombres} ${itemToDelete?.apellidos}</strong>.`
+                             : `Esta acción eliminará permanentemente el registro de ${itemToDelete?.nombres} ${itemToDelete?.apellidos}.`
                           }
                       </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>
                       <AlertDialogCancel>Cancelar</AlertDialogCancel>
                       <AlertDialogAction onClick={handleDelete} className="bg-destructive hover:bg-destructive/90">
+                        {isSaving ? <Loader2 className="mr-2 h-4 w-4 animate-spin"/> : null}
                         Confirmar Eliminación
                       </AlertDialogAction>
                     </AlertDialogFooter>
                   </AlertDialogContent>
                 </AlertDialog>
                 
-                <Dialog open={isFormOpen} onOpenChange={setIsFormOpen}>
+                <Dialog open={isEditFormOpen} onOpenChange={setIsEditFormOpen}>
                     <DialogContent className="max-w-2xl">
                         <DialogHeader>
-                            <DialogTitle>{editingPersonal ? 'Editar Funcionario' : 'Añadir Nuevo Funcionario'}</DialogTitle>
+                            <DialogTitle>Editar Funcionario</DialogTitle>
                             <DialogDescription>
-                                {editingPersonal ? 'Modifica los datos del funcionario.' : 'Completa los datos para registrar un nuevo empleado en la planta de personal.'}
+                                Modifica los datos del funcionario.
                             </DialogDescription>
                         </DialogHeader>
                         <PersonalForm 
@@ -414,10 +403,10 @@ function PlantaPersonalPageComponent() {
                             className="py-4"
                         />
                          <DialogModalFooter>
-                            <Button type="button" variant="outline" onClick={() => setIsFormOpen(false)}>Cancelar</Button>
+                            <Button type="button" variant="outline" onClick={() => setIsEditFormOpen(false)}>Cancelar</Button>
                             <Button type="submit" form="personal-form" disabled={isSaving}>
                                 {isSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                                {editingPersonal ? 'Guardar Cambios' : 'Crear Funcionario'}
+                                Guardar Cambios
                             </Button>
                         </DialogModalFooter>
                     </DialogContent>

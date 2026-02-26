@@ -157,7 +157,7 @@ export async function deletePlantaPersonal(id: string): Promise<{ success: boole
     }
 }
 
-export async function deleteMultipleInventarioEquipos(ids: string[]): Promise<{ success: boolean; error?: string; deletedCount?: number }> {
+export async function deleteMultiplePlantaPersonal(ids: string[]): Promise<{ success: boolean; error?: string; deletedCount?: number }> {
     if (!ids || ids.length === 0) {
         return { success: false, error: 'No IDs provided' };
     }
