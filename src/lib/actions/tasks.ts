@@ -1,4 +1,3 @@
-
 'use server';
 
 import { db } from '@/lib/firebase';
@@ -23,7 +22,12 @@ const toISOStringOrNull = (date: any): string | null => {
 export async function getTasks(options?: { userId?: string }): Promise<(TaskData & { id: string })[]> {
     try {
         const tasksCollection = collection(db, 'tasks');
-        const q = query(tasksCollection);
+        let q = query(tasksCollection);
+
+        if (options?.userId) {
+            q = query(tasksCollection, where('reporterId', '==', options.userId));
+        }
+
         const querySnapshot = await getDocs(q);
         
         let data = querySnapshot.docs.map(doc => {
@@ -34,16 +38,14 @@ export async function getTasks(options?: { userId?: string }): Promise<(TaskData
                 createdAt: toISOStringOrNull(docData.createdAt),
                 updatedAt: toISOStringOrNull(docData.updatedAt),
                 dueDate: toISOStringOrNull(docData.dueDate),
+                startDate: toISOStringOrNull(docData.startDate),
+                endDate: toISOStringOrNull(docData.endDate),
                 history: (docData.history || []).map((entry: any) => ({
                     ...entry,
                     timestamp: toISOStringOrNull(entry.timestamp)
                 }))
             } as unknown as TaskData & { id: string };
         });
-
-        if(options?.userId) {
-            data = data.filter(task => task.reporterId === options.userId);
-        }
 
         // Sort in code
         data.sort((a, b) => new Date(b.createdAt as string).getTime() - new Date(a.createdAt as string).getTime());
@@ -77,6 +79,8 @@ export async function saveTask(data: TaskData, userId: string): Promise<{ succes
             reporterId: userId,
             createdAt: Timestamp.now(),
             updatedAt: Timestamp.now(),
+            startDate: data.startDate ? Timestamp.fromDate(new Date(data.startDate)) : null,
+            endDate: data.endDate ? Timestamp.fromDate(new Date(data.endDate)) : null,
         });
         revalidatePath('/soporte/tareas');
         revalidatePath('/soporte/centro-ayuda');
@@ -128,6 +132,10 @@ export async function updateTask(id: string, data: Partial<TaskData>, userId: st
             history: arrayUnion(historyEntry),
             updatedAt: Timestamp.now(),
         };
+        
+        if (data.startDate) payload.startDate = Timestamp.fromDate(new Date(data.startDate as string));
+        if (data.endDate) payload.endDate = Timestamp.fromDate(new Date(data.endDate as string));
+
 
         // If the new status is 'COMPLETADO', also update the resolutionDetails field for quick access
         if (data.status === 'COMPLETADO' && comment) {
