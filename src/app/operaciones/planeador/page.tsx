@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useEffect, useMemo, useCallback } from 'react';
@@ -147,7 +148,7 @@ function PlaneadorPageComponent() {
             </DndContext>
         
             <Dialog open={isModalOpen} onOpenChange={setIsModalOpen}>
-                <DialogContent className="max-w-4xl">
+                <DialogContent className="max-w-4xl p-0">
                     <TaskForm task={selectedTask} onSuccess={handleFormSuccess} userId={user?.uid} />
                 </DialogContent>
             </Dialog>
