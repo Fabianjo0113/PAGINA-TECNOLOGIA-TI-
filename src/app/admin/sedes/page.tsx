@@ -17,7 +17,7 @@ import {
 } from '@tanstack/react-table';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { MoreHorizontal, Edit, Trash2, PlusCircle, Search, Loader2, FileDown, FileUp, Phone, MapPin, Building, Hash, LayoutGrid, List, Pencil } from 'lucide-react';
+import { MoreHorizontal, Edit, Trash2, PlusCircle, Search, Loader2, FileDown, FileUp, Phone, MapPin, Building, Hash, LayoutGrid, List, Pencil, X } from 'lucide-react';
 import { PageHeader } from '@/components/page-header';
 import { type SedeData, saveSede, getSedes, deleteSede, importSedes, deleteMultipleSedes } from '@/lib/actions/sedes';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter as DialogModalFooter, DialogClose } from '@/components/ui/dialog';
@@ -39,7 +39,75 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Label } from '@/components/ui/label';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { cn } from '@/lib/utils';
+import { motion } from 'framer-motion';
 
+function SedeCard({ sede, onSelect, onEdit, onDelete }: { sede: SedeData & { id: string }, onSelect: () => void, onEdit: () => void, onDelete: () => void }) {
+    return (
+        <Card className="flex flex-col h-full overflow-hidden transition-all duration-300 hover:shadow-lg hover:border-primary cursor-pointer group" onClick={onSelect}>
+            <CardHeader className="p-4 bg-muted/30">
+                 <div className="flex justify-between items-start">
+                    <div>
+                        <CardTitle className="text-base group-hover:text-primary transition-colors">{sede.municipio}</CardTitle>
+                        <CardDescription className="text-xs">{sede.regional}</CardDescription>
+                    </div>
+                    <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                            <Button variant="ghost" size="icon" className="h-7 w-7" onClick={e => e.stopPropagation()}><MoreHorizontal className="h-4 w-4" /></Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                            <DropdownMenuItem onSelect={onEdit}><Pencil className="mr-2 h-4 w-4" /> Editar</DropdownMenuItem>
+                            <DropdownMenuItem onSelect={onDelete} className="text-destructive focus:text-destructive"><Trash2 className="mr-2 h-4 w-4" /> Eliminar</DropdownMenuItem>
+                        </DropdownMenuContent>
+                    </DropdownMenu>
+                 </div>
+            </CardHeader>
+            <CardContent className="p-4 flex-grow space-y-2">
+                 <div className="flex items-start gap-2 text-xs text-muted-foreground"><MapPin className="h-3.5 w-3.5 mt-0.5 shrink-0"/><p>{sede.direccion || 'Dirección no disponible'}</p></div>
+                 <div className="flex items-center gap-2 text-xs text-muted-foreground"><Phone className="h-3.5 w-3.5 shrink-0"/><p>{[sede.telefono, sede.celular].filter(Boolean).join(' / ') || 'Contacto no disponible'}</p></div>
+            </CardContent>
+            {sede.codigo && <CardFooter className="p-3 bg-muted/30 text-xs text-muted-foreground flex items-center gap-2 font-mono"><Hash className="h-3 w-3" />{sede.codigo}</CardFooter>}
+        </Card>
+    );
+}
+
+const DetailPanel = ({ sede, onClose, onEdit, onDelete }: { sede: SedeData & { id: string }, onClose: () => void, onEdit: () => void, onDelete: () => void }) => (
+    <div className="flex flex-col h-full bg-background">
+        <DialogHeader className="p-4 border-b">
+            <div className="flex justify-between items-start">
+                <div>
+                    <DialogTitle className="text-xl">{sede.municipio}</DialogTitle>
+                    <DialogDescription>{sede.regional}</DialogDescription>
+                </div>
+                 <Button variant="ghost" size="icon" onClick={onClose} className="h-8 w-8"><X className="h-4 w-4"/></Button>
+            </div>
+        </DialogHeader>
+        <ScrollArea className="flex-grow">
+             <div className="p-4 space-y-4">
+                <div className="space-y-1">
+                    <Label className="text-xs text-muted-foreground">Dirección</Label>
+                    <p className="text-sm">{sede.direccion || 'N/A'}</p>
+                </div>
+                <div className="space-y-1">
+                    <Label className="text-xs text-muted-foreground">Teléfono</Label>
+                    <p className="text-sm">{sede.telefono || 'N/A'}</p>
+                </div>
+                <div className="space-y-1">
+                    <Label className="text-xs text-muted-foreground">Celular</Label>
+                    <p className="text-sm">{sede.celular || 'N/A'}</p>
+                </div>
+                <div className="space-y-1">
+                    <Label className="text-xs text-muted-foreground">Código Interno</Label>
+                    <p className="text-sm font-mono">{sede.codigo || 'N/A'}</p>
+                </div>
+            </div>
+        </ScrollArea>
+        <DialogFooter className="p-4 border-t gap-2">
+            <Button variant="destructive" onClick={onDelete}>Eliminar</Button>
+            <Button onClick={onEdit}>Editar</Button>
+        </DialogFooter>
+    </div>
+);
 
 function GestionSedesPageComponent() {
     const [sedes, setSedes] = useState<(SedeData & { id: string })[]>([]);
@@ -273,164 +341,106 @@ function GestionSedesPageComponent() {
 
 
     return (
-        <div className="w-full space-y-6">
-             <PageHeader
-                title="Gestión de Sedes"
-                description="Administra todas las oficinas y sedes de la organización."
-             >
-                <div className="flex items-center gap-2">
-                    <Button variant="outline" size="sm" onClick={handleImportClick}><FileUp className="mr-2 h-4 w-4"/>Importar</Button>
-                    <input type="file" ref={fileInputRef} onChange={handleFileChange} className="hidden" accept=".csv" />
-                    <Button variant="outline" size="sm" onClick={handleExportTemplate}><FileDown className="mr-2 h-4 w-4"/>Plantilla</Button>
-                    <Button variant="outline" size="sm" onClick={handleExport}><FileDown className="mr-2 h-4 w-4"/>Exportar Vista</Button>
-                     <Button size="sm" onClick={() => handleOpenForm()} className="bg-[#2a2a2a] text-white hover:bg-gray-700">
-                         <PlusCircle className="mr-2 h-4 w-4" />Agregar Sede
-                    </Button>
-                </div>
-            </PageHeader>
-            
-            <Tabs defaultValue="grid" value={viewMode} onValueChange={(value) => setViewMode(value as any)}>
-                <div className="flex justify-between items-center mb-4">
-                    <div className="relative w-full max-w-sm">
-                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                        <Input placeholder="Buscar por regional o municipio..." className="pl-10 h-10" value={globalFilter} onChange={(e) => setGlobalFilter(e.target.value)} />
+        <div className="flex h-full overflow-hidden">
+            <div className={cn("flex-grow p-6 overflow-y-auto transition-all duration-300 ease-in-out", selectedSede ? "pr-0" : "pr-6")}>
+                 <PageHeader
+                    title="Gestión de Sedes"
+                    description="Administra todas las oficinas y sedes de la organización."
+                 >
+                    <div className="flex items-center gap-2">
+                        <Button variant="outline" size="sm" onClick={handleImportClick}><FileUp className="mr-2 h-4 w-4"/>Importar</Button>
+                        <input type="file" ref={fileInputRef} onChange={handleFileChange} className="hidden" accept=".csv" />
+                        <Button variant="outline" size="sm" onClick={handleExportTemplate}><FileDown className="mr-2 h-4 w-4"/>Plantilla</Button>
+                        <Button variant="outline" size="sm" onClick={handleExport}><FileDown className="mr-2 h-4 w-4"/>Exportar Vista</Button>
+                         <Button size="sm" onClick={() => handleOpenForm()} className="bg-[#2a2a2a] text-white hover:bg-gray-700">
+                             <PlusCircle className="mr-2 h-4 w-4" />Agregar Sede
+                        </Button>
                     </div>
-                    <TabsList>
-                        <TabsTrigger value="grid"><LayoutGrid className="h-4 w-4" /></TabsTrigger>
-                        <TabsTrigger value="table"><List className="h-4 w-4" /></TabsTrigger>
-                    </TabsList>
-                </div>
-                <TabsContent value="grid">
-                    <Card>
-                        <CardContent className="pt-6">
-                            <ScrollArea className="h-[65vh]">
-                                <div className="pr-4">
-                                    {loading ? (
-                                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                                            {Array.from({ length: 12 }).map((_, i) => ( <Card key={i} className="animate-pulse h-48"><CardHeader><Skeleton className="h-6 w-3/4" /></CardHeader><CardContent><Skeleton className="h-16 w-full" /></CardContent></Card> ))}
-                                        </div>
-                                    ) : table.getRowModel().rows.length > 0 ? (
-                                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                                        {table.getRowModel().rows.map(row => {
-                                            const sede = row.original;
-                                            return (
-                                                <div key={sede.id} className="card-standard flex flex-col" onClick={() => setSelectedSede(row.original)}>
-                                                    <div className="flex justify-between items-start p-4">
-                                                    <div>
-                                                        <h3 className="font-bold text-lg uppercase text-gray-800">{sede.municipio}</h3>
-                                                        <p className="text-sm text-gray-500 uppercase">{sede.regional}</p>
-                                                    </div>
-                                                    <DropdownMenu><DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="h-8 w-8 -mt-2 -mr-2"><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger><DropdownMenuContent><DropdownMenuItem onClick={() => handleOpenForm(sede)}><Edit className="mr-2 h-4 w-4" /> Editar</DropdownMenuItem><DropdownMenuItem className="text-destructive focus:text-destructive focus:bg-destructive/10" onClick={() => setSedeToDelete(sede)}><Trash2 className="mr-2 h-4 w-4" /> Eliminar</DropdownMenuItem></DropdownMenuContent></DropdownMenu>
-                                                    </div>
-                                                    <div className="p-4 pt-0 space-y-3 text-sm text-gray-600 flex-grow">
-                                                        <div className="flex items-start gap-2"><MapPin className="h-4 w-4 mt-0.5 text-gray-400"/><p>{sede.direccion || 'N/A'}</p></div>
-                                                        <div className="flex items-start gap-2"><Phone className="h-4 w-4 mt-0.5 text-gray-400"/><p>{[sede.telefono, sede.celular].filter(Boolean).join(' / ') || 'N/A'}</p></div>
-                                                    </div>
-                                                    {sede.codigo && <div className="mt-auto p-4 pt-2 border-t border-gray-100 flex items-center gap-2 text-xs font-mono text-gray-400"><Hash className="h-3 w-3"/>{sede.codigo}</div>}
-                                                </div>
-                                            )
-                                        })}
-                                        </div>
-                                    ) : ( <div className="text-center py-16 text-gray-500"><p>No se encontraron sedes que coincidan con la búsqueda.</p></div> )}
+                </PageHeader>
+                
+                <Tabs defaultValue="grid" value={viewMode} onValueChange={(value) => setViewMode(value as any)}>
+                    <div className="flex justify-between items-center my-4">
+                        <div className="relative w-full max-w-sm">
+                            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                            <Input placeholder="Buscar por regional o municipio..." className="pl-10 h-10" value={globalFilter} onChange={(e) => setGlobalFilter(e.target.value)} />
+                        </div>
+                        <TabsList>
+                            <TabsTrigger value="grid"><LayoutGrid className="h-4 w-4" /></TabsTrigger>
+                            <TabsTrigger value="table"><List className="h-4 w-4" /></TabsTrigger>
+                        </TabsList>
+                    </div>
+                    <TabsContent value="grid">
+                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+                            {loading ? (
+                                Array.from({ length: 12 }).map((_, i) => ( <Skeleton key={i} className="h-48" /> ))
+                            ) : table.getRowModel().rows.length > 0 ? (
+                                table.getRowModel().rows.map(row => (
+                                    <SedeCard 
+                                        key={row.original.id} 
+                                        sede={row.original} 
+                                        onSelect={() => setSelectedSede(row.original)}
+                                        onEdit={() => handleOpenForm(row.original)}
+                                        onDelete={() => setSedeToDelete(row.original)}
+                                    />
+                                ))
+                            ) : ( <div className="col-span-full text-center py-16 text-gray-500"><p>No se encontraron sedes que coincidan con la búsqueda.</p></div> )}
+                        </div>
+                    </TabsContent>
+                    <TabsContent value="table">
+                        <Card>
+                            <CardHeader>
+                                <div className="flex items-center justify-between">
+                                    <div>
+                                    {Object.keys(rowSelection).length > 0 && (
+                                        <Button variant="destructive" size="sm" onClick={() => setSedeToDelete({ id: 'multiple' } as any)}><Trash2 className="mr-2 h-4 w-4" /> Eliminar ({Object.keys(rowSelection).length})</Button>
+                                    )}
+                                    </div>
+                                    <DataTableViewOptions table={table} />
                                 </div>
-                            </ScrollArea>
-                        </CardContent>
-                        <CardFooter className="flex items-center justify-between py-4 border-t">
-                             <div className="text-sm text-muted-foreground">
-                                {table.getFilteredSelectedRowModel().rows.length} de {table.getFilteredRowModel().rows.length} sede(s) seleccionadas.
-                            </div>
-                            <div className="flex items-center space-x-2">
-                                <Select value={`${table.getState().pagination.pageSize}`} onValueChange={(value) => { table.setPageSize(Number(value)) }}>
-                                    <SelectTrigger className="h-8 w-[70px]"><SelectValue placeholder={table.getState().pagination.pageSize} /></SelectTrigger>
-                                    <SelectContent side="top">
-                                        {[12, 24, 48, 96, 500, 1000].map((pageSize) => ( <SelectItem key={pageSize} value={`${pageSize}`}>{pageSize}</SelectItem> ))}
-                                    </SelectContent>
-                                </Select>
-                                <div className="text-sm text-muted-foreground">Página {table.getState().pagination.pageIndex + 1} de {table.getPageCount()}</div>
-                                <Button variant="outline" size="sm" onClick={() => table.previousPage()} disabled={!table.getCanPreviousPage()}>Anterior</Button>
-                                <Button variant="outline" size="sm" onClick={() => table.nextPage()} disabled={!table.getCanNextPage()}>Siguiente</Button>
-                            </div>
-                        </CardFooter>
-                    </Card>
-                </TabsContent>
-                <TabsContent value="table">
-                    <Card>
-                        <CardHeader>
-                            <div className="flex items-center justify-between">
-                                <div>
-                                {Object.keys(rowSelection).length > 0 && (
-                                    <Button variant="destructive" size="sm" onClick={() => setSedeToDelete({ id: 'multiple' } as any)}><Trash2 className="mr-2 h-4 w-4" /> Eliminar ({Object.keys(rowSelection).length})</Button>
-                                )}
-                                </div>
-                                <DataTableViewOptions table={table} />
-                            </div>
-                        </CardHeader>
-                        <CardContent className="p-0">
-                           <ScrollArea className="h-[65vh]">
+                            </CardHeader>
+                            <CardContent className="p-0">
                                <div className="table-responsive">
                                    <Table>
                                      <TableHeader>{table.getHeaderGroups().map(headerGroup => (<TableRow key={headerGroup.id}>{headerGroup.headers.map(header => (<TableHead key={header.id}>{header.isPlaceholder ? null : flexRender(header.column.columnDef.header, header.getContext())}</TableHead>))}</TableRow>))}</TableHeader>
-                                     <TableBody>{table.getRowModel().rows.length > 0 ? (table.getRowModel().rows.map(row => (<TableRow key={row.id}>{row.getVisibleCells().map(cell => (<TableCell key={cell.id}>{flexRender(cell.column.columnDef.cell, cell.getContext())}</TableCell>))}</TableRow>))) : (<TableRow><TableCell colSpan={columns.length} className="h-24 text-center">No hay sedes que coincidan.</TableCell></TableRow>)}</TableBody>
+                                     <TableBody>{table.getRowModel().rows.length > 0 ? (table.getRowModel().rows.map(row => (<TableRow key={row.id} onClick={() => setSelectedSede(row.original)} className="cursor-pointer">{row.getVisibleCells().map(cell => (<TableCell key={cell.id}>{flexRender(cell.column.columnDef.cell, cell.getContext())}</TableCell>))}</TableRow>))) : (<TableRow><TableCell colSpan={columns.length} className="h-24 text-center">No hay sedes que coincidan.</TableCell></TableRow>)}</TableBody>
                                    </Table>
                                </div>
-                           </ScrollArea>
-                        </CardContent>
-                         <CardFooter className="flex items-center justify-between py-4">
-                            <div className="text-sm text-muted-foreground">
-                                {table.getFilteredSelectedRowModel().rows.length} de {table.getFilteredRowModel().rows.length} fila(s) seleccionadas.
-                            </div>
-                            <div className="flex items-center space-x-2">
-                                <Select value={`${table.getState().pagination.pageSize}`} onValueChange={(value) => { table.setPageSize(Number(value)) }}>
-                                    <SelectTrigger className="h-8 w-[70px]"><SelectValue placeholder={table.getState().pagination.pageSize} /></SelectTrigger>
-                                    <SelectContent side="top">
-                                        {[10, 30, 50, 100, 500, 1000].map((pageSize) => ( <SelectItem key={pageSize} value={`${pageSize}`}>{pageSize}</SelectItem> ))}
-                                    </SelectContent>
-                                </Select>
-                                <div className="text-sm text-muted-foreground">Página {table.getState().pagination.pageIndex + 1} de {table.getPageCount()}</div>
-                                <Button variant="outline" size="sm" onClick={() => table.previousPage()} disabled={!table.getCanPreviousPage()}>Anterior</Button>
-                                <Button variant="outline" size="sm" onClick={() => table.nextPage()} disabled={!table.getCanNextPage()}>Siguiente</Button>
-                            </div>
-                        </CardFooter>
-                    </Card>
-                </TabsContent>
-            </Tabs>
+                            </CardContent>
+                             <CardFooter className="flex items-center justify-between py-4">
+                                <div className="text-sm text-muted-foreground">{table.getFilteredSelectedRowModel().rows.length} de {table.getFilteredRowModel().rows.length} fila(s) seleccionadas.</div>
+                                <div className="flex items-center space-x-2">
+                                    <Select value={`${table.getState().pagination.pageSize}`} onValueChange={(value) => { table.setPageSize(Number(value)) }}><SelectTrigger className="h-8 w-[70px]"><SelectValue placeholder={table.getState().pagination.pageSize} /></SelectTrigger><SelectContent side="top">{[10, 30, 50, 100, 500, 1000].map((pageSize) => ( <SelectItem key={pageSize} value={`${pageSize}`}>{pageSize}</SelectItem> ))}</SelectContent></Select>
+                                    <p className="text-sm text-muted-foreground">Página {table.getState().pagination.pageIndex + 1} de {table.getPageCount()}</p>
+                                    <Button variant="outline" size="sm" onClick={() => table.previousPage()} disabled={!table.getCanPreviousPage()}>Anterior</Button>
+                                    <Button variant="outline" size="sm" onClick={() => table.nextPage()} disabled={!table.getCanNextPage()}>Siguiente</Button>
+                                </div>
+                            </CardFooter>
+                        </Card>
+                    </TabsContent>
+                </Tabs>
+            </div>
+             <motion.div 
+                className="fixed inset-y-0 right-0 z-20 w-full lg:w-[400px] bg-background shadow-2xl border-l"
+                initial={{ x: "100%" }}
+                animate={{ x: selectedSede ? "0%" : "100%" }}
+                transition={{ duration: 0.3, ease: "easeInOut" }}
+             >
+                {selectedSede && (
+                     <DetailPanel
+                        sede={selectedSede}
+                        onClose={() => setSelectedSede(null)}
+                        onEdit={() => {
+                            setEditingSede(selectedSede);
+                            setIsFormOpen(true);
+                        }}
+                        onDelete={() => {
+                            setSedeToDelete(selectedSede);
+                        }}
+                    />
+                )}
+            </motion.div>
             
             <Dialog open={isFormOpen} onOpenChange={setIsFormOpen}><DialogContent><SedeForm sede={editingSede} onSave={handleSave} onCancel={handleCloseForm} isSaving={isSaving} /></DialogContent></Dialog>
-            <Dialog open={!!selectedSede} onOpenChange={(open) => !open && setSelectedSede(null)}>
-                <DialogContent className="max-w-md">
-                    {selectedSede && (
-                        <>
-                            <DialogHeader>
-                                <DialogTitle>{selectedSede.municipio}</DialogTitle>
-                                <DialogDescription>{selectedSede.regional}</DialogDescription>
-                            </DialogHeader>
-                            <div className="py-4 space-y-4 text-sm">
-                                <div>
-                                    <Label className="text-xs font-semibold text-muted-foreground">DIRECCIÓN</Label>
-                                    <p>{selectedSede.direccion || 'No registrada'}</p>
-                                </div>
-                                <div>
-                                    <Label className="text-xs font-semibold text-muted-foreground">TELÉFONO / CELULAR</Label>
-                                    <p>{[selectedSede.telefono, selectedSede.celular].filter(Boolean).join(' / ') || 'No registrado'}</p>
-                                </div>
-                                <div>
-                                    <Label className="text-xs font-semibold text-muted-foreground">CÓDIGO</Label>
-                                    <p className="font-mono">{selectedSede.codigo || 'N/A'}</p>
-                                </div>
-                            </div>
-                            <DialogModalFooter className="gap-2">
-                                <Button variant="outline" onClick={() => setSelectedSede(null)}>Cerrar</Button>
-                                <Button onClick={() => {
-                                    handleOpenForm(selectedSede);
-                                    setSelectedSede(null);
-                                }}>
-                                    <Pencil className="mr-2 h-4 w-4" /> Editar
-                                </Button>
-                            </DialogModalFooter>
-                        </>
-                    )}
-                </DialogContent>
-            </Dialog>
             <AlertDialog open={!!sedeToDelete} onOpenChange={(open) => !open && setSedeToDelete(null)}>
                 <AlertDialogContent>
                     <AlertDialogHeader>
