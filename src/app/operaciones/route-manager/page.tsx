@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import 'leaflet/dist/leaflet.css';
@@ -206,10 +207,10 @@ function RouteManagerPageComponent() {
                         <CardContent className="space-y-4">
                              <div>
                                 <Label>Seleccionar Técnico</Label>
-                                <Select value={selectedTechnicianId || ''} onValueChange={setSelectedTechnicianId}>
+                                <Select value={selectedTechnicianId || 'none'} onValueChange={(value) => setSelectedTechnicianId(value === 'none' ? null : value)}>
                                     <SelectTrigger><SelectValue placeholder="Ver ruta de..."/></SelectTrigger>
                                     <SelectContent>
-                                        <SelectItem value="">Ninguno</SelectItem>
+                                        <SelectItem value="none">Ninguno</SelectItem>
                                         {technicians.map(t => <SelectItem key={t.id} value={t.id!}>{t.displayName || t.email}</SelectItem>)}
                                     </SelectContent>
                                 </Select>
@@ -250,3 +251,4 @@ function RouteManagerPageWrapper() {
 }
 
 export default RouteManagerPageWrapper;
+
