@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useEffect, useMemo, useCallback } from 'react';
@@ -9,9 +10,8 @@ import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter }
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select';
 import { Button } from '@/components/ui/button';
 import { Loader2, Bot, List, CheckCircle, FilePlus } from 'lucide-react';
-import { checkOverdueMaintenance, saveMaintenanceVisit } from '@/lib/actions/maintenance-schedule';
+import { checkOverdueMaintenance, createMaintenanceVisitFromPlan } from '@/lib/actions/maintenance-schedule';
 import { generateMaintenancePlan } from '@/ai/flows/generate-maintenance-plan';
-import { saveTask } from '@/lib/actions/tasks';
 import { useToast } from '@/hooks/use-toast';
 import type { InventarioEquipoData, MaintenancePlan } from '@/lib/schema';
 import {
@@ -22,11 +22,13 @@ import {
   DialogDescription,
   DialogFooter,
 } from "@/components/ui/dialog"
+import { useRouter } from 'next/navigation';
 
 export default function ProgramadorIaPage() {
     const { equipos, sedes, loading: inventoryLoading } = useInventory();
     const { user } = useAuth();
     const { toast } = useToast();
+    const router = useRouter();
     
     const [overdueItems, setOverdueItems] = useState<(InventarioEquipoData & {id: string})[]>([]);
     const [loadingOverdue, setLoadingOverdue] = useState(true);
@@ -89,34 +91,33 @@ export default function ProgramadorIaPage() {
         }
     };
     
-    const handleCreateTasks = async () => {
-        if (!generatedPlan || !user) return;
+    const handleCreateVisitAndTasks = async () => {
+        if (!generatedPlan || !user || !selectedSede) return;
         setIsCreatingTasks(true);
         
         try {
-            const taskPromises = generatedPlan.tasks.map(taskTitle => 
-                saveTask({
-                    title: taskTitle,
-                    description: `Parte del plan: ${generatedPlan.title}. Resumen: ${generatedPlan.summary}`,
-                    status: 'PENDIENTE',
-                    priority: 'MEDIA', // The AI can suggest this in a future version
-                    taskType: 'MANTENIMIENTO',
-                    municipio: selectedSede || '',
-                    regional: sedes.find(s => s.municipio === selectedSede)?.regional || '',
-                }, user.uid)
-            );
+            const regional = sedes.find(s => s.municipio === selectedSede)?.regional;
+            const equipment = overdueBySede[selectedSede];
             
-            const results = await Promise.all(taskPromises);
-            const successfulCount = results.filter(r => r.success).length;
+            const result = await createMaintenanceVisitFromPlan(generatedPlan, {
+              municipio: selectedSede,
+              regional: regional,
+              userId: user.uid,
+              equipment: equipment,
+            });
 
-            toast({ title: 'Tareas Creadas', description: `Se crearon ${successfulCount} tareas en el planeador.`});
-            setGeneratedPlan(null);
-            setSelectedSede(null);
-            // Optionally, re-fetch overdue items as these are now planned
-            await fetchOverdue();
+            if (result.success) {
+                toast({ title: 'Plan de Mantenimiento Creado', description: `Se creó la visita y sus tareas asociadas.`});
+                setGeneratedPlan(null);
+                setSelectedSede(null);
+                await fetchOverdue(); // Refresh overdue list
+                router.push('/operaciones/planeador'); // Navigate to the planner
+            } else {
+                 throw new Error(result.error || 'Error desconocido al crear la visita.');
+            }
 
-        } catch (error) {
-             toast({ title: 'Error', description: 'No se pudieron crear las tareas.', variant: 'destructive'});
+        } catch (error: any) {
+             toast({ title: 'Error', description: error.message || 'No se pudieron crear las tareas.', variant: 'destructive'});
         } finally {
             setIsCreatingTasks(false);
         }
@@ -202,9 +203,9 @@ export default function ProgramadorIaPage() {
                         </div>
                         <DialogFooter>
                              <Button variant="outline" onClick={() => setGeneratedPlan(null)}>Cancelar</Button>
-                             <Button onClick={handleCreateTasks} disabled={isCreatingTasks}>
+                             <Button onClick={handleCreateVisitAndTasks} disabled={isCreatingTasks}>
                                 {isCreatingTasks ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <CheckCircle className="mr-2 h-4 w-4" />}
-                                {isCreatingTasks ? 'Creando...' : 'Crear Tareas'}
+                                {isCreatingTasks ? 'Creando...' : 'Crear Visita y Tareas'}
                             </Button>
                         </DialogFooter>
                     </DialogContent>
@@ -213,3 +214,5 @@ export default function ProgramadorIaPage() {
         </AppShell>
     );
 }
+
+    

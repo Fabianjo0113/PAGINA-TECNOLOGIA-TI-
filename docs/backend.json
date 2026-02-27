@@ -1,5 +1,4 @@
 
-
 {
   "entities": {
     "UserProfile": {
@@ -175,6 +174,7 @@
         "assigneeId": { "type": "string", "description": "ID of the user assigned to the task." },
         "reporterId": { "type": "string", "description": "ID of the user who reported the task." },
         "assetId": { "type": "string", "description": "ID of the related asset/equipment from inventory." },
+        "maintenanceVisitId": { "type": "string", "description": "ID of the scheduled maintenance visit this task belongs to." },
         "dueDate": { "type": "string", "format": "date-time", "description": "When the task is due." },
         "createdAt": { "type": "string", "format": "date-time" },
         "updatedAt": { "type": "string", "format": "date-time" }
@@ -324,3 +324,5 @@
     }
   }
 }
+
+    
