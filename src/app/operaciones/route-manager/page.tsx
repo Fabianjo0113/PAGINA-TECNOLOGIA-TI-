@@ -1,22 +1,25 @@
+
 "use client";
 
 import 'leaflet/dist/leaflet.css';
 import L from 'leaflet';
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useMemo, useCallback } from 'react';
 import { MapContainer, TileLayer, Marker, Polyline, Tooltip } from 'react-leaflet';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { collection, onSnapshot } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { useAuth } from '@/hooks/use-auth';
-import { Trash2 } from 'lucide-react';
 import { AppShell } from '@/components/app-shell';
 import { PageHeader } from '@/components/page-header';
-import { Card, CardContent } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { getUsers, type UserProfileData } from '@/lib/actions/users';
-import { regionalData } from '@/lib/nomenclatura-data';
+import { getTasks, type TaskData } from '@/lib/actions/tasks';
+import { Loader2, Wrench, MapPin, User, List, Route } from 'lucide-react';
+import { ScrollArea } from '@/components/ui/scroll-area';
+import { cn } from '@/lib/utils';
+import { Badge } from '@/components/ui/badge';
+
 
 // Fix for default icon issue with webpack
 import iconUrl from 'leaflet/dist/images/marker-icon.png';
@@ -39,7 +42,13 @@ const technicianIcon = new L.Icon({
     popupAnchor: [0, -35],
 });
 
-// A real-world app would fetch this from a geo-service or have a more complete DB
+const taskIcon = new L.Icon({
+    iconUrl: 'https://cdn-icons-png.flaticon.com/512/2620/2620431.png',
+    iconSize: [30, 30],
+    iconAnchor: [15, 30],
+    popupAnchor: [0, -30],
+});
+
 const MUNICIPIOS: { [key: string]: { lat: number; lon: number } } = {
   "El Carmen de Bolívar": { lat: 9.7206, lon: -75.1202 },
   "Zambrano": { lat: 9.7480, lon: -74.8330 },
@@ -54,14 +63,6 @@ const MUNICIPIOS: { [key: string]: { lat: number; lon: number } } = {
   "Montería": { lat: 8.7479, lon: -75.8814 },
 };
 
-interface Assignment {
-  tecnicoId: string;
-  tecnicoName: string;
-  municipio: string;
-  lat: number;
-  lon: number;
-}
-
 interface TechnicianLocation {
     id: string;
     lat: number;
@@ -70,29 +71,38 @@ interface TechnicianLocation {
     name?: string;
 }
 
+const priorityStyles: { [key: string]: string } = {
+  "BAJA": "bg-blue-100 text-blue-800",
+  "MEDIA": "bg-yellow-100 text-yellow-800",
+  "ALTA": "bg-orange-100 text-orange-800",
+  "URGENTE": "bg-red-100 text-red-800",
+};
+
+
 function RouteManagerPageComponent() {
     const { userProfile } = useAuth();
-    const [oficina, setOficina] = useState<[number, number]>([10.3910, -75.4794]); // Default to Cartagena
-    const [assignments, setAssignments] = useState<Assignment[]>([]);
+    const [oficina] = useState<[number, number]>([10.3910, -75.4794]);
+    const [tasks, setTasks] = useState<(TaskData & { id: string })[]>([]);
     const [technicians, setTechnicians] = useState<(UserProfileData & { id: string })[]>([]);
-    const [selectedTechnician, setSelectedTechnician] = useState('');
-    const [selectedMunicipio, setSelectedMunicipio] = useState('El Carmen de Bolívar');
     const [technicianLocations, setTechnicianLocations] = useState<TechnicianLocation[]>([]);
+    const [selectedTechnicianId, setSelectedTechnicianId] = useState<string | null>(null);
+    const [loading, setLoading] = useState(true);
     const mapRef = useRef<L.Map>(null);
 
     const isAdminOrLider = userProfile?.role?.includes('admin') || userProfile?.role?.includes('lider_proceso');
 
-    useEffect(() => {
-        const fetchTechnicians = async () => {
-            const users = await getUsers();
-            const techUsers = users.filter(u => u.role?.includes('tecnico') || u.role?.includes('admin'));
-            setTechnicians(techUsers);
-            if (techUsers.length > 0) {
-                setSelectedTechnician(techUsers[0].id!);
-            }
-        };
-        fetchTechnicians();
+    const fetchData = useCallback(async () => {
+        setLoading(true);
+        const [tasksData, usersData] = await Promise.all([getTasks(), getUsers()]);
+        setTasks(tasksData.filter(t => t.status !== 'COMPLETADO'));
+        const techUsers = usersData.filter(u => u.role?.includes('tecnico') || u.role?.includes('admin'));
+        setTechnicians(techUsers);
+        setLoading(false);
     }, []);
+
+    useEffect(() => {
+        fetchData();
+    }, [fetchData]);
 
     useEffect(() => {
         if (!isAdminOrLider) return;
@@ -106,133 +116,136 @@ function RouteManagerPageComponent() {
         });
         return () => unsubscribe();
     }, [isAdminOrLider]);
-
-    const handleAssign = () => {
-        const municipioData = MUNICIPIOS[selectedMunicipio];
-        const techData = technicians.find(t => t.id === selectedTechnician);
-        if (municipioData && techData) {
-            const newAssignment: Assignment = {
-                tecnicoId: techData.id!,
-                tecnicoName: techData.displayName || techData.email,
-                municipio: selectedMunicipio,
-                lat: municipioData.lat,
-                lon: municipioData.lon,
-            };
-            setAssignments(prev => [...prev, newAssignment]);
-        }
-    };
     
     useEffect(() => {
-        setTimeout(() => {
+        const timer = setTimeout(() => {
             mapRef.current?.invalidateSize();
         }, 100);
+        return () => clearTimeout(timer);
     }, []);
 
-    const municipiosOptions = Object.keys(MUNICIPIOS).sort();
+    const selectedTechnicianTasks = useMemo(() => {
+        if (!selectedTechnicianId) return [];
+        return tasks.filter(task => task.assigneeId === selectedTechnicianId && task.municipio && MUNICIPIOS[task.municipio]);
+    }, [tasks, selectedTechnicianId]);
+
+    const routeCoordinates = useMemo(() => {
+        if (selectedTechnicianTasks.length === 0) return [];
+        const techLocation = technicianLocations.find(loc => loc.id === selectedTechnicianId);
+        const startPoint: [number, number] = techLocation ? [techLocation.lat, techLocation.lng] : oficina;
+        
+        const points = selectedTechnicianTasks.map(task => {
+            const coords = MUNICIPIOS[task.municipio!];
+            return [coords.lat, coords.lon] as [number, number];
+        });
+
+        return [startPoint, ...points];
+    }, [selectedTechnicianTasks, technicianLocations, selectedTechnicianId, oficina]);
+
+    const allTaskCoordinates = useMemo(() => {
+        return tasks
+            .map(task => {
+                if (task.municipio && MUNICIPIOS[task.municipio]) {
+                    return { ...task, coords: MUNICIPIOS[task.municipio] };
+                }
+                return null;
+            })
+            .filter(Boolean);
+    }, [tasks]);
+
+    if (loading) {
+        return <div className="flex justify-center items-center h-96"><Loader2 className="h-8 w-8 animate-spin" /></div>
+    }
 
     return (
         <div className="w-full space-y-6">
             <PageHeader
-                title="Gestor de Rutas"
-                description="Planifica y visualiza las rutas de los técnicos de soporte en tiempo real."
+                title="Gestor de Rutas Inteligente"
+                description="Visualiza tareas y técnicos en el mapa para una planificación y seguimiento eficientes."
             />
-            <Card>
-                <CardContent className="pt-6">
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
-                        <div>
-                            <label className="text-xs text-muted-foreground">Ubicación de la Oficina Principal</label>
-                            <div className="flex gap-2">
-                               <Input id="oficinaLat" type="number" value={oficina[0]} onChange={e => setOficina([parseFloat(e.target.value), oficina[1]])} />
-                               <Input id="oficinaLon" type="number" value={oficina[1]} onChange={e => setOficina([oficina[0], parseFloat(e.target.value)])} />
-                            </div>
-                        </div>
-                        <div>
-                             <label className="text-xs text-muted-foreground">Asignar Ruta a Técnico</label>
-                             <div className="flex gap-2">
-                                <Select value={selectedTechnician} onValueChange={setSelectedTechnician}>
-                                    <SelectTrigger><SelectValue placeholder="Seleccionar técnico..."/></SelectTrigger>
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <div className="lg:col-span-2">
+                    <Card>
+                        <CardContent className="p-2 h-[600px] rounded-lg border overflow-hidden">
+                             <MapContainer center={oficina} zoom={9} style={{ height: '100%', width: '100%' }} ref={mapRef}>
+                                <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" attribution='&copy; OpenStreetMap contributors' />
+                                <Marker position={oficina} title="Oficina Principal"><Tooltip>Oficina Principal</Tooltip></Marker>
+
+                                {/* All Pending Tasks */}
+                                {allTaskCoordinates.map((task: any) => (
+                                    <Marker key={task.id} position={[task.coords.lat, task.coords.lon]} icon={taskIcon}>
+                                        <Tooltip>
+                                            <b>{task.title}</b><br/>
+                                            {task.municipio}<br/>
+                                            Prioridad: {task.priority}
+                                        </Tooltip>
+                                    </Marker>
+                                ))}
+
+                                {/* Real-time Technician Locations */}
+                                {isAdminOrLider && technicianLocations.map(loc => (
+                                    <Marker key={loc.id} position={[loc.lat, loc.lng]} icon={technicianIcon}>
+                                         <Tooltip>En Campo: {loc.name || loc.id}</Tooltip>
+                                    </Marker>
+                                ))}
+
+                                {/* Selected Technician's Route */}
+                                {routeCoordinates.length > 1 && (
+                                    <Polyline positions={routeCoordinates} color="blue" weight={3} opacity={0.7} dashArray="5, 10" />
+                                )}
+                            </MapContainer>
+                        </CardContent>
+                    </Card>
+                </div>
+                <div className="lg:col-span-1">
+                     <Card>
+                        <CardHeader>
+                            <CardTitle>Control de Rutas</CardTitle>
+                        </CardHeader>
+                        <CardContent className="space-y-4">
+                             <div>
+                                <Label>Seleccionar Técnico</Label>
+                                <Select value={selectedTechnicianId || ''} onValueChange={setSelectedTechnicianId}>
+                                    <SelectTrigger><SelectValue placeholder="Ver ruta de..."/></SelectTrigger>
                                     <SelectContent>
+                                        <SelectItem value="">Ninguno</SelectItem>
                                         {technicians.map(t => <SelectItem key={t.id} value={t.id!}>{t.displayName || t.email}</SelectItem>)}
                                     </SelectContent>
                                 </Select>
-                                 <Select value={selectedMunicipio} onValueChange={setSelectedMunicipio}>
-                                    <SelectTrigger><SelectValue placeholder="Seleccionar municipio..."/></SelectTrigger>
-                                    <SelectContent>
-                                        {municipiosOptions.map(m => <SelectItem key={m} value={m}>{m}</SelectItem>)}
-                                    </SelectContent>
-                                </Select>
-                                <Button onClick={handleAssign}>Asignar</Button>
                              </div>
-                        </div>
-                    </div>
-                    <div className="h-[400px] rounded-lg border overflow-hidden">
-                         <MapContainer center={oficina} zoom={9} style={{ height: '100%', width: '100%' }} ref={mapRef}>
-                            <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" attribution='&copy; OpenStreetMap contributors' />
-                            <Marker position={oficina} title="Oficina">
-                                <Tooltip permanent>Oficina Principal</Tooltip>
-                            </Marker>
-                            {assignments.map((a, i) => (
-                               <React.Fragment key={i}>
-                                 <Marker position={[a.lat, a.lon]} title={`${a.tecnicoName} - ${a.municipio}`}>
-                                    <Tooltip>{a.tecnicoName} @ {a.municipio}</Tooltip>
-                                 </Marker>
-                                 <Polyline positions={[oficina, [a.lat, a.lon]]} color="blue" dashArray="5, 10" />
-                               </React.Fragment>
-                            ))}
-                            {isAdminOrLider && technicianLocations.map(loc => (
-                                <Marker key={loc.id} position={[loc.lat, loc.lng]} icon={technicianIcon}>
-                                     <Tooltip>En Campo: {loc.name || loc.id}</Tooltip>
-                                </Marker>
-                            ))}
-                        </MapContainer>
-                    </div>
-                     <div className="mt-4">
-                        <div className="flex justify-between items-center mb-2">
-                            <h4 className="font-semibold">Rutas Planificadas para Hoy</h4>
-                            {assignments.length > 0 && (
-                                <Button variant="outline" size="sm" onClick={() => setAssignments([])}>
-                                    <Trash2 className="mr-2 h-4 w-4" />
-                                    Limpiar Rutas
-                                </Button>
-                            )}
-                        </div>
-                        <div className="overflow-x-auto border rounded-lg max-h-40">
-                            <Table>
-                                <TableHeader>
-                                    <TableRow>
-                                        <TableHead>Técnico</TableHead>
-                                        <TableHead>Municipio Asignado</TableHead>
-                                    </TableRow>
-                                </TableHeader>
-                                <TableBody>
-                                    {assignments.length > 0 ? (
-                                        assignments.map((a, i) => (
-                                            <TableRow key={i}>
-                                                <TableCell>{a.tecnicoName}</TableCell>
-                                                <TableCell>{a.municipio}</TableCell>
-                                            </TableRow>
-                                        ))
-                                    ) : (
-                                        <TableRow>
-                                            <TableCell colSpan={2} className="text-center h-24 text-muted-foreground">
-                                                No hay rutas asignadas para hoy.
-                                            </TableCell>
-                                        </TableRow>
-                                    )}
-                                </TableBody>
-                            </Table>
-                        </div>
-                     </div>
-                </CardContent>
-            </Card>
+                             <div>
+                                <h4 className="font-semibold mb-2 flex items-center gap-2"><Route className="h-4 w-4"/> Hoja de Ruta</h4>
+                                <ScrollArea className="h-[400px] border rounded-md p-2">
+                                     {selectedTechnicianId ? (
+                                        selectedTechnicianTasks.length > 0 ? (
+                                            <ul className="space-y-2">
+                                                {selectedTechnicianTasks.map(task => (
+                                                    <li key={task.id} className="text-sm p-2 bg-muted/50 rounded-md">
+                                                        <p className="font-semibold flex justify-between items-center">{task.title} <Badge variant="outline" className={priorityStyles[task.priority]}>{task.priority}</Badge></p>
+                                                        <p className="text-xs text-muted-foreground">{task.municipio}</p>
+                                                    </li>
+                                                ))}
+                                            </ul>
+                                        ) : (<p className="text-center text-sm text-muted-foreground p-4">Este técnico no tiene tareas asignadas con ubicación válida.</p>)
+                                     ) : (
+                                        <p className="text-center text-sm text-muted-foreground p-4">Selecciona un técnico para ver su ruta.</p>
+                                     )}
+                                </ScrollArea>
+                             </div>
+                        </CardContent>
+                    </Card>
+                </div>
+            </div>
         </div>
     );
 }
 
-export default function RouteManagerPage() {
+function RouteManagerPageWrapper() {
     return (
         <AppShell>
             <RouteManagerPageComponent />
         </AppShell>
     );
 }
+
+export default RouteManagerPageWrapper;
