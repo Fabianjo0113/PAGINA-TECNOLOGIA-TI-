@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useState } from 'react';
@@ -15,7 +16,7 @@ import { Input } from "@/components/ui/input";
 import { Form, FormControl, FormField, FormItem, FormMessage } from "@/components/ui/form";
 import { useToast } from "@/hooks/use-toast";
 import { UserPlus, Eye, EyeOff, LogIn, Loader2 } from 'lucide-react';
-import { findPersonalByEmail } from '@/lib/actions/planta-personal';
+import { findPersonalByEmail, findUserByEmail } from '@/lib/actions';
 import Image from 'next/image';
 import { AnimatedBackground } from '@/components/ui/animated-background';
 import { AnimatedParticles } from '@/components/ui/animated-particles';
@@ -96,6 +97,11 @@ export function SignupForm({ onSignupSuccess }: SignupFormProps) {
       let errorMessage = "Ocurrió un error al crear la cuenta.";
       if (error.code === 'auth/email-already-in-use') {
         errorMessage = "Este correo electrónico ya está registrado.";
+        
+        const existingProfile = await findUserByEmail(data.email);
+        if (!existingProfile) {
+          errorMessage = "Este correo ya está registrado en el sistema de autenticación pero no tiene un perfil de datos. Pídele al usuario que inicie sesión una vez para que su perfil se cree automáticamente, o contacta a soporte.";
+        }
       }
       console.error("Signup error details:", error);
       toast({
