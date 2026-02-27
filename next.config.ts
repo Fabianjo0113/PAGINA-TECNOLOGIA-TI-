@@ -31,6 +31,18 @@ const nextConfig: NextConfig = {
         protocol: 'https',
         hostname: 'picsum.photos',
       },
+       {
+        protocol: 'https',
+        hostname: 'images.unsplash.com',
+      },
+       {
+        protocol: 'https',
+        hostname: 'cdn-icons-png.flaticon.com',
+      },
+      {
+        protocol: 'https',
+        hostname: 'images.weserv.nl',
+      },
     ],
   },
   webpack: (config, { isServer }) => {
