@@ -13,9 +13,9 @@ El sistema monitoreará el inventario en tiempo real y creará tareas de manteni
 - **Nuevo Ingreso:** Se registra un nuevo equipo en el inventario que necesita una configuración inicial.
 
 ### 2. Priorización y Asignación con IA
-Una vez generada la tarea, un flujo de IA (usando Genkit) la analizará para:
-- **Sugerir una Prioridad:** Clasificará la tarea como Baja, Media, Alta o Urgente basándose en la criticidad del equipo, la ubicación y el tipo de fallo.
-- **Pre-asignar un Técnico:** Recomendará al técnico más adecuado considerando su ubicación actual (geolocalización), carga de trabajo y especialidad.
+Una vez generada la tarea, un flujo de IA (usando Genkit) la analiza para:
+- **Sugerir una Prioridad:** Clasifica la tarea como Baja, Media, Alta o Urgente basándose en la criticidad del equipo, la ubicación y el tipo de fallo. **[COMPLETADO]**
+- **Pre-asignar un Técnico:** Recomienda al técnico más adecuado considerando su ubicación actual (mismo municipio/regional). La lógica futura puede incluir carga de trabajo y especialidad. **[COMPLETADO]**
 
 ### 3. Integración con Módulos Existentes
 El módulo de tareas se conectará de forma nativa con las demás herramientas del portal:

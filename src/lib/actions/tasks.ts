@@ -1,3 +1,4 @@
+
 'use server';
 
 import { db } from '@/lib/firebase';
@@ -65,12 +66,18 @@ export async function saveTask(data: TaskData, userId: string): Promise<{ succes
     try {
         const userProfile = await getUserProfile(userId);
 
+        let details = `Tarea creada con prioridad ${data.priority}.`;
+        if (data.assigneeId) {
+            const assigneeProfile = await getUserProfile(data.assigneeId);
+            details = `Tarea creada con prioridad ${data.priority} y asignada a ${assigneeProfile?.displayName || 'Desconocido'}.`;
+        }
+
         const initialHistoryEntry = {
             timestamp: Timestamp.now(),
             userId: userId,
             userName: userProfile?.displayName || 'Sistema',
             action: 'Creación de Tarea',
-            details: `Tarea creada con prioridad ${data.priority}.`,
+            details: details,
         };
 
         const docRef = await addDoc(collection(db, 'tasks'), {

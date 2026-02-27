@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useEffect, useMemo, useCallback } from 'react';
@@ -13,6 +14,7 @@ import { checkOverdueMaintenance, saveMaintenanceVisit } from '@/lib/actions/mai
 import { generateMaintenancePlan } from '@/ai/flows/generate-maintenance-plan';
 import { prioritizeTask } from '@/ai/flows/prioritize-task-flow';
 import { saveTask } from '@/lib/actions/tasks';
+import { getUsers, type UserProfileData } from '@/lib/actions/users';
 import { useToast } from '@/hooks/use-toast';
 import type { InventarioEquipoData, MaintenancePlan } from '@/lib/schema';
 import {
@@ -30,26 +32,39 @@ export default function ProgramadorIaPage() {
     const { toast } = useToast();
     
     const [overdueItems, setOverdueItems] = useState<(InventarioEquipoData & {id: string})[]>([]);
-    const [loadingOverdue, setLoadingOverdue] = useState(true);
+    const [technicians, setTechnicians] = useState<UserProfileData[]>([]);
+    const [loadingData, setLoadingData] = useState(true);
     const [selectedSede, setSelectedSede] = useState<string | null>(null);
     const [isGenerating, setIsGenerating] = useState(false);
     const [generatedPlan, setGeneratedPlan] = useState<MaintenancePlan | null>(null);
     const [isCreatingTasks, setIsCreatingTasks] = useState(false);
 
-    const fetchOverdue = useCallback(async () => {
-        setLoadingOverdue(true);
-        const result = await checkOverdueMaintenance();
-        if (result.success) {
-            setOverdueItems(result.overdueItems);
-        } else {
-            toast({ title: 'Error', description: 'No se pudieron cargar los equipos con mantenimiento vencido.', variant: 'destructive'});
+    const fetchInitialData = useCallback(async () => {
+        setLoadingData(true);
+        try {
+            const [overdueResult, usersResult] = await Promise.all([
+                checkOverdueMaintenance(),
+                getUsers()
+            ]);
+    
+            if (overdueResult.success) {
+                setOverdueItems(overdueResult.overdueItems);
+            } else {
+                toast({ title: 'Error', description: 'No se pudieron cargar los equipos con mantenimiento vencido.', variant: 'destructive'});
+            }
+
+            setTechnicians(usersResult.filter(u => u.role?.includes('tecnico')));
+
+        } catch (error) {
+             toast({ title: 'Error', description: 'Fallo al cargar datos iniciales.', variant: 'destructive'});
+        } finally {
+            setLoadingData(false);
         }
-        setLoadingOverdue(false);
     }, [toast]);
     
     useEffect(() => {
-        fetchOverdue();
-    }, [fetchOverdue]);
+        fetchInitialData();
+    }, [fetchInitialData]);
 
     const overdueBySede = useMemo(() => {
         return overdueItems.reduce((acc, item) => {
@@ -94,23 +109,32 @@ export default function ProgramadorIaPage() {
         if (!generatedPlan || !user) return;
         setIsCreatingTasks(true);
         
+        const techniciansList = technicians.map(t => ({
+            id: t.id!,
+            name: t.displayName || '',
+            location: t.location || '',
+            regional: t.regional || '',
+        }));
+
         try {
             let successfulCount = 0;
             for (const taskTitle of generatedPlan.tasks) {
-                // 1. Get priority from AI
-                const priorityResult = await prioritizeTask({
+                // 1. Get priority and assignee from AI
+                const aiResult = await prioritizeTask({
                     title: taskTitle,
                     description: `Parte del plan: ${generatedPlan.title}. Resumen: ${generatedPlan.summary}`,
                     taskType: 'MANTENIMIENTO',
                     municipio: selectedSede || '',
+                    technicians: techniciansList,
                 });
 
-                // 2. Save task with the new priority
+                // 2. Save task with the new priority and assignee
                 const result = await saveTask({
                     title: taskTitle,
-                    description: `${generatedPlan.summary}. Justificación de prioridad IA: ${priorityResult.reasoning}`,
+                    description: `${generatedPlan.summary}\n\nJustificación de prioridad IA: ${aiResult.reasoning}\nJustificación de asignación IA: ${aiResult.assignmentReasoning}`,
                     status: 'PENDIENTE',
-                    priority: priorityResult.priority,
+                    priority: aiResult.priority,
+                    assigneeId: aiResult.suggestedAssigneeId,
                     taskType: 'MANTENIMIENTO',
                     municipio: selectedSede || '',
                     regional: sedes.find(s => s.municipio === selectedSede)?.regional || '',
@@ -121,11 +145,11 @@ export default function ProgramadorIaPage() {
                 }
             }
 
-            toast({ title: 'Tareas Creadas con IA', description: `Se crearon ${successfulCount} tareas con prioridades asignadas automáticamente.`});
+            toast({ title: 'Tareas Creadas con IA', description: `Se crearon y asignaron ${successfulCount} tareas con prioridades automáticas.`});
             setGeneratedPlan(null);
             setSelectedSede(null);
             // Optionally, re-fetch overdue items as these are now planned
-            await fetchOverdue();
+            await fetchInitialData();
 
         } catch (error) {
              toast({ title: 'Error', description: 'No se pudieron crear las tareas.', variant: 'destructive'});
@@ -150,7 +174,7 @@ export default function ProgramadorIaPage() {
                                 <CardDescription>Elige una sede para ver los equipos que requieren atención.</CardDescription>
                             </CardHeader>
                             <CardContent>
-                                {loadingOverdue ? <Loader2 className="animate-spin" /> : (
+                                {loadingData || inventoryLoading ? <Loader2 className="animate-spin" /> : (
                                     <Select onValueChange={setSelectedSede} value={selectedSede || ''}>
                                         <SelectTrigger>
                                             <SelectValue placeholder="Selecciona una sede..." />
