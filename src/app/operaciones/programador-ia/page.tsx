@@ -10,7 +10,7 @@ import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter }
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select';
 import { Button } from '@/components/ui/button';
 import { Loader2, Bot, List, CheckCircle, FilePlus } from 'lucide-react';
-import { checkOverdueMaintenance, saveMaintenanceVisit } from '@/lib/actions/maintenance-schedule';
+import { checkOverdueMaintenance, saveMaintenanceVisit, generateOverdueMaintenanceTasks } from '@/lib/actions/maintenance-schedule';
 import { generateMaintenancePlan } from '@/ai/flows/generate-maintenance-plan';
 import { prioritizeTask } from '@/ai/flows/prioritize-task-flow';
 import { saveTask } from '@/lib/actions/tasks';
@@ -38,6 +38,7 @@ export default function ProgramadorIaPage() {
     const [isGenerating, setIsGenerating] = useState(false);
     const [generatedPlan, setGeneratedPlan] = useState<MaintenancePlan | null>(null);
     const [isCreatingTasks, setIsCreatingTasks] = useState(false);
+    const [isGeneratingAll, setIsGeneratingAll] = useState(false);
 
     const fetchInitialData = useCallback(async () => {
         setLoadingData(true);
@@ -157,6 +158,20 @@ export default function ProgramadorIaPage() {
             setIsCreatingTasks(false);
         }
     };
+    
+    const handleGenerateAllTasks = async () => {
+        if (!user) return;
+        setIsGeneratingAll(true);
+        toast({ title: 'Iniciando proceso...', description: 'Buscando todos los equipos vencidos y generando tareas. Esto puede tardar.'});
+        const result = await generateOverdueMaintenanceTasks(user.uid);
+        if (result.success) {
+            toast({ title: 'Proceso completado', description: `Se han creado ${result.count} nuevas tareas de mantenimiento.` });
+            await fetchInitialData(); // Refresh the list of overdue items
+        } else {
+            toast({ title: 'Error', description: result.error || 'No se pudieron generar las tareas masivas.', variant: 'destructive'});
+        }
+        setIsGeneratingAll(false);
+    };
 
     return (
         <AppShell>
@@ -164,7 +179,12 @@ export default function ProgramadorIaPage() {
                 <PageHeader 
                     title="Programador de Mantenimiento con IA"
                     description="Identifica equipos con mantenimiento vencido y genera planes de trabajo automáticamente."
-                />
+                >
+                    <Button onClick={handleGenerateAllTasks} disabled={isGeneratingAll}>
+                        {isGeneratingAll ? <Loader2 className="mr-2 h-4 w-4 animate-spin"/> : <Bot className="mr-2 h-4 w-4" />}
+                        Generar Tareas para TODO Vencido
+                    </Button>
+                </PageHeader>
 
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                     <div className="md:col-span-1">

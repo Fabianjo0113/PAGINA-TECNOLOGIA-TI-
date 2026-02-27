@@ -11,6 +11,8 @@ import { nomenclatureData } from '../nomenclatura-data';
 import { getInventarioEquipos } from './inventory';
 import { toISOStringOrNull } from './utils';
 import { saveTask } from './tasks';
+import { getUsers } from './users';
+import { prioritizeTask } from '@/ai/flows/prioritize-task-flow';
 
 
 /**
@@ -221,23 +223,38 @@ export async function generateOverdueMaintenanceTasks(userId: string): Promise<{
             return { success: true, count: 0 };
         }
 
-        const tasksToCreate = overdueItems.map(item => {
-            const taskData = {
-                title: `Mantenimiento Preventivo Vencido: ${item.nombreEquipo}`,
-                description: `El equipo con serial ${item.serial} y placa ${item.placa}, asignado a ${item.usuarioAsignado} en ${item.ubicacion}, tiene más de 180 días sin un mantenimiento registrado.`,
+        const technicians = (await getUsers()).filter(u => u.role?.includes('tecnico'));
+        let successfulCreations = 0;
+
+        for (const item of overdueItems) {
+            const aiResult = await prioritizeTask({
+                title: `Mantenimiento Preventivo: ${item.nombreEquipo}`,
+                description: `Mantenimiento programado para equipo con más de 180 días sin revisión. Asignado a ${item.usuarioAsignado}.`,
+                taskType: 'MANTENIMIENTO',
+                municipio: item.ubicacion || 'Desconocido',
+                technicians: technicians.map(t => ({ id: t.id!, name: t.displayName || '', location: t.location || '', regional: t.regional || '' })),
+            });
+            
+            const result = await saveTask({
+                title: `Mantenimiento Preventivo: ${item.nombreEquipo}`,
+                description: `Equipo con más de 180 días sin mantenimiento. Justificación IA: ${aiResult.reasoning}`,
                 status: 'PENDIENTE',
-                priority: 'ALTA',
+                priority: aiResult.priority,
+                assigneeId: aiResult.suggestedAssigneeId,
                 assetId: item.id,
-                dueDate: addDays(new Date(), 30) // Due in 30 days
-            };
-            return saveTask(taskData, userId);
-        });
+                reporterId: userId,
+                taskType: 'MANTENIMIENTO',
+                municipio: item.ubicacion || '',
+                regional: item.regional || '',
+            }, userId);
 
-        const results = await Promise.all(tasksToCreate);
-        const successfulCreations = results.filter(r => r.success).length;
-
+            if (result.success) {
+                successfulCreations++;
+            }
+        }
+        
         if (successfulCreations > 0) {
-            revalidatePath('/operaciones/planeador');
+             revalidatePath('/operaciones/planeador');
         }
 
         return { success: true, count: successfulCreations };
