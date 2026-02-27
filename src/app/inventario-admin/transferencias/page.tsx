@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { Suspense } from 'react';
@@ -40,7 +41,7 @@ import {
   type VisibilityState,
 } from '@tanstack/react-table';
 import { DataTableColumnHeader } from "@/components/data-table-column-header";
-import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { DataTableViewOptions } from "@/components/ui/data-table-view-options";
 import { findInventarioByIdentifier } from "@/lib/actions/inventory";
 import { DatePicker } from "@/components/ui/date-picker";
@@ -223,7 +224,7 @@ function NewTransferDialogContent({ onClose }: { onClose: () => void }) {
                         <CardHeader><CardTitle className="text-base">Buscar y Añadir Productos</CardTitle></CardHeader>
                         <CardContent className="flex-grow flex flex-col gap-2">
                            <div className="flex items-center gap-2"><div className="relative flex-grow"><Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" /><Input placeholder="Buscar producto o escanear serial" value={productSearchTerm} onChange={e => setProductSearchTerm(e.target.value)} className="pl-8 h-9" disabled={!sourceWarehouse} /></div>
-                            <Button type="button" variant="outline" size="icon" className="h-9 w-9" onClick={() => setIsScannerOpen(true)}><Barcode className="h-4 w-4" /></Button></div>
+                            <Button type="button" variant="outline" size="icon" className="h-9 w-9" onClick={() => setIsScannerOpen(true)}><BarcodeIcon className="h-4 w-4" /></Button></div>
                             <ScrollArea className="border rounded-md flex-grow"><div className="p-1">{!sourceWarehouse ? (<div className="p-8 text-center text-sm text-muted-foreground">Selecciona bodega origen.</div>) : loading ? (<div className="p-8 text-center text-sm text-muted-foreground"><Loader2 className="h-5 w-5 animate-spin inline mr-2"/>Cargando...</div>) : filteredProductsForSearch.length > 0 ? (filteredProductsForSearch.map(p => (<div key={p.id} className="flex items-center justify-between p-2 hover:bg-muted/50 text-sm border-b cursor-pointer" onClick={() => handleAddProductToTransfer(p as InventarioProductoData & { id: string })}><div><p className="font-semibold">{p.nombre}</p><p className="text-xs text-muted-foreground">{p.codigo}</p></div><Badge variant={(p.stock || 0) > 0 ? "secondary" : "destructive"}>{(p.stock || 0)} en stock</Badge></div>))) : (<div className="p-4 text-center text-sm text-muted-foreground">No se encontraron productos.</div>)}</div></ScrollArea>
                         </CardContent>
                     </Card>
@@ -266,8 +267,8 @@ function TransferenciasPageComponent() {
         const allMovements = movements || [];
         const combined = allMovements.map(m => {
             const isOut = m.type === 'out';
-            const fromMatch = m.observaciones?.match(/desde (Bodega .*?)\./);
-            const toMatch = m.observaciones?.match(/a (Bodega .*?)\./);
+            const fromMatch = m.observaciones?.match(/desde (Bodega .*?)\\./);
+            const toMatch = m.observaciones?.match(/a (Bodega .*?)\\./);
             const maintenanceMatch = m.observaciones?.match(/Salida por mantenimiento/);
             
             let bodegaOrigen = isOut ? m.bodega : 'N/A';
@@ -351,3 +352,27 @@ function TransferenciasPageComponent() {
         </div>
     );
 }
+
+function TransferenciasLoadingSkeleton() {
+    return (
+        <div className="space-y-4">
+            <Skeleton className="h-12 w-1/3" />
+            <Skeleton className="h-10 w-48" />
+            <Skeleton className="h-[400px] w-full" />
+        </div>
+    );
+}
+
+export default function TransferenciasPage() {
+    return (
+        <AppShell>
+            <InventoryProvider>
+                 <Suspense fallback={<TransferenciasLoadingSkeleton />}>
+                    <TransferenciasPageComponent />
+                 </Suspense>
+            </InventoryProvider>
+        </AppShell>
+    );
+}
+
+    
