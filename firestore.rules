@@ -30,7 +30,13 @@ service cloud.firestore {
     }
     
     function isAdmin() {
-      return hasAnyRole(['admin']);
+      // Check if the user's role is 'admin' in their Firestore document
+      let hasAdminRole = hasAnyRole(['admin']);
+      
+      // As a fallback, also check if the authenticated user's email is the super-admin email
+      let isSuperAdminByEmail = request.auth != null && request.auth.token.email == 'soporteti.mutualser@gmail.com';
+      
+      return hasAdminRole || isSuperAdminByEmail;
     }
 
     match /users/{userId} {
