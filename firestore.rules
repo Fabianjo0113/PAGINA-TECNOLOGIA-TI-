@@ -1,3 +1,4 @@
+
 rules_version = '2';
 
 service cloud.firestore {
@@ -13,13 +14,18 @@ service cloud.firestore {
 
     // Check if the user has ANY of the roles in the list.
     function hasAnyRole(roles) {
+      // Use get() to read the user's role from their profile document.
+      // Make sure the path is correct for your user profiles collection.
       let userRoles = get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role;
+
+      // Handle both string and array formats for roles
       if (userRoles is list) {
         return userRoles.hasAny(roles);
       }
       if (userRoles is string) {
         return userRoles in roles;
       }
+      
       return false;
     }
     
@@ -28,6 +34,7 @@ service cloud.firestore {
     }
 
     match /users/{userId} {
+      allow list: if isAdmin();
       allow read: if isAuthenticated();
       allow write: if isOwner(userId) || isAdmin();
     }
