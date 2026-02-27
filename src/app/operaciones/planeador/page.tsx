@@ -1,5 +1,4 @@
-
-"use client";
+'use client';
 
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { DndContext, type DragEndEvent, useSensors, useSensor, PointerSensor, KeyboardSensor } from '@dnd-kit/core';
@@ -22,7 +21,7 @@ type TaskStatus = 'PENDIENTE' | 'EN CURSO' | 'EN ESPERA' | 'COMPLETADO';
 const statuses: TaskStatus[] = ['PENDIENTE', 'EN CURSO', 'EN ESPERA', 'COMPLETADO'];
 
 function PlaneadorPageComponent() {
-    const { user } = useAuth();
+    const { user, userProfile } = useAuth();
     const { equipos: inventory, loading: inventoryLoading, fetchAllData: fetchInventoryData } = useInventory();
     const [tasks, setTasks] = useState<(TaskData & { id: string })[]>([]);
     const [users, setUsers] = useState<UserProfileData[]>([]);
@@ -142,6 +141,7 @@ function PlaneadorPageComponent() {
                             users={users}
                             inventory={inventory}
                             onCardClick={handleTaskClick}
+                            userProfile={userProfile}
                         />
                     ))}
                 </div>

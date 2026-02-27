@@ -1,12 +1,12 @@
 "use client";
 
-import { Card, CardContent } from "@/components/ui/card";
+import { Card, CardContent, CardFooter } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import type { TaskData, UserProfileData, InventarioEquipoData } from "@/lib/schema";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { getInitials } from "@/lib/utils";
-import { HardDrive } from "lucide-react";
+import { HardDrive, Plane, FileText } from "lucide-react";
 import Link from 'next/link';
 import { Button } from "@/components/ui/button";
 import { useSortable } from '@dnd-kit/sortable';
@@ -18,6 +18,7 @@ interface TaskCardProps {
   users: UserProfileData[];
   inventory: (InventarioEquipoData & { id: string })[];
   onClick: () => void;
+  userProfile: UserProfileData | null;
 }
 
 const priorityStyles: { [key: string]: string } = {
@@ -27,7 +28,7 @@ const priorityStyles: { [key: string]: string } = {
   "URGENTE": "bg-red-100 text-red-800",
 };
 
-export function TaskCard({ task, users, inventory, onClick }: TaskCardProps) {
+export function TaskCard({ task, users, inventory, onClick, userProfile }: TaskCardProps) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: task.id });
   const style = {
     transform: CSS.Transform.toString(transform),
@@ -40,10 +41,13 @@ export function TaskCard({ task, users, inventory, onClick }: TaskCardProps) {
   const assigneeName = assignee?.displayName || 'Sin Asignar';
   const asset = task.assetId ? inventory.find(i => i.id === task.assetId) : null;
 
+  const showViaticoButton = task.municipio && assignee?.location && task.municipio.trim().toLowerCase() !== assignee.location.trim().toLowerCase();
+  const showActaButton = task.assetId && (task.taskType === 'MANTENIMIENTO' || task.taskType === 'REVISION');
+
   return (
     <div ref={setNodeRef} style={style} {...attributes} {...listeners}>
-      <Card onClick={onClick} className="mb-2 cursor-grab active:cursor-grabbing hover:bg-card-foreground/5 transition-colors shadow-sm">
-        <CardContent className="p-3">
+      <Card onClick={onClick} className="mb-2 cursor-grab active:cursor-grabbing hover:bg-card-foreground/5 transition-colors shadow-sm flex flex-col">
+        <CardContent className="p-3 pb-2 flex-grow">
           <div className="flex justify-between items-start">
               <p className="font-semibold text-sm leading-tight pr-4">{task.title}</p>
               {asset && (
@@ -89,6 +93,26 @@ export function TaskCard({ task, users, inventory, onClick }: TaskCardProps) {
             )}
           </div>
         </CardContent>
+        {(showViaticoButton || showActaButton) && (
+            <CardFooter className="p-2 pt-0 border-t mt-2 flex gap-2">
+                {showViaticoButton && (
+                    <Button asChild variant="outline" size="xs" className="flex-1" onClick={(e) => e.stopPropagation()}>
+                        <Link href={`/financiera/viaticos/solicitud?municipioDestino=${encodeURIComponent(task.municipio || '')}&descripcion=${encodeURIComponent(`Para tarea: ${task.title}`)}`}>
+                            <Plane className="h-3 w-3 mr-1.5" />
+                            Solicitar Viático
+                        </Link>
+                    </Button>
+                )}
+                {showActaButton && (
+                    <Button asChild variant="outline" size="xs" className="flex-1" onClick={(e) => e.stopPropagation()}>
+                        <Link href={`/crear-acta?inventarioId=${task.assetId}`}>
+                            <FileText className="h-3 w-3 mr-1.5" />
+                            Crear Acta
+                        </Link>
+                    </Button>
+                )}
+            </CardFooter>
+        )}
       </Card>
     </div>
   );

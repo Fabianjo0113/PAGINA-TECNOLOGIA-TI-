@@ -24,9 +24,10 @@ interface TaskColumnProps {
   users: UserProfileData[];
   inventory: (InventarioEquipoData & { id: string })[];
   onCardClick: (task: TaskData & { id: string }) => void;
+  userProfile: UserProfileData | null;
 }
 
-export function TaskColumn({ status, tasks, users, inventory, onCardClick }: TaskColumnProps) {
+export function TaskColumn({ status, tasks, users, inventory, onCardClick, userProfile }: TaskColumnProps) {
   const { setNodeRef, isOver } = useDroppable({
     id: status,
   });
@@ -55,6 +56,7 @@ export function TaskColumn({ status, tasks, users, inventory, onCardClick }: Tas
                     users={users}
                     inventory={inventory}
                     onClick={() => onCardClick(task)}
+                    userProfile={userProfile}
                   />
                 ))
               ) : (
