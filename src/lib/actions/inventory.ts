@@ -7,10 +7,12 @@ import { collection, addDoc, getDocs, doc, Timestamp, orderBy, query, setDoc, up
 import { revalidatePath } from 'next/cache';
 import type { ZodIssue } from 'zod';
 import { scheduleNextMaintenance } from './maintenance-schedule';
-import { getUserProfile } from './users';
+import { getUserProfile, getUsers } from './users';
 import { saveMovementToDB } from '../services/inventory-service';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
+import { saveTask } from './tasks';
+import { prioritizeTask } from '@/ai/flows/prioritize-task-flow';
 
 // Helper to convert Firestore Timestamp or other date formats to an ISO string, or null.
 const toISOStringOrNull = (date: any): string | null => {
@@ -215,6 +217,40 @@ export async function updateInventarioEquipo(
         batch.set(historyRef, historyEntry);
 
         await batch.commit();
+
+        // After successful update, check if a critical task needs to be created
+        if (data.estado && ['EN FALLA', 'REQUIERE REVISIÓN'].includes(data.estado.toUpperCase())) {
+            try {
+                const technicians = (await getUsers()).filter(u => u.role?.includes('tecnico'));
+                const assetInfo = { ...oldData, ...data }; // Merged data for context
+
+                const aiResult = await prioritizeTask({
+                    title: `Atender equipo en estado crítico: ${assetInfo.nombreEquipo || 'N/A'}`,
+                    description: `El equipo con serial ${assetInfo.serial || 'N/A'} (Placa: ${assetInfo.placa || 'N/A'}) fue marcado como "${data.estado}". Se requiere diagnóstico y acción inmediata.`,
+                    taskType: 'REVISION',
+                    municipio: assetInfo.ubicacion || 'Desconocido',
+                    technicians: technicians.map(t => ({ id: t.id!, name: t.displayName || '', location: t.location || '', regional: t.regional || '' })),
+                });
+
+                await saveTask({
+                    title: `Atender equipo: ${assetInfo.nombreEquipo || 'N/A'} (${data.estado})`,
+                    description: `Equipo marcado como "${data.estado}".\n\n**Justificación de IA para prioridad:** ${aiResult.reasoning}`,
+                    status: 'PENDIENTE',
+                    priority: aiResult.priority,
+                    assigneeId: aiResult.suggestedAssigneeId,
+                    assetId: id,
+                    reporterId: userId, // The user who made the change
+                    taskType: 'REVISION',
+                    municipio: assetInfo.ubicacion || '',
+                    regional: assetInfo.regional || '',
+                }, userId);
+            } catch (aiError) {
+                console.error("Failed to create automatic task via AI:", aiError);
+                // We don't want to fail the main update operation if the AI part fails.
+                // It's a non-critical side effect. In a real-world scenario,
+                // this would be logged to an error monitoring service.
+            }
+        }
 
         return { success: true };
     } catch (error: any) {
@@ -633,3 +669,5 @@ export async function findChildrenByParentId(parentId: string): Promise<(Inventa
         return [];
     }
 }
+
+    
