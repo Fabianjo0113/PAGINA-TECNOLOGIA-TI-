@@ -2,7 +2,6 @@
 
 import React from 'react';
 import Image from 'next/image';
-import '@/styles/loading.css'; // Import the new CSS
 
 export function Loader() {
   return (

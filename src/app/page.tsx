@@ -4,7 +4,6 @@ import { useAuth } from "@/hooks/use-auth";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { Loader } from "@/components/loader";
-import "@/styles/loading.css";
 
 export default function HomePage() {
   const { user, loading } = useAuth();
