@@ -1,6 +1,7 @@
+
 "use client";
 
-import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
+import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/use-auth";
 import { LogOut, UserCheck } from "lucide-react";
@@ -12,31 +13,38 @@ export function PendingApprovalPage() {
 
     return (
         <div 
-            className="flex items-center justify-start h-screen w-full p-8 sm:p-12 md:p-24 lg:p-32 bg-cover bg-center"
-            style={{backgroundImage: "url('https://i.ibb.co/tM18ZMdJ/FONDO-DE-SOPORTE-TECNICO.png')"}}
+            className="flex items-center justify-center min-h-screen w-full p-4 bg-gray-100 dark:bg-gray-900"
         >
-            <div className="absolute inset-0 bg-blue-900/40 backdrop-blur-sm" />
-            
             <motion.div
-                initial={{ opacity: 0, y: 20 }}
+                initial={{ opacity: 0, y: -20 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.8, ease: "easeOut" }}
-                className="relative z-10 w-full max-w-xl text-white"
+                transition={{ duration: 0.5, ease: "easeOut" }}
+                className="relative z-10 w-full max-w-md"
             >
-                <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold !leading-tight text-shadow-lg">
-                    ¡Bienvenido al Portal de Soporte y Operaciones TI!
-                </h1>
-                <p className="mt-4 text-lg md:text-xl text-gray-200">
-                    Has ingresado a una plataforma pensada para transformar la forma en que gestionas tus operaciones. Aquí encontrarás soluciones innovadoras para optimizar tiempos y mejorar la experiencia del servicio.
-                </p>
-                <p className="mt-6 font-semibold text-cyan-300 text-lg">
-                    Estamos preparando tu acceso. ¡Muy pronto podrás explorar todas las funcionalidades!
-                </p>
-                
-                 <Button variant="outline" onClick={logout} className="mt-8 bg-transparent border-cyan-400 text-cyan-400 hover:bg-cyan-400 hover:text-black transition-colors duration-300">
-                    <LogOut className="mr-2 h-4 w-4"/>
-                    Cerrar Sesión
-                </Button>
+                <Card className="shadow-2xl">
+                    <CardHeader className="text-center items-center">
+                        <div className="p-3 bg-green-100 dark:bg-green-900/30 rounded-full mb-4">
+                            <UserCheck className="h-10 w-10 text-green-600 dark:text-green-400" />
+                        </div>
+                        <CardTitle className="text-2xl">¡Bienvenido, {user?.displayName || 'nuevo usuario'}!</CardTitle>
+                        <CardDescription>Tu cuenta ha sido creada exitosamente.</CardDescription>
+                    </CardHeader>
+                    <CardContent className="text-center text-muted-foreground text-sm space-y-4">
+                        <p>
+                            Actualmente, tu cuenta está pendiente de activación por parte de un administrador.
+                        </p>
+                        <p>
+                            Se te asignarán los roles y permisos necesarios para acceder a las funcionalidades del portal. Recibirás una notificación una vez que el proceso esté completo.
+                        </p>
+                    </CardContent>
+                    <CardFooter className="flex flex-col gap-4">
+                        <p className="text-xs text-muted-foreground">Si crees que esto es un error, por favor contacta al administrador del sistema.</p>
+                        <Button variant="outline" onClick={logout} className="w-full">
+                            <LogOut className="mr-2 h-4 w-4"/>
+                            Cerrar Sesión
+                        </Button>
+                    </CardFooter>
+                </Card>
             </motion.div>
         </div>
     );
