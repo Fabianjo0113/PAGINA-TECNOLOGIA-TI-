@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/button';
 import { Loader2, Bot, List, CheckCircle, FilePlus } from 'lucide-react';
 import { checkOverdueMaintenance, saveMaintenanceVisit } from '@/lib/actions/maintenance-schedule';
 import { generateMaintenancePlan } from '@/ai/flows/generate-maintenance-plan';
+import { prioritizeTask } from '@/ai/flows/prioritize-task-flow';
 import { saveTask } from '@/lib/actions/tasks';
 import { useToast } from '@/hooks/use-toast';
 import type { InventarioEquipoData, MaintenancePlan } from '@/lib/schema';
@@ -94,22 +95,33 @@ export default function ProgramadorIaPage() {
         setIsCreatingTasks(true);
         
         try {
-            const taskPromises = generatedPlan.tasks.map(taskTitle => 
-                saveTask({
+            let successfulCount = 0;
+            for (const taskTitle of generatedPlan.tasks) {
+                // 1. Get priority from AI
+                const priorityResult = await prioritizeTask({
                     title: taskTitle,
                     description: `Parte del plan: ${generatedPlan.title}. Resumen: ${generatedPlan.summary}`,
+                    taskType: 'MANTENIMIENTO',
+                    municipio: selectedSede || '',
+                });
+
+                // 2. Save task with the new priority
+                const result = await saveTask({
+                    title: taskTitle,
+                    description: `${generatedPlan.summary}. Justificación de prioridad IA: ${priorityResult.reasoning}`,
                     status: 'PENDIENTE',
-                    priority: 'MEDIA', // The AI can suggest this in a future version
+                    priority: priorityResult.priority,
                     taskType: 'MANTENIMIENTO',
                     municipio: selectedSede || '',
                     regional: sedes.find(s => s.municipio === selectedSede)?.regional || '',
-                }, user.uid)
-            );
-            
-            const results = await Promise.all(taskPromises);
-            const successfulCount = results.filter(r => r.success).length;
+                }, user.uid);
+                
+                if(result.success) {
+                    successfulCount++;
+                }
+            }
 
-            toast({ title: 'Tareas Creadas', description: `Se crearon ${successfulCount} tareas en el planeador.`});
+            toast({ title: 'Tareas Creadas con IA', description: `Se crearon ${successfulCount} tareas con prioridades asignadas automáticamente.`});
             setGeneratedPlan(null);
             setSelectedSede(null);
             // Optionally, re-fetch overdue items as these are now planned
