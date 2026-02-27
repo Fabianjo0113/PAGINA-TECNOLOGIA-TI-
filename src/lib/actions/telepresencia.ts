@@ -117,31 +117,3 @@ export async function deleteTelepresenciaEvent(id: string): Promise<{ success: b
         return { success: false, error: error.message };
     }
 }
-
-export async function generateIcsFile(event: TelepresenciaEventData): Promise<{ value: string | null; error: string | null }> {
-  const { createEvents } = await import('ics');
-  const start = new Date(event.start);
-  const end = new Date(event.end);
-  const startArray: [number, number, number, number, number] = [start.getFullYear(), start.getMonth() + 1, start.getDate(), start.getHours(), start.getMinutes()];
-  const endArray: [number, number, number, number, number] = [end.getFullYear(), end.getMonth() + 1, end.getDate(), end.getHours(), end.getMinutes()];
-
-  const eventDetails = {
-    title: event.title,
-    description: event.observation || '',
-    start: startArray,
-    end: endArray,
-    location: event.rooms.join(', '),
-    organizer: { name: 'Mutual Ser', email: event.user },
-  };
-
-  return new Promise((resolve) => {
-    createEvents([eventDetails], (error, value) => {
-      if (error) {
-        console.error(error);
-        resolve({ error: "No se pudo generar el archivo .ics", value: null });
-        return;
-      }
-      resolve({ value, error: null });
-    });
-  });
-}

@@ -1,3 +1,4 @@
+
 "use client";
 import React, { useState, useEffect, useMemo } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -7,7 +8,7 @@ import { es } from 'date-fns/locale';
 import { ChevronLeft, ChevronRight, PlusCircle, Video, Download, Info } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogTrigger, DialogClose } from '@/components/ui/dialog';
-import { saveTelepresenciaEvent, getTelepresenciaEvents, deleteTelepresenciaEvent, generateIcsFile } from '@/lib/actions/telepresencia';
+import { saveTelepresenciaEvent, getTelepresenciaEvents, deleteTelepresenciaEvent } from '@/lib/actions/telepresencia';
 import type { TelepresenciaEventData } from '@/lib/schema';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -20,7 +21,6 @@ import { useAuth } from '@/hooks/use-auth';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
-import { saveAs } from 'file-saver';
 import AgendaLoading from './loading';
 import { PageHeader } from '@/components/page-header';
 import { AppShell } from '@/components/app-shell';
@@ -131,16 +131,6 @@ function AgendaTelepresenciaPageComponent() {
         }
     };
     
-    const handleDownloadIcs = async (event: Evento) => {
-        const { value, error } = await generateIcsFile(event);
-        if (error) {
-            toast({ title: 'Error', description: error, variant: 'destructive' });
-        } else if (value) {
-            const blob = new Blob([value], { type: 'text/calendar;charset=utf-8;' });
-            saveAs(blob, `${event.title}.ics`);
-        }
-    };
-
     const changeMonth = (amount: number) => setCurrentDate(prev => addMonths(prev, amount));
 
     if (loading) {
@@ -197,7 +187,6 @@ function AgendaTelepresenciaPageComponent() {
                                                         {evento.observation && <p><strong>Observación:</strong> {evento.observation}</p>}
                                                     </div>
                                                     <DialogFooter>
-                                                        <Button variant="outline" onClick={() => handleDownloadIcs(evento)}><Download className="mr-2 h-4 w-4" />Descargar .ics</Button>
                                                         <DialogClose asChild><Button>Cerrar</Button></DialogClose>
                                                     </DialogFooter>
                                                 </DialogContent>
