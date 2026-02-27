@@ -1,8 +1,171 @@
 rules_version = '2';
+
 service cloud.firestore {
   match /databases/{database}/documents {
+    
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+    
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    // Check if the user has ANY of the roles in the list.
+    function hasAnyRole(roles) {
+      let userRoles = get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role;
+      if (userRoles is list) {
+        return userRoles.hasAny(roles);
+      }
+      if (userRoles is string) {
+        return userRoles in roles;
+      }
+      return false;
+    }
+    
+    function isAdmin() {
+      return hasAnyRole(['admin']);
+    }
+
+    match /users/{userId} {
+      allow read: if isAuthenticated();
+      allow write: if isOwner(userId) || isAdmin();
+    }
+    
+    match /inventario/{equipoId} {
+      allow read: if isAuthenticated();
+      allow create, update, delete: if hasAnyRole(['admin', 'tecnico', 'gestor_inventario']);
+    }
+
+    match /actas/{actaId} {
+      allow read: if isAuthenticated();
+      allow create, update: if hasAnyRole(['admin', 'tecnico']);
+      allow delete: if isAdmin();
+    }
+
+    match /remisiones/{remisionId} {
+      allow read: if isAuthenticated();
+      allow create, update: if hasAnyRole(['admin', 'tecnico', 'gestor_inventario']);
+      allow delete: if isAdmin();
+    }
+    
+    match /viaticos/{viaticoId} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated();
+      // Approvals are handled by specific roles
+      allow update: if hasAnyRole(['admin', 'lider_proceso', 'financiero']) || isOwner(resource.data.solicitanteId);
+      allow delete: if isAdmin();
+    }
+
+    match /prestamosEquipos/{prestamoId} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated();
+      allow update: if hasAnyRole(['admin', 'lider_proceso']);
+      allow delete: if isAdmin();
+    }
+    
+    match /products/{productId} {
+      allow read: if isAuthenticated();
+      allow create, update, delete: if hasAnyRole(['admin', 'gestor_inventario']);
+    }
+
+    match /orders/{orderId} {
+      allow read: if hasAnyRole(['admin', 'gestor_inventario']) || resource.data.userId == request.auth.uid;
+      allow create: if hasAnyRole(['admin', 'tecnico', 'gestor_inventario']);
+      allow update, delete: if hasAnyRole(['admin', 'gestor_inventario']);
+    }
+
+    match /stockMovements/{movementId} {
+      allow read: if hasAnyRole(['admin', 'gestor_inventario']);
+      allow create, update, delete: if hasAnyRole(['admin', 'gestor_inventario']);
+    }
+    
+    match /suppliers/{supplierId} {
+      allow read: if isAuthenticated();
+      allow create, update, delete: if hasAnyRole(['admin', 'gestor_inventario']);
+    }
+    
+    match /tasks/{taskId} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated();
+      allow update: if hasAnyRole(['admin', 'tecnico']) || (resource.data.reporterId == request.auth.uid && request.resource.data.status != 'COMPLETADO');
+      allow delete: if isAdmin();
+    }
+    
+    match /sedes/{sedeId} {
+      allow read: if isAuthenticated();
+      allow create, update, delete: if isAdmin();
+    }
+    
+    match /planta-personal/{personalId} {
+      allow read: if isAuthenticated();
+      allow create, update, delete: if isAdmin();
+    }
+
+    match /roles/{roleId} {
+      allow read: if isAuthenticated();
+      allow write: if isAdmin();
+    }
+    
+    match /permissions/{permissionId} {
+      allow read: if isAuthenticated();
+      allow write: if isAdmin();
+    }
+
+    match /courseProgress/{userId} {
+      allow read, write: if isOwner(userId);
+    }
+    
+    match /encuestasSatisfaccion/{surveyId} {
+      allow create: if isAuthenticated();
+      allow read: if isAdmin();
+      allow update, delete: if false; // Surveys are immutable
+    }
+
+    match /encuestaPreguntas/{preguntaId} {
+      allow read: if isAuthenticated();
+      allow write: if isAdmin();
+    }
+
+    match /maintenanceVisits/{visitId} {
+      allow read: if isAuthenticated();
+      allow write: if hasAnyRole(['admin', 'lider_proceso']);
+    }
+
+    match /technicianLocations/{userId} {
+      allow read: if hasAnyRole(['admin', 'lider_proceso']);
+      allow write: if isOwner(userId);
+    }
+
+    match /counters/{counterId} {
+      allow read: if isAuthenticated();
+      // Writes are handled inside transactions by authorized users, so this can be restrictive.
+      allow write: if hasAnyRole(['admin', 'tecnico', 'lider_proceso', 'financiero']);
+    }
+    
+    match /tutorials/{tutorialId} {
+      allow read: if isAuthenticated();
+      allow write: if isAdmin();
+    }
+    
+    match /presentations/{presentationId} {
+      allow read: if isAuthenticated();
+      allow write: if isAdmin();
+    }
+    
+    match /documentos/{docId} {
+      allow read: if isAuthenticated();
+      allow write: if isAdmin();
+    }
+    
+    match /historial/{historialId} {
+      allow read: if isAuthenticated();
+      allow create: if hasAnyRole(['admin', 'tecnico', 'gestor_inventario', 'lider_proceso']);
+      allow update, delete: if isAdmin();
+    }
+    
     match /{document=**} {
-      allow read, write: if request.auth != null;
+        allow read, write: if false;
     }
   }
 }

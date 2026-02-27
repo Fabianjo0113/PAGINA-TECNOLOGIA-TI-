@@ -2,7 +2,7 @@
 'use server';
 
 import { db } from '@/lib/firebase';
-import { MantenimientoProgramadoObjectSchema, type MantenimientoProgramadoData, type InventarioEquipoData, type MaintenancePlan } from '@/lib/schema';
+import { MantenimientoProgramadoObjectSchema, type MantenimientoProgramadoData, type InventarioEquipoData } from '@/lib/schema';
 import { collection, addDoc, getDocs, doc, Timestamp, orderBy, query, updateDoc, deleteDoc, writeBatch, where } from 'firebase/firestore';
 import { revalidatePath } from 'next/cache';
 import { getColombianHolidays } from '../holidays';
@@ -88,7 +88,7 @@ export async function saveMantenimientosBatch(tasks: Omit<MantenimientoProgramad
 
 /**
  * Saves a single scheduled maintenance visit to Firestore.
- * @param {Omit<MantenimientoProgramadoData, 'id' | 'createdAt'>} task - The task object to be saved.
+ * @param {Omit<MaintenanceVisitData, 'id' | 'createdAt'>} task - The task object to be saved.
  * @returns {Promise<{ success: boolean; error?: string; id?: string }>} An object indicating success and the new document ID, or an error.
  */
 export async function saveMaintenanceVisit(task: Omit<MantenimientoProgramadoData, 'id' | 'createdAt'>): Promise<{ success: boolean; error?: string; id?: string }> {
@@ -113,78 +113,29 @@ export async function saveMaintenanceVisit(task: Omit<MantenimientoProgramadoDat
  * Retrieves all scheduled maintenance tasks from Firestore, sorted by date.
  * @returns {Promise<(MantenimientoProgramadoData & { id: string })[]>} A promise that resolves to an array of scheduled maintenance tasks.
  */
-export async function getMantenimientosProgramados(): Promise<(MantenimientoProgramadoData & { id: string })[]> {
+export async function getMaintenanceVisits(): Promise<(MantenimientoProgramadoData & { id: string })[]> {
     try {
-        const q = query(collection(db, 'maintenanceVisits'), orderBy('startDate', 'asc'));
+        const q = query(collection(db, 'maintenanceVisits'));
         const querySnapshot = await getDocs(q);
-        return querySnapshot.docs.map(doc => {
+        const data = querySnapshot.docs.map(doc => {
             const data = doc.data();
             return {
                 id: doc.id,
                 ...data,
-                startDate: toISOStringOrNull(data.startDate),
-                endDate: toISOStringOrNull(data.endDate),
-                createdAt: toISOStringOrNull(data.createdAt),
+                startDate: (data.startDate as Timestamp)?.toDate(),
+                endDate: (data.endDate as Timestamp)?.toDate(),
+                createdAt: (data.createdAt as Timestamp)?.toDate(),
             } as MantenimientoProgramadoData & { id: string };
         });
+
+        // Sort in code
+        data.sort((a,b) => (new Date(a.startDate).getTime() || 0) - (new Date(b.startDate).getTime() || 0));
+        return data;
+
     } catch (error) {
         console.error("Error fetching scheduled maintenances:", error);
         return [];
     }
-}
-
-export async function createMaintenanceVisitFromPlan(
-  plan: MaintenancePlan,
-  context: { municipio: string; regional?: string; userId: string; equipment: { id: string }[] }
-): Promise<{ success: boolean; visitId?: string; error?: string }> {
-  try {
-    // 1. Create the parent Maintenance Visit
-    const visitData: Omit<MantenimientoProgramadoData, 'id' | 'createdAt'> = {
-      title: plan.title,
-      observaciones: plan.summary,
-      municipio: context.municipio,
-      regional: context.regional,
-      startDate: new Date(),
-      endDate: new Date(),
-      status: "Pendiente",
-      priority: "MEDIA",
-      assetIds: context.equipment.map(e => e.id),
-      assigneeId: undefined, // Or suggest one via IA later
-      viaticoId: undefined,
-    };
-    
-    const visitResult = await saveMaintenanceVisit(visitData);
-    if (!visitResult.success || !visitResult.id) {
-      throw new Error(visitResult.error || 'Failed to create maintenance visit.');
-    }
-
-    // 2. Create individual tasks linked to the visit
-    const taskPromises = plan.tasks.map(taskTitle => {
-      // Find the asset mentioned in the task title
-      const asset = context.equipment.find(e => taskTitle.includes(e.id!));
-
-      return saveTask({
-        title: taskTitle,
-        description: `Parte del plan: ${plan.title}. Resumen: ${plan.summary}`,
-        status: 'PENDIENTE',
-        priority: 'MEDIA',
-        taskType: 'MANTENIMIENTO',
-        municipio: context.municipio,
-        regional: context.regional,
-        assetId: asset?.id || null,
-        maintenanceVisitId: visitResult.id,
-      }, context.userId);
-    });
-    
-    await Promise.all(taskPromises);
-
-    revalidatePath('/operaciones/planeador');
-    return { success: true, visitId: visitResult.id };
-
-  } catch (error: any) {
-    console.error("Error creating visit from plan:", error);
-    return { success: false, error: error.message };
-  }
 }
 
 /**
@@ -248,12 +199,10 @@ export async function checkOverdueMaintenance(): Promise<{ success: boolean; ove
             }
             if (!equipo.ultimoEscaneo) {
                 // If it has never been scanned, consider it overdue if it was created long ago
-                const createdAt = equipo.createdAt ? new Date(equipo.createdAt as string) : new Date(0);
-                return isValid(createdAt) && differenceInDays(now, createdAt) > OVERDUE_DAYS;
+                const createdAt = equipo.createdAt ? new Date(equipo.createdAt) : new Date(0);
+                return differenceInDays(now, createdAt) > OVERDUE_DAYS;
             }
             const lastScanDate = new Date(equipo.ultimoEscaneo);
-            if (!isValid(lastScanDate)) return false;
-
             const daysSinceLastScan = differenceInDays(now, lastScanDate);
             return daysSinceLastScan > OVERDUE_DAYS;
         });
@@ -273,13 +222,13 @@ export async function generateOverdueMaintenanceTasks(userId: string): Promise<{
         }
 
         const tasksToCreate = overdueItems.map(item => {
-            const taskData: TaskData = {
+            const taskData = {
                 title: `Mantenimiento Preventivo Vencido: ${item.nombreEquipo}`,
                 description: `El equipo con serial ${item.serial} y placa ${item.placa}, asignado a ${item.usuarioAsignado} en ${item.ubicacion}, tiene más de 180 días sin un mantenimiento registrado.`,
                 status: 'PENDIENTE',
                 priority: 'ALTA',
                 assetId: item.id,
-                dueDate: addDays(new Date(), 30)
+                dueDate: addDays(new Date(), 30) // Due in 30 days
             };
             return saveTask(taskData, userId);
         });
@@ -297,5 +246,3 @@ export async function generateOverdueMaintenanceTasks(userId: string): Promise<{
         return { success: false, error: error.message, count: 0 };
     }
 }
-
-    
