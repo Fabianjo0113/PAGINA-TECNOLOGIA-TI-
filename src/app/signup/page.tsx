@@ -1,4 +1,3 @@
-
 "use client";
 
 import React from 'react';
@@ -15,7 +14,7 @@ export default function SignupPage() {
     const router = useRouter();
 
     return (
-        <div className="relative flex items-center justify-center min-h-screen overflow-hidden">
+        <div className="relative flex items-center justify-center min-h-screen overflow-hidden p-4">
             <AnimatedBackground />
             <AnimatedParticles />
             <div className="relative z-10 grid grid-cols-1 md:grid-cols-2 max-w-6xl mx-auto bg-[#161623]/80 backdrop-blur-xl border border-white/20 rounded-2xl shadow-2xl overflow-hidden">

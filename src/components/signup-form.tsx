@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useState } from 'react';
@@ -130,7 +129,6 @@ export function SignupForm({ onSignupSuccess }: SignupFormProps) {
                       <Input 
                         type="email" 
                         placeholder="Correo Corporativo"
-                        className="w-full p-3 bg-transparent border border-[#0ef] rounded-md text-white placeholder:text-gray-400 text-sm"
                         {...field}
                       />
                     </FormControl>
@@ -148,7 +146,6 @@ export function SignupForm({ onSignupSuccess }: SignupFormProps) {
                           <Input 
                             type={showPassword ? "text" : "password"} 
                             placeholder="Contraseña" 
-                             className="w-full p-3 bg-transparent border border-[#0ef] rounded-md text-white placeholder:text-gray-400 text-sm"
                             {...field}
                           />
                         </FormControl>
@@ -170,7 +167,6 @@ export function SignupForm({ onSignupSuccess }: SignupFormProps) {
                           <Input 
                             type={showConfirmPassword ? "text" : "password"} 
                             placeholder="Confirmar Contraseña" 
-                             className="w-full p-3 bg-transparent border border-[#0ef] rounded-md text-white placeholder:text-gray-400 text-sm"
                             {...field}
                           />
                         </FormControl>
@@ -182,7 +178,7 @@ export function SignupForm({ onSignupSuccess }: SignupFormProps) {
                   </FormItem>
                 )}
               />
-               <Button type="submit" className="w-full p-3 bg-[#0ef] text-black font-bold rounded-md cursor-pointer transition-colors hover:bg-[#00c0cc]" disabled={isLoading}>
+               <Button type="submit" className="w-full" disabled={isLoading}>
                  {isLoading ? <><Loader2 className="mr-2 h-4 w-4 animate-spin"/>Registrando...</> : (
                     <>
                         <UserPlus className="mr-2 h-4 w-4"/>
