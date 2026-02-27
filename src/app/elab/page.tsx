@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import React, { useEffect, useMemo, useState } from 'react';
@@ -15,6 +16,8 @@ import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { PageHeader } from '@/components/page-header';
 import { AppShell } from '@/components/app-shell';
+import { useCart } from '@/context/cart-context';
+import { useToast } from '@/hooks/use-toast';
 
 function ElabStorePageContent() {
   const [products, setProducts] = useState<(ProductData & { id: string })[]>([]);
@@ -23,6 +26,8 @@ function ElabStorePageContent() {
   const initialSearchTerm = searchParams.get('search') || '';
   const [searchTerm, setSearchTerm] = useState(initialSearchTerm);
   const [selectedCategory, setSelectedCategory] = useState<string | null>('Todos');
+  const { setSourceInfo } = useCart();
+  const { toast } = useToast();
 
   useEffect(() => {
     async function fetchData() {
@@ -36,6 +41,18 @@ function ElabStorePageContent() {
   useEffect(() => {
     setSearchTerm(initialSearchTerm);
   }, [initialSearchTerm]);
+
+  useEffect(() => {
+    const taskId = searchParams.get('source_task_id');
+    const assetId = searchParams.get('source_asset_id');
+    if (taskId || assetId) {
+        setSourceInfo({ taskId: taskId || undefined, assetId: assetId || undefined });
+        toast({
+            title: "Modo de Solicitud de Repuestos",
+            description: "Tu pedido se asociará a una tarea de mantenimiento.",
+        });
+    }
+  }, [searchParams, setSourceInfo, toast]);
 
   const categories = useMemo(() => {
     const allCategories = new Set((products || []).map(p => p.category || 'General'));

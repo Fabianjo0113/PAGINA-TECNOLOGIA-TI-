@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useEffect, useMemo, useCallback } from 'react';
@@ -15,6 +16,7 @@ import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { TaskForm } from '@/components/tasks/task-form';
 import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/hooks/use-auth';
+import { useSearchParams } from 'next/navigation';
 
 type TaskStatus = 'PENDIENTE' | 'EN CURSO' | 'EN ESPERA' | 'COMPLETADO';
 
@@ -27,6 +29,7 @@ function PlaneadorPageComponent() {
     const [users, setUsers] = useState<UserProfileData[]>([]);
     const [loading, setLoading] = useState(true);
     const { toast } = useToast();
+    const searchParams = useSearchParams();
 
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [selectedTask, setSelectedTask] = useState<(TaskData & { id: string }) | null>(null);
@@ -49,13 +52,22 @@ function PlaneadorPageComponent() {
             
             setTasks(tasksData);
             setUsers(usersData);
+            
+            const taskIdFromUrl = searchParams.get('taskId');
+            if (taskIdFromUrl) {
+                const foundTask = tasksData.find(t => t.id === taskIdFromUrl);
+                if (foundTask) {
+                    setSelectedTask(foundTask);
+                    setIsModalOpen(true);
+                }
+            }
         } catch (error) {
             console.error("Error fetching data for planner:", error);
             toast({ title: 'Error', description: 'No se pudieron cargar los datos del planeador.', variant: 'destructive' });
         } finally {
             setLoading(false);
         }
-    }, [toast, fetchInventoryData]);
+    }, [toast, fetchInventoryData, searchParams]);
 
     useEffect(() => {
         fetchAllData();

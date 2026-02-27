@@ -19,8 +19,8 @@ Una vez generada la tarea, un flujo de IA (usando Genkit) la analiza para:
 
 ### 3. Integración con Módulos Existentes
 El módulo de tareas se conectará de forma nativa con las demás herramientas del portal:
-- **Viáticos:** Si una tarea requiere un viaje, el sistema permitirá generar un borrador de la solicitud de viático con un solo clic, precargando el destino y el motivo.
-- **e-lab:** Si el diagnóstico de una tarea determina la necesidad de un repuesto, se podrá crear un pedido en la tienda e-lab directamente desde la tarea.
+- **Viáticos:** Si una tarea requiere un viaje, el sistema permitirá generar un borrador de la solicitud de viático con un solo clic, precargando el destino y el motivo. **[COMPLETADO]**
+- **e-lab:** Si el diagnóstico de una tarea determina la necesidad de un repuesto, se podrá crear un pedido en la tienda e-lab directamente desde la tarea. **[COMPLETADO]**
 - **Actas:** La tarea de mantenimiento culminará con la creación del acta, vinculando toda la trazabilidad.
 
 Este enfoque transformará el área de TI de un modelo que reacciona a problemas a uno que los previene, optimizando recursos, reduciendo tiempos de inactividad y maximizando la vida útil de los activos.

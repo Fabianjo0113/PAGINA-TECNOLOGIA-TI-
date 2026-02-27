@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import { z } from 'zod';
@@ -202,6 +203,8 @@ export const OrderSchema = z.object({
     createdAt: dateOrString,
     cancellationReason: z.string().optional(),
     zonaticCaseNumber: z.string().min(1, "El número de caso de Zonatic es requerido."),
+    sourceTaskId: z.string().optional(),
+    sourceAssetId: z.string().optional(),
 });
 export type OrderData = z.infer<typeof OrderSchema>;
 
@@ -349,35 +352,35 @@ export type EntregaRetiroActaData = z.infer<typeof EntregaRetiroActaDataSchema>;
 
 // INFORME TECNICO
 export const InformeTecnicoDataSchema = z.object({
-    id: z.string().optional(),
-    consecutivo: z.string().optional(),
-    ciudad: z.string().min(1, 'La ciudad es requerida.'),
-    fechaInforme: dateOrString,
-    fechaEntregaEquipo: dateOrString,
-    fechaHoraEvento: dateOrString,
-    horaEvento: z.string().optional(),
-    documentoIdentidad: z.string().min(1, 'El documento es requerido.'),
-    nombreTrabajador: z.string().min(1, 'El nombre es requerido.'),
-    cargoTrabajador: z.string().min(1, 'El cargo es requerido.'),
-    nombreAuxiliar: z.string().min(1, 'El nombre del auxiliar es requerido.'),
-    oficinaTrabajo: z.string().min(1, 'La oficina es requerida.'),
-    tieneActa: z.enum(['si', 'no']).nullable(),
-    lugarEvento: z.string().min(1, 'El lugar es requerido.'),
-    eventos: z.record(z.string(), z.boolean().optional()).refine(val => Object.values(val).some(v => v), { message: "Debe seleccionar al menos una forma de evento." }),
-    otroEvento: z.string().optional(),
-    descripcion: z.string().min(10, 'La descripción debe ser más detallada.'),
-    partesAfectadas: z.record(z.string(), z.boolean().optional()).refine(val => Object.values(val).some(v => v), { message: "Debe seleccionar al menos una parte afectada." }),
-    otraParteCual: z.string().optional(),
-    diagnosticoTecnico: z.string().min(10, 'El diagnóstico debe ser más detallado.'),
-    accionRecomendada: z.string().min(10, 'La acción debe ser más detallada.'),
-    fotos: z.array(z.string()).optional(),
-    entregaNombre: z.string().optional(),
-    entregaCargo: z.string().optional(),
-    entregaFirma: z.string().optional(),
-    recibeNombre: z.string().optional(),
-    recibeCargo: z.string().optional(),
-    recibeFirma: z.string().optional(),
-    fechaCreacion: dateOrString,
+  id: z.string().optional(),
+  consecutivo: z.string().optional(),
+  ciudad: z.string().min(1, 'La ciudad es requerida.'),
+  fechaInforme: dateOrString,
+  fechaEntregaEquipo: dateOrString,
+  fechaHoraEvento: dateOrString,
+  horaEvento: z.string().optional(),
+  documentoIdentidad: z.string().min(1, 'El documento es requerido.'),
+  nombreTrabajador: z.string().min(1, 'El nombre es requerido.'),
+  cargoTrabajador: z.string().min(1, 'El cargo es requerido.'),
+  nombreAuxiliar: z.string().min(1, 'El nombre del auxiliar es requerido.'),
+  oficinaTrabajo: z.string().min(1, 'La oficina es requerida.'),
+  tieneActa: z.enum(['si', 'no']).nullable(),
+  lugarEvento: z.string().min(1, 'El lugar es requerido.'),
+  eventos: z.record(z.string(), z.boolean().optional()).refine(val => Object.values(val).some(v => v), { message: "Debe seleccionar al menos una forma de evento." }),
+  otroEvento: z.string().optional(),
+  descripcion: z.string().min(10, 'La descripción debe ser más detallada.'),
+  partesAfectadas: z.record(z.string(), z.boolean().optional()).refine(val => Object.values(val).some(v => v), { message: "Debe seleccionar al menos una parte afectada." }),
+  otraParteCual: z.string().optional(),
+  diagnosticoTecnico: z.string().min(10, 'El diagnóstico debe ser más detallado.'),
+  accionRecomendada: z.string().min(10, 'La acción debe ser más detallada.'),
+  fotos: z.array(z.string()).optional(),
+  entregaNombre: z.string().optional(),
+  entregaCargo: z.string().optional(),
+  entregaFirma: z.string().optional(),
+  recibeNombre: z.string().optional(),
+  recibeCargo: z.string().optional(),
+  recibeFirma: z.string().optional(),
+  fechaCreacion: dateOrString,
 });
 export type InformeTecnicoData = z.infer<typeof InformeTecnicoDataSchema>;
 

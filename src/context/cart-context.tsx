@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { createContext, useContext, useState, ReactNode, useEffect } from 'react';
@@ -20,6 +21,8 @@ interface CartContextType {
   isCartSidePanelOpen: boolean;
   openCartSidePanel: () => void;
   closeCartSidePanel: () => void;
+  sourceInfo: { taskId?: string; assetId?: string };
+  setSourceInfo: (info: { taskId?: string; assetId?: string }) => void;
 }
 
 const CartContext = createContext<CartContextType | undefined>(undefined);
@@ -27,6 +30,7 @@ const CartContext = createContext<CartContextType | undefined>(undefined);
 export function CartProvider({ children }: { children: ReactNode }) {
   const [cartItems, setCartItems] = useState<CartItem[]>([]);
   const [isCartSidePanelOpen, setIsCartSidePanelOpen] = useState(false);
+  const [sourceInfo, setSourceInfo] = useState<{ taskId?: string; assetId?: string }>({});
   const { toast } = useToast();
 
   useEffect(() => {
@@ -34,11 +38,20 @@ export function CartProvider({ children }: { children: ReactNode }) {
     if (storedCart) {
       setCartItems(JSON.parse(storedCart));
     }
+    const storedSourceInfo = localStorage.getItem('cartSourceInfo');
+    if (storedSourceInfo) {
+      setSourceInfo(JSON.parse(storedSourceInfo));
+    }
   }, []);
 
   useEffect(() => {
     localStorage.setItem('cart', JSON.stringify(cartItems));
   }, [cartItems]);
+
+  useEffect(() => {
+    localStorage.setItem('cartSourceInfo', JSON.stringify(sourceInfo));
+  }, [sourceInfo]);
+
 
   const addToCart = (product: ProductData & { id: string }) => {
     setCartItems(prevItems => {
@@ -84,6 +97,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
   const clearCart = () => {
     setCartItems([]);
+    setSourceInfo({});
   };
 
   const totalPrice = cartItems.reduce((total, item) => total + item.price * item.quantity, 0);
@@ -104,7 +118,9 @@ export function CartProvider({ children }: { children: ReactNode }) {
         cartCount,
         isCartSidePanelOpen,
         openCartSidePanel,
-        closeCartSidePanel
+        closeCartSidePanel,
+        sourceInfo,
+        setSourceInfo
       }}
     >
       {children}

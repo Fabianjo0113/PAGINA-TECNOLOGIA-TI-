@@ -1,3 +1,4 @@
+
 import { getOrder } from '@/lib/actions/elab-orders';
 import { notFound } from 'next/navigation';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -9,7 +10,7 @@ import { es } from 'date-fns/locale';
 import Image from 'next/image';
 import { OrderStatusActions } from '@/components/order-status-actions';
 import type { OrderData } from '@/lib/schema';
-import { AlertTriangle, Mail, ArrowLeft } from 'lucide-react';
+import { AlertTriangle, Mail, ArrowLeft, Link as LinkIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
 import { formatCurrency } from '@/lib/utils';
@@ -84,6 +85,20 @@ async function OrderDetailPageContent({ params }: OrderDetailPageProps) {
             </Button>
         </CardContent>
       </Card>
+
+      {order.sourceTaskId && (
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2"><LinkIcon className="h-5 w-5" />Contexto del Pedido</CardTitle>
+          </CardHeader>
+          <CardContent>
+             <p className="text-sm text-muted-foreground">Este pedido fue generado desde una tarea de soporte.</p>
+             <Button asChild variant="link" className="p-0 h-auto mt-2">
+                <Link href={`/operaciones/planeador?taskId=${order.sourceTaskId}`}>Ver Tarea Original</Link>
+             </Button>
+          </CardContent>
+        </Card>
+      )}
       
       {order.status === 'cancelled' && order.cancellationReason && (
         <Card className="border-destructive bg-red-50/50">

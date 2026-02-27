@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import { useForm } from 'react-hook-form';
@@ -20,7 +21,7 @@ import { formatCurrency } from '@/lib/utils';
 
 export function CheckoutForm() {
   const { toast } = useToast();
-  const { cartItems, totalPrice, clearCart } = useCart();
+  const { cartItems, totalPrice, clearCart, sourceInfo } = useCart();
   const router = useRouter();
   const [isLoading, setIsLoading] = useState(false);
   const currentUser = auth.currentUser;
@@ -42,6 +43,8 @@ export function CheckoutForm() {
       items: [],
       totalPrice: 0,
       zonaticCaseNumber: '',
+      sourceTaskId: '',
+      sourceAssetId: '',
     },
   });
 
@@ -84,6 +87,8 @@ export function CheckoutForm() {
             imageUrl: item.imageUrls?.[0] || ''
         })),
         totalPrice: totalPrice,
+        sourceTaskId: sourceInfo.taskId,
+        sourceAssetId: sourceInfo.assetId,
     };
     
     const result = await saveOrder(orderData);
