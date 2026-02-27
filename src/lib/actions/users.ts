@@ -1,3 +1,4 @@
+
 'use server';
 
 import { db, auth } from '@/lib/firebase';
@@ -181,24 +182,40 @@ export async function updateRoleDetails(roleId: string, data: { name: string; de
 
 /**
  * Retrieves a list of all user profiles from Firestore.
+ * Ensures that every user has a `role` property defined as an array.
  * @returns {Promise<UserProfileData[]>} A promise that resolves to an array of user profiles.
  */
 export async function getUsers(): Promise<UserProfileData[]> {
     try {
         const usersCollection = collection(db, 'users');
-        const q = query(usersCollection); // No orderBy
+        const q = query(usersCollection);
         const querySnapshot = await getDocs(q);
+        
         const users = querySnapshot.docs.map(doc => {
             const data = doc.data();
+            
+            // Ensure `role` exists and is an array for consistency
+            let role = data.role;
+            if (!role) {
+                role = ['usuario']; // Default to 'usuario' if missing
+            } else if (!Array.isArray(role)) {
+                role = [String(role)]; // Convert to array if it's a single string
+            }
+
             return {
                 id: doc.id,
                 ...data,
+                role: role,
                 createdAt: toISOStringOrNull(data.createdAt),
             } as UserProfileData;
         });
 
         // Sort in code
-        users.sort((a, b) => (new Date(b.createdAt as string).getTime()) - (new Date(a.createdAt as string).getTime()));
+        users.sort((a, b) => {
+            const dateA = a.createdAt ? new Date(a.createdAt).getTime() : 0;
+            const dateB = b.createdAt ? new Date(b.createdAt).getTime() : 0;
+            return dateB - dateA;
+        });
 
         return users;
     } catch (error) {
@@ -209,6 +226,7 @@ export async function getUsers(): Promise<UserProfileData[]> {
 
 /**
  * Retrieves a single user profile from Firestore by their UID.
+ * Ensures the user profile has a `role` property defined as an array.
  * @param {string} uid - The user's unique ID.
  * @returns {Promise<UserProfileData | null>} A promise that resolves to the user's profile data or null if not found.
  */
@@ -219,9 +237,19 @@ export async function getUserProfile(uid: string): Promise<UserProfileData | nul
         const userDocSnap = await getDoc(userDocRef);
         if (userDocSnap.exists()) {
             const data = userDocSnap.data();
+
+            // Ensure `role` exists and is an array for consistency
+            let role = data.role;
+            if (!role) {
+                role = ['usuario'];
+            } else if (!Array.isArray(role)) {
+                role = [String(role)];
+            }
+            
             return {
                 id: userDocSnap.id,
                 ...data,
+                role: role,
                 createdAt: toISOStringOrNull(data.createdAt),
             } as UserProfileData;
         }
@@ -239,11 +267,15 @@ export async function getUserProfile(uid: string): Promise<UserProfileData | nul
 export async function findUserByEmail(email: string): Promise<UserProfileData | null> {
     if (!email) return null;
     try {
-        const querySnapshot = await getDocs(collection(db, 'users'));
-        const docSnap = querySnapshot.docs.find(doc => doc.data().email?.toLowerCase() === email.toLowerCase());
+        const usersRef = collection(db, "users");
+        const q = query(usersRef, where("email", "==", email.trim().toLowerCase()), limit(1));
+        const querySnapshot = await getDocs(q);
 
-        if (!docSnap) return null;
+        if (querySnapshot.empty) {
+            return null;
+        }
         
+        const docSnap = querySnapshot.docs[0];
         const data = docSnap.data();
         return {
             id: docSnap.id,
@@ -396,5 +428,3 @@ export async function getExtensions(): Promise<Extension[]> {
         return [];
     }
 }
-
-    
