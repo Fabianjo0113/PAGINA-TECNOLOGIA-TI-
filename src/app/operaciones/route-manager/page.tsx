@@ -19,6 +19,7 @@ import { Loader2, Wrench, MapPin, User, List, Route } from 'lucide-react';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { cn } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
+import { Label } from '@/components/ui/label';
 
 
 // Fix for default icon issue with webpack
