@@ -5,7 +5,6 @@ import { db } from '@/lib/firebase';
 import { TelepresenciaEventSchema, type TelepresenciaEventData } from '@/lib/schema';
 import { collection, addDoc, getDocs, doc, Timestamp, orderBy, query, updateDoc, where, deleteDoc } from 'firebase/firestore';
 import { revalidatePath } from 'next/cache';
-import { createEvents } from 'ics';
 
 const toISOorNull = (date: any): string | null => {
     if (date instanceof Timestamp) {
@@ -120,6 +119,7 @@ export async function deleteTelepresenciaEvent(id: string): Promise<{ success: b
 }
 
 export async function generateIcsFile(event: TelepresenciaEventData): Promise<{ value: string | null; error: string | null }> {
+  const { createEvents } = await import('ics');
   const start = new Date(event.start);
   const end = new Date(event.end);
   const startArray: [number, number, number, number, number] = [start.getFullYear(), start.getMonth() + 1, start.getDate(), start.getHours(), start.getMinutes()];
