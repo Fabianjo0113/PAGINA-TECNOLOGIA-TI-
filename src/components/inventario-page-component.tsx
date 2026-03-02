@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
@@ -252,7 +253,7 @@ const MaintenanceSchedule = ({ equipos, onSedeClick, panicMode, overdueItems }: 
                                     </span>
                                     <div className="space-y-1">
                                         {dayVisits.map(visit => (
-                                            <div key={visit.id} className="p-1 rounded bg-blue-100 text-blue-800 text-[10px] truncate cursor-pointer" onClick={() => onSedeClick(visit.municipio)}>
+                                            <div key={visit.id} className="p-1 rounded-md bg-blue-100 text-blue-800 text-[10px] truncate cursor-pointer" onClick={() => onSedeClick(visit.municipio)}>
                                                 {visit.title}
                                             </div>
                                         ))}
@@ -858,7 +859,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     Papa.parse(file, {
         header: true,
         skipEmptyLines: true,
-        separator: ';',
+        delimiter: ';',
         complete: async (results) => {
             try {
                 setImportStatusText(`Procesando ${results.data.length} filas...`);
@@ -869,10 +870,14 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                 };
 
                 const allItemsToUpload: InventarioEquipoData[] = [];
+                const allDocIds = new Set<string>();
 
                 for (const [index, row] of (results.data as any[]).entries()) {
+                    setImportProgress((index / results.data.length) * 50);
+
                     const typedRow = row as Record<string, string>;
 
+                    // --- A. PROCESAR EQUIPO PADRE ---
                     let serialPadre = limpiar(typedRow['No Serial']);
                     let placaPadre = limpiar(typedRow['Placa de Inventario']);
 
@@ -881,7 +886,37 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                         continue;
                     }
                     
-                    const dispositivosAdicionalesSummary: DispositivoAdicionalData[] = [];
+                    const docIdPadre = (placaPadre || serialPadre)!.replace(/[^a-zA-Z0-9-_]/g, '').trim();
+                    if (!docIdPadre || allDocIds.has(docIdPadre)) {
+                        console.warn(`⚠️ Fila ${index + 2} omitida: ID de documento duplicado o inválido.`);
+                        continue;
+                    }
+                    allDocIds.add(docIdPadre);
+                    
+                    const dataPadre: InventarioEquipoData = {
+                        placa: placaPadre,
+                        serial: serialPadre,
+                        tipo: limpiar(typedRow['Tipo de Activo']) || 'Equipo Principal',
+                        nombreEquipo: limpiar(typedRow['Nombre']) || `${limpiar(typedRow['Tipo de Activo'])} ${limpiar(typedRow['Fabricante'])}`,
+                        marca: limpiar(typedRow['Fabricante']),
+                        modelo: limpiar(typedRow['Modelo']),
+                        usuarioAsignado: limpiar(typedRow['Usuario']),
+                        cedula: limpiar(typedRow['Cedula']),
+                        email: limpiar(typedRow['Correo Electronico Responsable']),
+                        regional: limpiar(typedRow['Regional']),
+                        ubicacion: limpiar(typedRow['Sede']),
+                        area: limpiar(typedRow['Area']),
+                        discoDuro: limpiar(typedRow['Tamaño de Disco']),
+                        processorType: limpiar(typedRow['Processor Type']),
+                        memoria: limpiar(typedRow['Memoria']),
+                        sistemaOperativo: limpiar(typedRow['Sistema operativo']),
+                        estado: 'ASIGNADO',
+                        padreId: null,
+                        createdAt: new Date(),
+                    };
+                    allItemsToUpload.push(dataPadre);
+
+                    // --- B. PROCESAR PERIFÉRICOS (HIJOS) ---
                     for (const p of perifericosConfig) {
                          const headers = p.headers as Record<string, keyof DispositivoAdicionalData>;
                          const serialKey = Object.keys(headers).find(h => h.toLowerCase().includes('serial'))!;
@@ -891,47 +926,34 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                          
                          let serialHijo = limpiar(typedRow[serialKey]);
                          let modeloHijo = limpiar(typedRow[modeloKey]);
+                         let placaHijo = limpiar(typedRow[placaKey]);
 
-                         if (serialHijo || modeloHijo) {
-                            dispositivosAdicionalesSummary.push({
+                         if (serialHijo || placaHijo) {
+                            const docIdHijo = (placaHijo || serialHijo)!.replace(/[^a-zA-Z0-9-_]/g, '').trim();
+                            if (!docIdHijo || allDocIds.has(docIdHijo)) continue;
+                            allDocIds.add(docIdHijo);
+
+                            const dataHijo: InventarioEquipoData = {
                                 serial: serialHijo,
-                                placa: limpiar(typedRow[placaKey]),
+                                placa: placaHijo,
                                 tipo: p.tipo,
                                 marca: limpiar(typedRow[marcaKey]),
                                 modelo: modeloHijo,
-                            });
+                                nombreEquipo: `${p.tipo} ${limpiar(typedRow[marcaKey]) || ''}`.trim(),
+                                padreId: docIdPadre, // Vinculación clave
+                                estado: 'ASIGNADO',
+                                // Hereda datos del padre
+                                usuarioAsignado: dataPadre.usuarioAsignado,
+                                cedula: dataPadre.cedula,
+                                email: dataPadre.email,
+                                regional: dataPadre.regional,
+                                ubicacion: dataPadre.ubicacion,
+                                area: dataPadre.area,
+                                createdAt: new Date(),
+                            };
+                            allItemsToUpload.push(dataHijo);
                          }
                     }
-
-                    const dataPadre: InventarioEquipoData = {
-                        serial: serialPadre,
-                        placa: placaPadre,
-                        tipo: limpiar(typedRow['Tipo de Activo']) || 'Equipo Principal',
-                        nombreEquipo: limpiar(typedRow['Nombre']) || `${limpiar(typedRow['Tipo de Activo'])} ${limpiar(typedRow['Fabricante'])}`,
-                        marca: limpiar(typedRow['Fabricante']),
-                        modelo: limpiar(typedRow['Modelo']),
-                        
-                        usuarioAsignado: limpiar(typedRow['Usuario']) || 'PENDIENTE POR ASIGNAR',
-                        cedula: limpiar(typedRow['Cedula']),
-                        email: limpiar(typedRow['Correo Electronico Responsable']),
-                        
-                        regional: limpiar(typedRow['Regional']),
-                        ubicacion: limpiar(typedRow['Sede']),
-                        area: limpiar(typedRow['Area']),
-                        
-                        discoDuro: limpiar(typedRow['Tamaño de Disco']),
-                        processorType: limpiar(typedRow['Processor Type']),
-                        memoria: limpiar(typedRow['Memoria']),
-                        sistemaOperativo: limpiar(typedRow['Sistema operativo']),
-                        category: categoryFilter || limpiar(typedRow['Categoria']) || 'General',
-                        
-                        estado: 'ASIGNADO',
-                        padreId: null,
-                        createdAt: new Date(),
-                        dispositivosAdicionales: dispositivosAdicionalesSummary,
-                    };
-                    
-                    allItemsToUpload.push(dataPadre);
                 }
                 
                 setImportProgress(50);
