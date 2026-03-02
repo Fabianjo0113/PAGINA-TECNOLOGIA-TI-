@@ -1,15 +1,14 @@
-
 "use client";
 
-import { Card, CardContent, CardFooter } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import type { TaskData, UserProfileData, InventarioEquipoData } from "@/lib/schema";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
-import { getInitials } from "@/lib/utils";
-import { HardDrive, Plane, FileText, ShoppingCart } from "lucide-react";
+import { Card, CardContent, CardFooter } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import type { TaskData, UserProfileData, InventarioEquipoData } from '@/lib/schema';
+import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
+import { getInitials } from '@/lib/utils';
+import { HardDrive, Plane, FileText, ShoppingCart } from 'lucide-react';
 import Link from 'next/link';
-import { Button } from "@/components/ui/button";
+import { Button } from '@/components/ui/button';
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { cn } from "@/lib/utils";
