@@ -16,7 +16,7 @@ import { DialogFooter } from '../ui/dialog';
 import { Card, CardContent, CardHeader, CardTitle } from '../ui/card';
 
 const AdminEditUserSchema = z.object({
-  role: z.array(z.string()).refine(value => value.length > 0, {
+  role: z.array(z.string()).refine(value => value.some(role => role), {
     message: "Tienes que seleccionar al menos un rol.",
   }),
 });

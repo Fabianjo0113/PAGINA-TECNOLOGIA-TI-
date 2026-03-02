@@ -18,7 +18,6 @@ export const navConfig = [
             { href: '/operaciones/planeador', label: 'Planeador Operativo', icon: Calendar, permissions: 'view:operaciones:planeador' },
             { href: '/operaciones/programador-ia', label: 'Programador IA', icon: Bot, permissions: 'view:operaciones:programador' },
             { href: '/operaciones/route-manager', label: 'Gestor de Rutas', icon: Map, permissions: 'view:operaciones:rutas' },
-            { href: '/operaciones/viaticos', label: 'Viáticos Integrados', icon: Plane, permissions: 'view:operaciones:viaticos' },
             { href: '/operaciones/activity-log', label: 'Registro de Actividades', icon: List, permissions: 'view:operaciones:log' },
         ],
     },
@@ -179,7 +178,7 @@ export const navConfig = [
                 subItems: [
                     { href: '/admin/users', label: 'Usuarios del Portal', icon: Users, permissions: 'manage:users' },
                     { href: '/admin/planta-personal', label: 'Planta de Personal', icon: Briefcase, permissions: 'manage:personnel' },
-                    { href: '/admin/roles', label: 'Permisos y Roles', icon: Shield, permissions: 'manage:permissions' },
+                    { href: '/admin/permisos', label: 'Permisos y Roles', icon: Shield, permissions: 'manage:permissions' },
                 ]
             },
              {
