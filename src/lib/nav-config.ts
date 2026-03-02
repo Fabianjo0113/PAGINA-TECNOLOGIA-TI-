@@ -110,7 +110,7 @@ export const navConfig = [
                 permissions: 'view:inventario_ti',
                 subItems: [
                     { href: '/inventario', label: 'Inventario General', icon: List, permissions: 'view:inventory' },
-                    { href: '/inventario/telecom', label: 'Inventario Telco', icon: Network, permissions: 'view:inventory:telecom' },
+                    { href: '/inventario-admin/telecomunicaciones', label: 'Inventario Telco', icon: Network, permissions: 'view:inventory:telecom' },
                 ]
             },
             {
@@ -207,5 +207,3 @@ export const navConfig = [
         ]
     }
 ];
-
-    
