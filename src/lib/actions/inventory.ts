@@ -669,5 +669,26 @@ export async function findChildrenByParentId(parentId: string): Promise<(Inventa
         return [];
     }
 }
+export async function findInventarioBySerial(serial: string): Promise<(InventarioEquipoData & { id: string }) | null> {
+    if (!serial) return null;
+    try {
+        const q = query(collection(db, 'inventario'), where('serial', '==', serial.trim()), limit(1));
+        const querySnapshot = await getDocs(q);
+        if (!querySnapshot.empty) {
+            const docSnap = querySnapshot.docs[0];
+            const data = docSnap.data();
+            return {
+                id: docSnap.id,
+                ...data,
+            } as InventarioEquipoData & { id: string };
+        }
+        return null;
+    } catch (error) {
+        console.error("Error finding inventory by serial:", error);
+        return null;
+    }
+}
+
+    
 
     
