@@ -120,6 +120,40 @@ export async function saveInventarioEquipo(data: Omit<InventarioEquipoData, 'id'
 
     await batch.commit();
 
+    // Automatically create a 'Configuración Inicial' task for the new equipment
+    try {
+        const technicians = (await getUsers()).filter(u => u.role?.includes('tecnico'));
+        
+        // Use AI to suggest priority and assignee
+        const aiResult = await prioritizeTask({
+            title: `Configuración Inicial: ${payload.nombreEquipo}`,
+            description: `Realizar la configuración inicial y alistamiento del nuevo equipo con placa ${payload.placa || 'N/A'}.`,
+            taskType: 'CONFIGURACION INICIAL',
+            municipio: payload.ubicacion || 'Desconocido',
+            technicians: technicians.map(t => ({ id: t.id!, name: t.displayName || '', location: t.location || '', regional: t.regional || '' })),
+        });
+
+        // Save the new task
+        await saveTask({
+            title: `Configuración Inicial: ${payload.nombreEquipo}`,
+            description: `Realizar la configuración inicial y alistamiento del nuevo equipo con placa ${payload.placa || 'N/A'}.\n\n**Justificación IA:** ${aiResult.reasoning}`,
+            status: 'PENDIENTE',
+            priority: aiResult.priority,
+            assigneeId: aiResult.suggestedAssigneeId,
+            assetId: docRef.id, // Link to the newly created asset
+            reporterId: userId, // The user who added the equipment
+            taskType: 'CONFIGURACION INICIAL',
+            municipio: payload.ubicacion || '',
+            regional: payload.regional || '',
+        }, userId || 'system');
+        
+        console.log(`Automatic task created for new asset ${docRef.id}`);
+
+    } catch (aiError) {
+        console.error("Failed to create automatic 'Configuración Inicial' task:", aiError);
+        // Do not fail the whole operation if the AI part fails.
+    }
+
     if (dataToSave.fechaCompra) {
         await scheduleNextMaintenance(
             dataToSave.cargo || 'N/A',

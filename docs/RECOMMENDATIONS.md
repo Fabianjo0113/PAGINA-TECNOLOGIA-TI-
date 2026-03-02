@@ -10,7 +10,7 @@ El siguiente gran paso para potenciar el portal es evolucionar de un sistema rea
 El sistema monitoreará el inventario en tiempo real y creará tareas de mantenimiento automáticamente basadas en disparadores (triggers) clave:
 - **Tiempo:** Un equipo cumple más de 6 meses desde su último mantenimiento preventivo.
 - **Estado Crítico:** Un técnico marca un equipo con el estado "En Falla" o "Requiere Revisión". **[COMPLETADO]**
-- **Nuevo Ingreso:** Se registra un nuevo equipo en el inventario que necesita una configuración inicial.
+- **Nuevo Ingreso:** Se registra un nuevo equipo en el inventario que necesita una configuración inicial. **[COMPLETADO]**
 
 ### 2. Priorización y Asignación con IA
 Una vez generada la tarea, un flujo de IA (usando Genkit) la analiza para:
