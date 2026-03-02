@@ -9,6 +9,7 @@ import { CartSidePanel } from '@/components/cart-side-panel';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { LanguageProvider } from '@/context/language-context';
 import { ElabInventoryProvider } from '@/hooks/use-elab-inventory';
+import { InventoryProvider } from '@/contexts/inventory-context';
 
 
 export function ClientProviders({ children }: { children: ReactNode }) {
@@ -23,13 +24,15 @@ export function ClientProviders({ children }: { children: ReactNode }) {
                 <LanguageProvider>
                     <TooltipProvider>
                         <AuthProvider>
-                            <ElabInventoryProvider>
-                                <CartProvider>
-                                    {children}
-                                    <CartSidePanel />
-                                    <Toaster />
-                                </CartProvider>
-                            </ElabInventoryProvider>
+                            <InventoryProvider>
+                                <ElabInventoryProvider>
+                                    <CartProvider>
+                                        {children}
+                                        <CartSidePanel />
+                                        <Toaster />
+                                    </CartProvider>
+                                </ElabInventoryProvider>
+                            </InventoryProvider>
                         </AuthProvider>
                     </TooltipProvider>
                 </LanguageProvider>

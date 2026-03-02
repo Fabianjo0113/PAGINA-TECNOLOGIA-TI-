@@ -1,4 +1,3 @@
-
 "use client";
 
 import { createContext, useContext, useState, useEffect, ReactNode, useCallback } from 'react';
@@ -63,5 +62,3 @@ export function useElabInventory() {
   }
   return context;
 }
-
-  

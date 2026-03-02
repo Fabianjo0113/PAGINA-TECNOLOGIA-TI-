@@ -7,9 +7,7 @@ import { InventoryProvider } from '@/contexts/inventory-context';
 export default function InventoryReportsPage() {
     return (
         <AppShell>
-            <InventoryProvider>
-                <InventoryReportsComponent />
-            </InventoryProvider>
+            <InventoryReportsComponent />
         </AppShell>
     );
 }

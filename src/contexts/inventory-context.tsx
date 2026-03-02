@@ -2,7 +2,7 @@
 "use client";
 
 import { create } from 'zustand';
-import React, { type ReactNode } from 'react';
+import React, { type ReactNode, createContext, useContext, useEffect } from 'react';
 import { db } from '@/lib/firebase';
 import { collection, getDocs, Timestamp } from 'firebase/firestore';
 import { fetchMovementsFromDB, saveMovementToDB, updateProductStockInDB } from '@/lib/services/inventory-service';
@@ -122,10 +122,20 @@ const useInventoryStore = create<InventoryState>((set, get) => ({
   refreshSedes: async () => get().fetchSedes(),
 }));
 
-// Alias the hook for consistency
-export const useInventory = useInventoryStore;
+const InventoryContext = createContext<InventoryState | undefined>(undefined);
 
-// Provide a dummy Provider for components that use it, so we don't have to refactor them
-export function InventoryProvider({ children }: { children: ReactNode }) {
-    return <>{children}</>;
+export const InventoryProvider = ({ children }: { children: ReactNode }) => {
+    const store = useInventoryStore();
+    useEffect(() => {
+        store.fetchAllData();
+    }, [store.fetchAllData]);
+    return <InventoryContext.Provider value={store}>{children}</InventoryContext.Provider>;
 }
+
+export const useInventory = () => {
+    const context = useContext(InventoryContext);
+    if (context === undefined) {
+        throw new Error('useInventory must be used within an InventoryProvider');
+    }
+    return context;
+};
