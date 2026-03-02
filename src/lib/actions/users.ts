@@ -10,6 +10,7 @@ import { z } from 'zod';
 import { navConfig } from '../nav-config';
 import type { Extension } from '@/lib/data';
 import { toISOStringOrNull } from './utils';
+import { cookies } from 'next/headers';
 
 const getAllPermissionsFromNav = (items: any[]): Permission[] => {
     const permissions: Permission[] = [];
@@ -186,6 +187,7 @@ export async function updateRoleDetails(roleId: string, data: { name: string; de
  * @returns {Promise<UserProfileData[]>} A promise that resolves to an array of user profiles.
  */
 export async function getUsers(): Promise<UserProfileData[]> {
+    cookies(); // This makes the function dynamic
     try {
         const usersCollection = collection(db, 'users');
         const q = query(usersCollection);
