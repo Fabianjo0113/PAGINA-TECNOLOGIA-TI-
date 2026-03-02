@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import React, { Suspense } from 'react';
@@ -79,6 +80,7 @@ function NewTransferDialogContent({ onClose }: { onClose: () => void }) {
     const [isSearching, setIsSearching] = useState(false);
     const [technicianName, setTechnicianName] = useState('');
     const [mainEquipmentSerial, setMainEquipmentSerial] = useState('');
+    const [foundAssetId, setFoundAssetId] = useState<string | null>(null);
 
     const warehouseOptions = useMemo(() => {
         const baseWarehouses = [{ label: "Bodega Principal", value: "bodega_principal" }, { label: "Tienda e-lab", value: "bodega_elab" }];
@@ -129,8 +131,9 @@ function NewTransferDialogContent({ onClose }: { onClose: () => void }) {
                 // Common movement out from source
                 await addStockMovement({
                     productId: item.productId, type: 'out', quantity: item.quantity, bodega: sourceWarehouse,
-                    observaciones: isTransfer ? `Transferencia a ${destinationLabel}. ${observaciones}` : `Salida por mantenimiento ${fullReason}`,
+                    observaciones: isTransfer ? `Transferencia a ${destinationLabel}. ${observaciones}` : `Salida por mantenimiento para activo ${foundAssetId || mainEquipmentSerial}. ${fullReason}`,
                     date: (transferDate || new Date()).toISOString(), responsable: technicianName,
+                    assetId: foundAssetId || undefined,
                 });
                 
                 // If it's a transfer, create a corresponding movement in
@@ -176,8 +179,10 @@ function NewTransferDialogContent({ onClose }: { onClose: () => void }) {
         if (equipment) {
             toast({ title: 'Equipo Encontrado', description: `Asignado a: ${equipment.usuarioAsignado}`});
             setTechnicianName(equipment.usuarioAsignado || '');
+            setFoundAssetId(equipment.id);
         } else {
             toast({ title: 'No Encontrado', description: 'No se encontró ningún equipo con ese serial en el inventario.', variant: 'destructive'});
+            setFoundAssetId(null);
         }
     }
 
@@ -324,7 +329,17 @@ function TransferenciasPageComponent() {
                 title="Transferencias y Salidas"
                 description="Consulta y gestiona todos los movimientos de repuestos."
             >
-                <Dialog open={isModalOpen} onOpenChange={setIsModalOpen}>
+                <Dialog open={isModalOpen} onOpenChange={(isOpen) => {
+                    if (!isOpen) {
+                        setDispatchItems([]);
+                        setProductSearchTerm('');
+                        setSelectedTechnician('');
+                        setDispatchReason('');
+                        setFoundAssetId(null);
+                        setMainEquipmentSerial('');
+                    }
+                    setIsModalOpen(isOpen)
+                }}>
                     <DialogTrigger asChild>
                         <Button variant="outline" size="lg">
                             <ArrowLeftRight className="mr-2 h-5 w-5" />

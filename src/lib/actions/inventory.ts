@@ -1,8 +1,9 @@
 
+
 'use server';
 
 import { db } from '@/lib/firebase';
-import { InventarioEquipoSchema, PartialInventarioEquipoSchema, type InventarioEquipoData } from '@/lib/schema';
+import { InventarioEquipoSchema, PartialInventarioEquipoSchema, type InventarioEquipoData, StockMovementData } from '@/lib/schema';
 import { collection, addDoc, getDocs, doc, Timestamp, orderBy, query, setDoc, updateDoc, where, limit, deleteDoc, writeBatch, getDoc } from 'firebase/firestore';
 import { revalidatePath } from 'next/cache';
 import type { ZodIssue } from 'zod';
@@ -689,6 +690,24 @@ export async function findInventarioBySerial(serial: string): Promise<(Inventari
     }
 }
 
+export async function getStockMovementsForAsset(assetId: string): Promise<StockMovementData[]> {
+    if (!assetId) return [];
+    try {
+        const q = query(collection(db, 'stockMovements'), where('assetId', '==', assetId), orderBy('date', 'desc'));
+        const querySnapshot = await getDocs(q);
+        return querySnapshot.docs.map(doc => {
+            const data = doc.data();
+            return {
+                id: doc.id,
+                ...data,
+                date: toISOStringOrNull(data.date),
+            } as StockMovementData;
+        });
+    } catch (error) {
+        console.error(`Error fetching stock movements for asset ${assetId}:`, error);
+        return [];
+    }
+}
     
 
     

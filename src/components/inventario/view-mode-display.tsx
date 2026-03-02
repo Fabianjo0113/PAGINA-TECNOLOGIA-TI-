@@ -1,3 +1,5 @@
+
+
 "use client";
 
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
@@ -6,7 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
 import { format, differenceInDays, isValid, addDays, startOfWeek, endOfWeek, startOfMonth, endOfMonth, eachDayOfInterval, isSameMonth, isSameDay } from 'date-fns';
-import { Laptop, Monitor, Printer, Scan, Cpu, Server, Package, User, MapPin, Building, Calendar, ShieldCheck, Info, MemoryStick, History, Eye, QrCode, X, Bot, Loader2, FileText, Pencil, Mail, Copy, Check, HeartPulse, Barcode as BarcodeIcon, RotateCw, PlusCircle, Keyboard, Mouse, Settings, Trash2, Wrench, ArrowLeftRight, Link as LinkIcon, Save } from 'lucide-react';
+import { Laptop, Monitor, Printer, Scan, Cpu, Server, Package, User, MapPin, Building, Calendar, ShieldCheck, Info, MemoryStick, History, Eye, QrCode, X, Bot, Loader2, FileText, Pencil, Mail, Copy, Check, HeartPulse, Barcode as BarcodeIcon, RotateCw, PlusCircle, Keyboard, Mouse, Settings, Trash2, Wrench, ArrowLeftRight, Link as LinkIcon, Save, HardDrive } from 'lucide-react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { findActas, saveActa } from '@/lib/actions/actas';
 import { analyzeEquipment } from '@/ai/flows/analyze-equipment-flow';
@@ -26,7 +28,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { useRouter } from 'next/navigation';
-import { updateInventarioEquipo, getInventarioHistory } from '@/lib/actions/inventory';
+import { updateInventarioEquipo, getInventarioHistory, getStockMovementsForAsset } from '@/lib/actions/inventory';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { DatePicker } from '../ui/date-picker';
 import { dependenciaOptions } from '@/lib/options';
@@ -48,6 +50,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter }
 import { useInventory } from '@/contexts/inventory-context';
 import { regions } from '@/lib/regional-data';
 import { Separator } from '../ui/separator';
+import type { StockMovementData } from '@/lib/schema';
 
 const AsignacionEditForm = () => {
     const { watch, setValue, control } = useFormContext<InventarioEquipoData>();
@@ -137,7 +140,7 @@ const FichaEditForm = () => {
                 </FormItem>
             )} />
            <FormField control={control} name="memoria" render={({ field }) => (<FormItem><FormLabel className="text-xs">Memoria RAM</FormLabel><Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger></FormControl><SelectContent>{memoryOptions.map(o => <SelectItem key={o} value={o}>{o}</SelectItem>)}</SelectContent></Select></FormItem>)} />
-           <FormField name="discoDuro" control={control} render={({ field }) => ( <FormItem><FormLabel className="text-xs">Disco Duro</FormLabel><FormControl><Input {...field} value={field.value || ''} /></FormControl></FormItem> )}/>
+           <FormField name="discoDuro" control={control} render={({ field }) => ( <FormItem><FormLabel className="text-xs">Disco Duro</FormLabel><FormControl><Input {...field} value={field.value || ''} /></FormControl></FormItem>)} />
         </div>
     )
 }
@@ -239,7 +242,7 @@ const getEventStyle = (eventType?: string, description?: string) => {
     if (desc.includes("BODEGA")) return { icon: <Package />, color: 'text-gray-600' };
     if (desc.includes("MANTENIMIENTO")) return { icon: <Wrench />, color: 'text-orange-600' };
     if (desc.includes("REASIGNACIÓN") || desc.includes("CAMBIO DE DUEÑO")) return { icon: <User />, color: 'text-green-600' };
-    if (desc.includes("NUEVO") || type.includes("CREACIÓN") || type.includes("GESTIÓN DE PERIFÉRICO") || type.includes("DESVINCULACIÓN")) return { icon: <PlusCircle />, color: 'text-blue-600' };
+    if (type.includes("CREACIÓN") || type.includes("ALTA DE INVENTARIO") || type.includes("GESTIÓN DE PERIFÉRICO") || type.includes("DESVINCULACIÓN")) return { icon: <PlusCircle />, color: 'text-blue-600' };
 
     return { icon: <Pencil />, color: 'text-blue-600' };
 };
@@ -301,8 +304,10 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
     const [isSavingActa, setIsSavingActa] = useState(false);
     const [history, setHistory] = useState<any[]>([]);
     const [historyLoading, setHistoryLoading] = useState(false);
+    const [componentHistory, setComponentHistory] = useState<StockMovementData[]>([]);
+    const [componentHistoryLoading, setComponentHistoryLoading] = useState(false);
 
-    const { equipos: allInventory } = useInventory();
+    const { equipos: allInventory, products: allProductsForName } = useInventory();
     
     const allLinkedDevices = useMemo(() => {
         if (!item?.id) return [];
@@ -392,11 +397,20 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
         setHistoryLoading(false);
     }, [item.id]);
 
+    const loadComponentHistory = useCallback(async () => {
+        if (!item.id) return;
+        setComponentHistoryLoading(true);
+        const historyData = await getStockMovementsForAsset(item.id);
+        setComponentHistory(historyData);
+        setComponentHistoryLoading(false);
+    }, [item.id]);
+
     useEffect(() => {
         if(item.id){
             loadHistory();
+            loadComponentHistory();
         }
-    }, [item, loadHistory]);
+    }, [item, loadHistory, loadComponentHistory]);
 
     const handleEditClick = (sectionValue: string) => {
         const dataToSet: Partial<InventarioEquipoData> = {
@@ -579,7 +593,7 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
                 </div>
 
                 <div className="modal-body-scroll">
-                    <Accordion type="multiple" defaultValue={['asignacion', 'ficha', 'movil', 'control', 'observaciones', 'perifericos', 'historial']} className="w-full space-y-4">
+                    <Accordion type="multiple" defaultValue={['asignacion', 'ficha', 'movil', 'control', 'observaciones', 'perifericos', 'historial', 'componentes']} className="w-full space-y-4">
                         {accordionItems.map(accItem => (
                             <AccordionItem value={accItem.value} key={accItem.value} className="info-card">
                                 <AccordionTrigger className="px-6 py-4 text-base font-semibold hover:no-underline">
@@ -614,6 +628,45 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
                                 ) : (
                                     <p className="text-sm text-muted-foreground">No hay periféricos vinculados.</p>
                                 )}
+                            </AccordionContent>
+                        </AccordionItem>
+
+                         <AccordionItem value="componentes" className="info-card">
+                            <AccordionTrigger className="px-6 py-4 text-base font-semibold hover:no-underline">
+                                <div className="flex items-center gap-3"><HardDrive className="h-5 w-5 text-primary" /> Historial de Componentes</div>
+                            </AccordionTrigger>
+                            <AccordionContent className="px-6 pb-6 border-t pt-4">
+                                {componentHistoryLoading ? <div className="flex justify-center p-4"><Loader2 className="h-6 w-6 animate-spin"/></div> :
+                                    componentHistory.length > 0 ? (
+                                        <div className="table-responsive">
+                                            <Table>
+                                                <TableHeader>
+                                                    <TableRow>
+                                                        <TableHead>Fecha</TableHead>
+                                                        <TableHead>Componente</TableHead>
+                                                        <TableHead>Técnico</TableHead>
+                                                        <TableHead className="text-right">Cantidad</TableHead>
+                                                    </TableRow>
+                                                </TableHeader>
+                                                <TableBody>
+                                                {componentHistory.map((mov) => {
+                                                    const product = allProductsForName.find(p => p.id === mov.productId);
+                                                    return (
+                                                        <TableRow key={mov.id}>
+                                                            <TableCell className="text-xs">{format(new Date(mov.date), 'dd/MM/yy')}</TableCell>
+                                                            <TableCell className="font-medium">{product?.nombre || mov.productId}</TableCell>
+                                                            <TableCell>{mov.responsable || 'N/A'}</TableCell>
+                                                            <TableCell className="text-right font-mono">{mov.quantity}</TableCell>
+                                                        </TableRow>
+                                                    )
+                                                })}
+                                                </TableBody>
+                                            </Table>
+                                        </div>
+                                    ) : (
+                                        <p className="text-sm text-muted-foreground text-center py-4">No se han registrado cambios de componentes para este equipo.</p>
+                                    )
+                                }
                             </AccordionContent>
                         </AccordionItem>
                         

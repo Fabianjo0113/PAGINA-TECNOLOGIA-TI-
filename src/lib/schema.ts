@@ -619,6 +619,7 @@ export const StockMovementSchema = z.object({
   observaciones: z.string().optional(),
   bodega: z.string().optional(),
   responsable: z.string().optional(),
+  assetId: z.string().optional(),
 });
 export type StockMovementData = z.infer<typeof StockMovementSchema>;
 
