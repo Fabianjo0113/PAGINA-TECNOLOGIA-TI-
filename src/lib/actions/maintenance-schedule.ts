@@ -201,10 +201,12 @@ export async function checkOverdueMaintenance(): Promise<{ success: boolean; ove
             }
             if (!equipo.ultimoEscaneo) {
                 // If it has never been scanned, consider it overdue if it was created long ago
-                const createdAt = equipo.createdAt ? new Date(equipo.createdAt) : new Date(0);
-                return differenceInDays(now, createdAt) > OVERDUE_DAYS;
+                const createdAt = equipo.createdAt ? new Date(equipo.createdAt as string) : new Date(0);
+                return isValid(createdAt) && differenceInDays(now, createdAt) > OVERDUE_DAYS;
             }
             const lastScanDate = new Date(equipo.ultimoEscaneo);
+            if (!isValid(lastScanDate)) return false;
+            
             const daysSinceLastScan = differenceInDays(now, lastScanDate);
             return daysSinceLastScan > OVERDUE_DAYS;
         });

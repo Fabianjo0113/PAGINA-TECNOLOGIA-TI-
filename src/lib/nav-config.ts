@@ -27,7 +27,7 @@ export const navConfig = [
         subItems: [
              {
                 label: 'Mesa de Ayuda',
-                icon: LayoutDashboard,
+                icon: MessageSquare,
                 permissions: 'view:helpdesk',
                 subItems: [
                     { href: '/soporte/centro-ayuda', label: 'Centro de Ayuda', icon: MessageSquare, permissions: 'create:task' },
