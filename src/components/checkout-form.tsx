@@ -94,9 +94,9 @@ export function CheckoutForm() {
     const result = await saveOrder(orderData);
     
     if (result.id && result.orderNumber) {
-        toast({ title: "Pedido Realizado", description: `Tu pedido ${result.orderNumber} ha sido procesado con éxito.` });
+        toast({ title: "Pedido Realizado", description: `Tu pedido ${'' + result.orderNumber} ha sido procesado con éxito.` });
         clearCart();
-        router.push(`/checkout/success?orderId=${result.orderNumber}`);
+        router.push(`/checkout/success?orderId=${'' + result.orderNumber}`);
     } else {
         toast({ title: "Error al Procesar el Pedido", description: result.error || "No se pudo completar el pedido.", variant: "destructive"});
     }

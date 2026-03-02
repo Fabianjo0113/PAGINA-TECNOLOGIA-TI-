@@ -8,7 +8,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/comp
 import { getInitials } from '@/lib/utils';
 import { HardDrive, Plane, FileText, ShoppingCart } from 'lucide-react';
 import Link from 'next/link';
-import { Button } from '@/components/ui/button';
+import { Button } from '../ui/button';
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { cn } from "@/lib/utils";
@@ -43,7 +43,7 @@ export function TaskCard({ task, users, inventory, onClick, userProfile }: TaskC
   
   const viaticosUrl = new URLSearchParams();
   if (task.municipio) viaticosUrl.set('municipioDestino', task.municipio);
-  if (task.title) viaticosUrl.set('descripcion', `Para tarea: ${task.title}`);
+  if (task.title) viaticosUrl.set('descripcion', `Para tarea: ${'' + task.title}`);
   if (task.startDate) viaticosUrl.set('fechaSalida', new Date(task.startDate).toISOString());
   if (task.endDate) viaticosUrl.set('fechaRetorno', new Date(task.endDate).toISOString());
   const viaticosQueryString = viaticosUrl.toString();
