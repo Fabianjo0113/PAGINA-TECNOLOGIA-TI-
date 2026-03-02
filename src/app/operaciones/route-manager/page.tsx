@@ -21,6 +21,7 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { cn } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
 import { Label } from '@/components/ui/label';
+import { GeolocationTracker } from '@/components/operaciones/geolocation-tracker';
 
 
 // Fix for default icon issue with webpack
@@ -199,7 +200,8 @@ function RouteManagerPageComponent() {
                         </CardContent>
                     </Card>
                 </div>
-                <div className="lg:col-span-1">
+                <div className="lg:col-span-1 space-y-6">
+                    <GeolocationTracker />
                      <Card>
                         <CardHeader>
                             <CardTitle>Control de Rutas</CardTitle>
@@ -251,4 +253,3 @@ function RouteManagerPageWrapper() {
 }
 
 export default RouteManagerPageWrapper;
-

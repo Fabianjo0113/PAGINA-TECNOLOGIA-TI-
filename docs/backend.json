@@ -1,3 +1,4 @@
+
 {
   "entities": {
     "UserProfile": {
@@ -87,6 +88,18 @@
         "createdAt": { "type": "string", "format": "date-time" }
       },
       "required": ["userId", "totalPrice", "status"]
+    },
+    "TechnicianLocation": {
+      "title": "Technician Location",
+      "type": "object",
+      "description": "Stores the real-time geographical location of a technician.",
+      "properties": {
+        "lat": { "type": "number" },
+        "lng": { "type": "number" },
+        "timestamp": { "type": "string", "format": "date-time" },
+        "name": { "type": "string" }
+      },
+      "required": ["lat", "lng", "timestamp"]
     }
   },
   "auth": {
@@ -132,6 +145,10 @@
     "/sedes/{sedeId}": {
       "schema": { "$ref": "#/entities/Sede" },
       "description": "Stores information about each office/site."
+    },
+     "/technicianLocations/{userId}": {
+      "schema": { "$ref": "#/entities/TechnicianLocation" },
+      "description": "Stores the last known location of a technician who is actively tracking."
     }
   }
 }
