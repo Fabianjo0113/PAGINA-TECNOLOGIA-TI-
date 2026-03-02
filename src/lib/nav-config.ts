@@ -15,7 +15,6 @@ export const navConfig = [
         icon: Zap,
         permissions: 'view:operaciones',
         subItems: [
-            { href: '/operaciones/planeador', label: 'Planeador Operativo', icon: Calendar, permissions: 'view:operaciones:planeador' },
             { href: '/operaciones/programador-ia', label: 'Programador IA', icon: Bot, permissions: 'view:operaciones:programador' },
             { href: '/operaciones/route-manager', label: 'Gestor de Rutas', icon: Map, permissions: 'view:operaciones:rutas' },
             { href: '/operaciones/activity-log', label: 'Registro de Actividades', icon: List, permissions: 'view:operaciones:log' },

@@ -17,6 +17,7 @@ import { TaskForm } from '@/components/tasks/task-form';
 import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/hooks/use-auth';
 import { useSearchParams } from 'next/navigation';
+import { PageHeader } from '@/components/page-header';
 
 type TaskStatus = 'PENDIENTE' | 'EN CURSO' | 'EN ESPERA' | 'COMPLETADO';
 
@@ -137,14 +138,16 @@ function PlaneadorPageComponent() {
 
     return (
         <div className="flex flex-col h-full">
-            <div className="flex justify-between items-center mb-4">
-                <h1 className="text-2xl font-bold">Planeador de Tareas</h1>
-                <Button onClick={handleOpenNewTask}>
-                    <PlusCircle className="mr-2 h-4 w-4" /> Nueva Tarea
-                </Button>
-            </div>
+            <PageHeader 
+              title="Planeador de Tareas"
+              description="Gestiona el flujo de trabajo del equipo de soporte arrastrando tareas entre columnas."
+            >
+              <Button onClick={handleOpenNewTask}>
+                  <PlusCircle className="mr-2 h-4 w-4" /> Nueva Tarea
+              </Button>
+            </PageHeader>
             <DndContext onDragEnd={handleDragEnd} sensors={sensors}>
-                <div className="flex-grow flex gap-4 overflow-x-auto">
+                <div className="flex-grow flex gap-4 overflow-x-auto mt-4">
                     {statuses.map(status => (
                         <TaskColumn
                             key={status}
