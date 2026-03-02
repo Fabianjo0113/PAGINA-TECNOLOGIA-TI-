@@ -1,4 +1,3 @@
-
 'use server';
 
 import { db, auth } from '@/lib/firebase';
@@ -180,14 +179,28 @@ export async function updateRoleDetails(roleId: string, data: { name: string; de
     }
 }
 
+export async function createUserProfile(uid: string, data: Omit<UserProfileData, 'id'|'createdAt'>): Promise<{ success: boolean; error?: string }> {
+    const validation = UserProfileSchema.omit({ id: true, createdAt: true }).safeParse(data);
+    if (!validation.success) {
+        return { success: false, error: "Validation failed" };
+    }
+    
+    try {
+        const userDocRef = doc(db, 'users', uid);
+        await setDoc(userDocRef, {
+            ...validation.data,
+            createdAt: Timestamp.now(),
+        });
+        revalidatePath('/admin/users'); // Revalidate the path
+        return { success: true };
+    } catch (error: any) {
+        console.error("Error creating user profile:", error);
+        return { success: false, error: error.message };
+    }
+}
 
-/**
- * Retrieves a list of all user profiles from Firestore.
- * Ensures that every user has a `role` property defined as an array.
- * @returns {Promise<UserProfileData[]>} A promise that resolves to an array of user profiles.
- */
 export async function getUsers(): Promise<UserProfileData[]> {
-    cookies(); // This makes the function dynamic
+    cookies();
     try {
         const usersCollection = collection(db, 'users');
         const q = query(usersCollection);

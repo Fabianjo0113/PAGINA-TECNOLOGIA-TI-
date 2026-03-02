@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useState } from 'react';
@@ -8,18 +7,19 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { createUserWithEmailAndPassword, updateProfile } from 'firebase/auth';
-import { auth, db } from '@/lib/firebase';
-import { doc, setDoc, Timestamp } from 'firebase/firestore';
+import { auth } from '@/lib/firebase';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Form, FormControl, FormField, FormItem, FormMessage } from "@/components/ui/form";
 import { useToast } from "@/hooks/use-toast";
 import { UserPlus, Eye, EyeOff, LogIn, Loader2 } from 'lucide-react';
-import { findPersonalByEmail, findUserByEmail } from '@/lib/actions';
+import { findPersonalByEmail, findUserByEmail, createUserProfile } from '@/lib/actions';
 import Image from 'next/image';
 import { AnimatedBackground } from '@/components/ui/animated-background';
 import { AnimatedParticles } from '@/components/ui/animated-particles';
+import type { UserProfileData } from '@/lib/schema';
+
 
 const ADMIN_EMAIL = 'soporteti.mutualser@gmail.com';
 
@@ -72,17 +72,28 @@ export function SignupForm({ onSignupSuccess }: SignupFormProps) {
 
       await updateProfile(user, { displayName });
 
-      await setDoc(doc(db, "users", user.uid), {
-        email: user.email,
-        createdAt: Timestamp.now(),
-        displayName: displayName,
-        photoURL: user.photoURL || '',
-        firstName: personalData?.nombres || '',
-        lastName: personalData?.apellidos || '',
-        cargo: isSuperAdmin ? 'Administrador del Sistema' : (personalData?.descripcion_cargo || "Sin Cargo"),
-        documentoIdentidad: personalData?.identificacion || '',
-        role: [userRole], // Ensure role is always an array
-      });
+      const newProfileData: Omit<UserProfileData, 'id' | 'createdAt'> = {
+          email: user.email!,
+          displayName: displayName,
+          photoURL: user.photoURL || '',
+          role: [userRole],
+          firstName: personalData?.nombres || '',
+          lastName: personalData?.apellidos || '',
+          cargo: isSuperAdmin ? 'Administrador del Sistema' : (personalData?.descripcion_cargo || "Sin Cargo"),
+          documentoIdentidad: personalData?.identificacion || '',
+          dependencia: personalData?.nombre_centro_costo || '',
+          nombreSuperior: '',
+          cargoSuperior: '',
+          individualPermissions: [],
+          location: '',
+          phoneNumber: '',
+      };
+
+      const profileResult = await createUserProfile(user.uid, newProfileData);
+        
+      if (!profileResult.success) {
+          throw new Error(profileResult.error || "No se pudo crear el documento del perfil de usuario.");
+      }
       
       toast({
         title: "Cuenta Creada Exitosamente",
