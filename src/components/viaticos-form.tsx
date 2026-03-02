@@ -6,7 +6,7 @@
 import React, { useRef, useEffect, useState, useMemo, useCallback } from 'react';
 import { useForm, useFieldArray, Controller, FormProvider, useFormContext, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { ViaticosDataSchema, type ViaticosData, type PlantaPersonalData } from '@/lib/schema';
+import { ViaticosDataSchema, type ViaticosData, type PlantaPersonalData, type ViaticoItem } from '@/lib/schema';
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -19,7 +19,7 @@ import { numberToWords, formatCurrency } from '@/lib/utils';
 import { useToast } from "@/hooks/use-toast";
 import { getUserProfile } from '@/lib/actions/users';
 import { findPersonalByCedula } from '@/lib/actions/planta-personal';
-import { onAuthStateChanged } from 'firebase/auth';
+import { onAuthStateChanged, type User } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
 import { regions } from '@/lib/regional-data';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -33,6 +33,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '.
 import { Label } from './ui/label';
 import { useRouter } from 'next/navigation';
 import { Checkbox } from './ui/checkbox';
+import StepsTop from '@/components/ui/StepsTop';
 
 const defaultFormValues: ViaticosData = {
     fecha: new Date(),
@@ -76,12 +77,13 @@ interface ViaticosFormProps {
 const Step1 = ({ nextStep, allViaticosData, ambito }: { nextStep: () => void; allViaticosData: any[], ambito?: 'regional' | 'interregional' }) => {
     const { getValues, setValue, watch, trigger, control } = useFormContext<ViaticosData>();
     
+    const itemZero = watch('items.0');
     const [benefits, setBenefits] = useState({
-      aplicaHotel: getValues('aplicaHotel') || false,
-      aplicaAlimentacion: getValues('aplicaAlimentacion') || false,
-      aplicaTransporte: getValues('aplicaTransporte') || false,
-      aplicaTransporteAereo: getValues('aplicaTransporteAereo') || false,
-      aplicaViaticoSinPernotar: getValues('aplicaViaticoSinPernotar') || false,
+      aplicaHotel: itemZero?.aplicaHotel || false,
+      aplicaAlimentacion: itemZero?.aplicaAlimentacion || false,
+      aplicaTransporte: itemZero?.aplicaTransporte || false,
+      aplicaTransporteAereo: itemZero?.aplicaTransporteAereo || false,
+      aplicaViaticoSinPernotar: itemZero?.aplicaViaticoSinPernotar || false,
     });
     
     const [dateValidationMessage, setDateValidationMessage] = useState<React.ReactNode>('');
@@ -89,6 +91,18 @@ const Step1 = ({ nextStep, allViaticosData, ambito }: { nextStep: () => void; al
     const [isCalendarPanelOpen, setIsCalendarPanelOpen] = useState(false);
     const [isAlertOpen, setIsAlertOpen] = useState(false);
     
+    useEffect(() => {
+        setBenefits({
+            aplicaHotel: itemZero?.aplicaHotel || false,
+            aplicaAlimentacion: itemZero?.aplicaAlimentacion || false,
+            aplicaTransporte: itemZero?.aplicaTransporte || false,
+            aplicaTransporteAereo: itemZero?.aplicaTransporteAereo || false,
+            aplicaViaticoSinPernotar: itemZero?.aplicaViaticoSinPernotar || false,
+        });
+        const anyBenefitSelected = Object.values(itemZero || {}).some(v => typeof v === 'boolean' && v);
+        setIsCalendarPanelOpen(anyBenefitSelected);
+    }, [itemZero]);
+
     const municipioOptions = useMemo(() => {
         if (ambito === 'interregional') {
             return ['CARTAGENA', 'BARRANQUILLA', 'SANTA MARTA', 'MONTERIA', 'SINCELEJO', 'EL CARMEN DE BOLIVAR', 'MAGANGUE']
@@ -133,30 +147,11 @@ const Step1 = ({ nextStep, allViaticosData, ambito }: { nextStep: () => void; al
 
 
     const toggleBenefit = (benefit: keyof typeof benefits) => {
-        setBenefits(prev => {
-            const newState = { ...prev, [benefit]: !prev[benefit] };
-            
-            setValue('aplicaHotel', newState.aplicaHotel, { shouldDirty: true });
-            setValue('aplicaAlimentacion', newState.aplicaAlimentacion, { shouldDirty: true });
-            setValue('aplicaTransporte', newState.aplicaTransporte, { shouldDirty: true });
-            setValue('aplicaTransporteAereo', newState.aplicaTransporteAereo, { shouldDirty: true });
-            setValue('aplicaViaticoSinPernotar', newState.aplicaViaticoSinPernotar, { shouldDirty: true });
-            
-            // Also update the first item in the array
-            setValue('items.0.aplicaHotel', newState.aplicaHotel, { shouldDirty: true });
-            setValue('items.0.aplicaAlimentacion', newState.aplicaAlimentacion, { shouldDirty: true });
-            setValue('items.0.aplicaTransporte', newState.aplicaTransporte, { shouldDirty: true });
-            setValue('items.0.aplicaTransporteAereo', newState.aplicaTransporteAereo, { shouldDirty: true });
-            setValue('items.0.aplicaViaticoSinPernotar', newState.aplicaViaticoSinPernotar, { shouldDirty: true });
-
-            const anyBenefitSelected = Object.values(newState).some(v => v);
-            setIsCalendarPanelOpen(anyBenefitSelected);
-
-            if(!anyBenefitSelected) {
-                setDateValidationMessage('');
-            }
-            return newState;
-        });
+        const newValue = !benefits[benefit];
+        setBenefits(prev => ({ ...prev, [benefit]: newValue }));
+        
+        const formKey: `items.0.${keyof typeof benefits}` = `items.0.${benefit}`;
+        setValue(formKey, newValue, { shouldDirty: true, shouldValidate: true });
     };
     
     const isButtonDisabled = isCalendarPanelOpen && (isDateError || !getValues('items.0.fechaSalida') || !getValues('items.0.fechaRetorno'));
@@ -165,11 +160,7 @@ const Step1 = ({ nextStep, allViaticosData, ambito }: { nextStep: () => void; al
       <div className="main-wrapper">
         <h2 style={{marginTop:0, color:'var(--mutual-dark)'}}>Diligenciar Solicitud de Viático {ambito === 'interregional' && 'Interregional'}</h2>
     
-        <div className="stepper">
-            <div className="step active"><div className="step-circle">1</div>Configuración</div>
-            <div className="step"><div className="step-circle">2</div>Itinerario y Costos</div>
-            <div className="step"><div className="step-circle">3</div>Firma y Envío</div>
-        </div>
+        <StepsTop paso={1} />
 
         <div className="data-header">
             <div className="data-item"><label>Colaborador</label><span>{watch('nombreTrabajador') || 'N/A'}</span></div>
@@ -280,66 +271,83 @@ const Step1 = ({ nextStep, allViaticosData, ambito }: { nextStep: () => void; al
       </div>
     );
 };
+//... Step2 and Step3 ...
 
-export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoading = false, plantaPersonal = [], allViaticosData = [], ambito, municipioDestino, descripcion, fechaSalida, fechaRetorno }: ViaticosFormProps) {
+export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoading = false, plantaPersonal = [], allViaticosData = [], ambito, municipioDestino, descripcion, fechaSalida, fechaRetorno, aplicaHotel, aplicaAlimentacion, aplicaTransporte, aplicaViaticoSinPernotar }: ViaticosFormProps) {
     const [step, setStep] = useState(0);
     const { toast } = useToast();
     
     const form = useForm<ViaticosData>({ resolver: zodResolver(ViaticosDataSchema), defaultValues: defaultFormValues, mode: 'onChange' });
     const { trigger, handleSubmit: handleHookSubmit, getValues, setValue, reset, control, watch } = form;
     
+    const [currentUser, setCurrentUser] = useState<User | null>(null);
+
     useEffect(() => {
-        const loadInitialData = async () => {
-          let loadedProfileData: Partial<ViaticosData> = {};
-          let isNewFromParams = false;
-      
-          if (initialData && Object.keys(initialData).length > 0) {
+        const unsubscribe = onAuthStateChanged(auth, user => setCurrentUser(user));
+        return () => unsubscribe();
+    }, []);
+
+    useEffect(() => {
+      const loadInitialData = async () => {
+        let loadedProfileData: Partial<ViaticosData> = {};
+        const isNewForm = !initialData || Object.keys(initialData).length === 0;
+  
+        if (isNewForm) {
+            if (currentUser) {
+                const profile = await getUserProfile(currentUser.uid);
+                if (profile) {
+                    const plantaInfo = plantaPersonal.find(p => p.correo?.toLowerCase() === profile.email?.toLowerCase());
+                    const superiorInfo = plantaPersonal.find(p => `${p.nombres || ''} ${p.apellidos || ''}`.trim() === profile.nombreSuperior?.trim());
+          
+                    loadedProfileData = {
+                      nombreTrabajador: profile.displayName || '',
+                      documentoIdentidad: profile.documentoIdentidad || '',
+                      cargo: plantaInfo?.descripcion_cargo || profile.cargo || '',
+                      dependencia: plantaInfo?.nombre_centro_costo || profile.dependencia || '',
+                      nombreSuperior: profile.nombreSuperior || '',
+                      cargoSuperior: superiorInfo?.descripcion_cargo || profile.cargoSuperior || '',
+                      ciudadMunicipio: profile.location || '',
+                      regional: plantaInfo?.nombre_centro_costo || profile.regional || '',
+                      firmaSolicitanteNombre: profile.displayName || '',
+                      items: [{ ...(defaultFormValues.items![0]), origen: profile.location || '' }],
+                    };
+                }
+            }
+        } else {
             loadedProfileData = {
               ...initialData,
               fecha: initialData.fecha ? new Date(initialData.fecha) : new Date(),
+              items: initialData.items?.map(item => ({
+                  ...item,
+                  fechaSalida: item.fechaSalida ? new Date(item.fechaSalida) : new Date(),
+                  fechaRetorno: item.fechaRetorno ? new Date(item.fechaRetorno) : new Date(),
+              }))
             };
-          } else {
-            isNewFromParams = true; // Mark as new to apply URL params
-            const user = auth.currentUser;
-            if (user) {
-              const profile = await getUserProfile(user.uid);
-              if (profile) {
-                const plantaInfo = plantaPersonal.find(p => p.correo?.toLowerCase() === profile.email?.toLowerCase());
-                const superiorInfo = plantaPersonal.find(p => `${p.nombres || ''} ${p.apellidos || ''}`.trim() === profile.nombreSuperior?.trim());
-      
-                loadedProfileData = {
-                  nombreTrabajador: profile.displayName || '',
-                  documentoIdentidad: profile.documentoIdentidad || '',
-                  cargo: plantaInfo?.descripcion_cargo || profile.cargo || '',
-                  dependencia: plantaInfo?.nombre_centro_costo || profile.dependencia || '',
-                  nombreSuperior: profile.nombreSuperior || '',
-                  cargoSuperior: superiorInfo?.descripcion_cargo || profile.cargoSuperior || '',
-                  ciudadMunicipio: profile.location || '',
-                  regional: plantaInfo?.nombre_centro_costo || profile.regional || '',
-                  firmaSolicitanteNombre: profile.displayName || '',
-                  items: [{ ...defaultFormValues.items[0], origen: profile.location || '' }],
-                };
-              }
-            }
-          }
-      
-          form.reset({
-            ...defaultFormValues,
-            ...loadedProfileData,
-          } as ViaticosData);
-
-          // Apply URL params if it's a new form
-          if (isNewFromParams) {
-              if (municipioDestino) setValue('items.0.destino', municipioDestino, { shouldValidate: true });
-              if (descripcion) setValue('descripcion', descripcion, { shouldValidate: true });
-              if (fechaSalida && isValid(new Date(fechaSalida))) setValue('items.0.fechaSalida', new Date(fechaSalida), { shouldValidate: true });
-              if (fechaRetorno && isValid(new Date(fechaRetorno))) setValue('items.0.fechaRetorno', new Date(fechaRetorno), { shouldValidate: true });
-          }
-        };
-      
-        loadInitialData();
-      }, [initialData, form, plantaPersonal, allViaticosData, municipioDestino, descripcion, fechaSalida, fechaRetorno, setValue, reset]);
+        }
     
+        const finalData = {
+          ...defaultFormValues,
+          ...loadedProfileData,
+        };
+  
+        if (isNewForm) {
+            if(municipioDestino && finalData.items) finalData.items[0].destino = municipioDestino;
+            if(descripcion) finalData.descripcion = descripcion;
+            if(fechaSalida && isValid(new Date(fechaSalida)) && finalData.items) finalData.items[0].fechaSalida = new Date(fechaSalida);
+            if(fechaRetorno && isValid(new Date(fechaRetorno)) && finalData.items) finalData.items[0].fechaRetorno = new Date(fechaRetorno);
+            if(finalData.items){
+                finalData.items[0].aplicaHotel = aplicaHotel;
+                finalData.items[0].aplicaAlimentacion = aplicaAlimentacion;
+                finalData.items[0].aplicaTransporte = aplicaTransporte;
+                finalData.items[0].aplicaViaticoSinPernotar = aplicaViaticoSinPernotar;
+            }
+        }
+        
+        reset(finalData as ViaticosData);
+      };
+    
+      loadInitialData();
+    }, [initialData, reset, plantaPersonal, currentUser, municipioDestino, descripcion, fechaSalida, fechaRetorno, aplicaHotel, aplicaAlimentacion, aplicaTransporte, aplicaViaticoSinPernotar]);
 
     const handleFinalSubmit = async (data: ViaticosData) => { if (!readOnly && onSubmit) await onSubmit(data); };
     
@@ -374,16 +382,3 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
         </FormProvider>
     );
 }
-      
-    
-
-    
-
-
-
-
-
-
-
-
-

@@ -41,6 +41,13 @@ export function TaskCard({ task, users, inventory, onClick, userProfile }: TaskC
   const assignee = users.find(u => u.id === task.assigneeId);
   const assigneeName = assignee?.displayName || 'Sin Asignar';
   const asset = task.assetId ? inventory.find(i => i.id === task.assetId) : null;
+  
+  const viaticosUrl = new URLSearchParams();
+  if (task.municipio) viaticosUrl.set('municipioDestino', task.municipio);
+  if (task.title) viaticosUrl.set('descripcion', `Para tarea: ${task.title}`);
+  if (task.startDate) viaticosUrl.set('fechaSalida', new Date(task.startDate).toISOString());
+  if (task.endDate) viaticosUrl.set('fechaRetorno', new Date(task.endDate).toISOString());
+  const viaticosQueryString = viaticosUrl.toString();
 
   const showViaticoButton = task.municipio && assignee?.location && task.municipio.trim().toLowerCase() !== assignee.location.trim().toLowerCase();
   const showActaButton = task.assetId && (task.taskType === 'MANTENIMIENTO' || task.taskType === 'REVISION');
@@ -99,7 +106,7 @@ export function TaskCard({ task, users, inventory, onClick, userProfile }: TaskC
             <CardFooter className="p-2 pt-0 border-t mt-2 flex gap-2">
                 {showViaticoButton && (
                     <Button asChild variant="outline" size="xs" className="flex-1" onClick={(e) => e.stopPropagation()}>
-                        <Link href={`/financiera/viaticos/solicitud?municipioDestino=${encodeURIComponent(task.municipio || '')}&descripcion=${encodeURIComponent(`Para tarea: ${task.title}`)}`}>
+                        <Link href={`/financiera/viaticos/solicitud?${viaticosQueryString}`}>
                             <Plane className="h-3 w-3 mr-1.5" />
                             Solicitar Viático
                         </Link>
