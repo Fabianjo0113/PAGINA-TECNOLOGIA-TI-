@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useEffect, useRef, useCallback } from 'react';
@@ -24,14 +25,32 @@ export function useIdleTimer({ onIdle, timeout }: UseIdleTimerProps) {
   useEffect(() => {
     const events = ['mousemove', 'keydown', 'mousedown', 'touchstart', 'scroll'];
 
-    events.forEach(event => window.addEventListener(event, handleActivity));
-    resetTimer();
+    const setTimer = () => {
+        events.forEach(event => window.addEventListener(event, handleActivity));
+        resetTimer();
+    }
+    
+    const clearTimer = () => {
+         if (timeoutId.current) {
+            clearTimeout(timeoutId.current);
+        }
+        events.forEach(event => window.removeEventListener(event, handleActivity));
+    }
+
+    const handleVisibilityChange = () => {
+        if (!document.hidden) {
+            setTimer();
+        } else {
+            clearTimer();
+        }
+    };
+    
+    setTimer();
+    document.addEventListener("visibilitychange", handleVisibilityChange);
 
     return () => {
-      if (timeoutId.current) {
-        clearTimeout(timeoutId.current);
-      }
-      events.forEach(event => window.removeEventListener(event, handleActivity));
+      clearTimer();
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
     };
   }, [handleActivity, resetTimer]);
 
