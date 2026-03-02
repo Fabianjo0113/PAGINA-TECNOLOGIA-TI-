@@ -6,9 +6,11 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter }
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/hooks/use-auth';
 import Image from 'next/image';
+import { useLanguage } from '@/context/language-context';
 
 export function PendingApprovalPage() {
     const { logout, user } = useAuth();
+    const { t } = useLanguage();
 
     return (
         <div className="flex items-center justify-center min-h-screen bg-muted/40 p-4">
@@ -22,22 +24,20 @@ export function PendingApprovalPage() {
                             height={80} 
                         />
                     </div>
-                    <CardTitle className="text-2xl font-bold text-primary">Cuenta Pendiente de Aprobación</CardTitle>
+                    <CardTitle className="text-2xl font-bold text-primary">{t('pending_approval_title')}</CardTitle>
                     <CardDescription className="text-muted-foreground pt-1">
-                        ¡Gracias por registrarte, {user?.displayName || 'usuario'}!
+                        {t('pending_approval_greeting', user?.displayName || 'usuario')}
                     </CardDescription>
                 </CardHeader>
                 <CardContent className="px-8">
                     <p className="text-sm">
-                        Tu cuenta ha sido creada, pero necesita ser activada por un administrador para que se te asignen los permisos correctos.
-                        <br/><br/>
-                        Recibirás una notificación por correo una vez que tu cuenta esté lista.
+                        {t('pending_approval_message')}
                     </p>
                 </CardContent>
                 <CardFooter className="p-8">
                     <Button variant="outline" onClick={logout} className="w-full">
                         <LogOut className="mr-2 h-4 w-4" />
-                        Cerrar Sesión
+                        {t('logout_button')}
                     </Button>
                 </CardFooter>
             </Card>

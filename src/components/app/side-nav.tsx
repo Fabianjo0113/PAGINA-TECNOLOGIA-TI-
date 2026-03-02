@@ -10,6 +10,7 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { navConfig } from '@/lib/nav-config';
 import { useAuth } from '@/hooks/use-auth';
 import { ChevronDown } from 'lucide-react';
+import { useLanguage } from '@/context/language-context';
 
 // Helper to check for active child links recursively
 const isChildActive = (items: any[], pathname: string): boolean => {
@@ -34,6 +35,7 @@ const NavItem = ({ item, pathname, level = 0, isVisible, openGroups, onToggleGro
     onToggleGroup: (id: string) => void,
     parentId: string,
 }) => {
+    const { t } = useLanguage();
     const isGroup = item.subItems && item.subItems.length > 0;
     const itemId = `${parentId}${item.label}`;
     const isOpen = openGroups.has(itemId);
@@ -58,7 +60,7 @@ const NavItem = ({ item, pathname, level = 0, isVisible, openGroups, onToggleGro
                     style={{ paddingLeft: `${0.75 + level * 0.75}rem` }}
                 >
                     {Icon && <Icon className={cn("h-5 w-5", level > 0 && "h-4 w-4")} />}
-                    <span className="flex-1 text-left">{item.label}</span>
+                    <span className="flex-1 text-left">{t(item.label as any)}</span>
                     <ChevronDown className={cn("h-4 w-4 shrink-0 transition-transform duration-200", isOpen && "rotate-180")} />
                 </button>
                 {isOpen && (
@@ -97,7 +99,7 @@ const NavItem = ({ item, pathname, level = 0, isVisible, openGroups, onToggleGro
                 style={{ paddingLeft: `${0.75 + level * 0.75}rem` }}
             >
                 {Icon && <Icon className="h-4 w-4" />}
-                <span className="font-medium">{item.label}</span>
+                <span className="font-medium">{t(item.label as any)}</span>
             </Link>
         );
     }
