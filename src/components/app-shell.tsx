@@ -1,14 +1,13 @@
-
 "use client";
 
-import React, { useEffect, useState, useMemo, useCallback, useRef, type ReactNode } from 'react';
+import React, { useEffect, useState, useMemo, useCallback, type ReactNode } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import Script from 'next/script';
 import { useToast } from "@/hooks/use-toast";
 import Image from 'next/image';
 import { 
-    LogOut, Loader2, Package, Truck, User as UserIcon, Users, Settings, Bell, Wrench, BookOpen, BarChart, ChevronDown, MessageSquare, ShoppingBag, ShoppingCart, KeyRound, FileBarChart, LandPlot, Building, DollarSign, ClipboardCheck, Recycle, Shield, ArrowLeftRight, PackagePlus, PackageMinus, Handshake, Check, Search, Plane, Menu } from 'lucide-react';
+    LogOut, Loader2, Package, Truck, User as UserIcon, Users, Settings, Bell, Wrench, BookOpen, BarChart, ChevronDown, MessageSquare, ShoppingBag, ShoppingCart, KeyRound, FileBarChart, LandPlot, Building, DollarSign, ClipboardCheck, Recycle, Shield, ArrowLeftRight, PackagePlus, PackageMinus, Handshake, Check, Search, Plane } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuGroup } from '@/components/ui/dropdown-menu';
 import { Badge } from '@/components/ui/badge';
@@ -16,7 +15,6 @@ import { getPendingOrdersCount, getUpcomingMaintenanceCount, getPendingRemisione
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Input } from './ui/input';
 import { cn } from '@/lib/utils';
-import { Sheet, SheetContent, SheetTrigger } from './ui/sheet';
 import { ProfileDialog } from '@/components/profile-dialog';
 import { ScrollArea } from './ui/scroll-area';
 import { Tooltip, TooltipProvider, TooltipTrigger } from './ui/tooltip';
@@ -129,17 +127,6 @@ export function AppShell({ children }: { children: ReactNode }) {
     return (
         <div className="min-h-screen">
             <SideNav />
-             <Sheet>
-                <SheetTrigger asChild>
-                    <Button size="icon" variant="ghost" className="lg:hidden fixed top-4 left-4 z-50 text-foreground bg-background/50 backdrop-blur-sm">
-                        <Menu />
-                    </Button>
-                </SheetTrigger>
-                <SheetContent side="left" className="p-0 w-[260px] bg-transparent text-white border-r-0">
-                    <SideNavContent />
-                </SheetContent>
-            </Sheet>
-
             <div className="lg:pl-64">
                 <TopBar onProfileClick={handleProfileOpen} />
                 <main className="p-6 bg-[#F4F6FA] min-h-[calc(100vh-4rem)]">
