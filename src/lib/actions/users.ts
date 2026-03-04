@@ -1,3 +1,4 @@
+
 'use server';
 
 import { db, auth } from '@/lib/firebase';
@@ -9,7 +10,6 @@ import { z } from 'zod';
 import { navConfig } from '../nav-config';
 import type { Extension } from '@/lib/data';
 import { toISOStringOrNull } from './utils';
-import { cookies } from 'next/headers';
 
 const getAllPermissionsFromNav = (items: any[]): Permission[] => {
     const permissions: Permission[] = [];
@@ -77,8 +77,8 @@ async function seedInitialData() {
 
 export async function getRolesAndPermissions(): Promise<{ roles: RoleData[], permissions: Permission[] }> {
     try {
-        const rolesQuery = query(collection(db, 'roles')); // No orderBy
-        const permissionsQuery = query(collection(db, 'permissions')); // No orderBy
+        const rolesQuery = collection(db, 'roles');
+        const permissionsQuery = collection(db, 'permissions');
 
         const [rolesSnapshot, permissionsSnapshot] = await Promise.all([
             getDocs(rolesQuery),
@@ -200,7 +200,6 @@ export async function createUserProfile(uid: string, data: Omit<UserProfileData,
 }
 
 export async function getUsers(): Promise<UserProfileData[]> {
-    cookies();
     try {
         const usersCollection = collection(db, 'users');
         const q = query(usersCollection);
@@ -271,7 +270,11 @@ export async function getUserProfile(uid: string): Promise<UserProfileData | nul
         return null;
     } catch (error: any) {
         if (error.code === 'permission-denied') {
-            console.error(`PERMISSION DENIED on server action getUserProfile for path: ${userDocRef.path}`);
+            const permissionError = new FirestorePermissionError({
+                path: userDocRef.path,
+                operation: 'get',
+            });
+            errorEmitter.emit('permission-error', permissionError);
         } else {
             console.error("Error fetching user profile:", error);
         }

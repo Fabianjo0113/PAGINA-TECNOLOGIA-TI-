@@ -60,7 +60,9 @@ export default async function ActaPage({ params }: ActaPageProps) {
             </div>
         </div>
         
-        <ActaPreview acta={serializableActa} />
+        <div id={`acta-preview-${acta.id}`}>
+          <ActaPreview acta={serializableActa} />
+        </div>
 
     </div>
   );

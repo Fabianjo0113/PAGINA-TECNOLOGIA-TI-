@@ -1,28 +1,17 @@
 "use client";
 
-import { useAuth } from "@/hooks/use-auth";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { Loader } from "@/components/loader";
 
 export default function HomePage() {
-  const { user, loading } = useAuth();
   const router = useRouter();
 
   useEffect(() => {
-    // Simulate a delay for the splash screen
-    const timer = setTimeout(() => {
-      if (!loading) {
-        if (user) {
-          router.replace('/dashboard');
-        } else {
-          router.replace('/login');
-        }
-      }
-    }, 2000); // 2-second delay
-
-    return () => clearTimeout(timer);
-  }, [user, loading, router]);
+    // This is the root page, its only job is to redirect to the dashboard.
+    // The AppShell wrapping the dashboard will handle auth checks.
+    router.replace('/dashboard');
+  }, [router]);
 
   return <Loader />;
 }

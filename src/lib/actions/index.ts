@@ -3,7 +3,6 @@ export * from './actas';
 export * from './actas-entrega-retiro';
 export * from './common';
 export * from './course-progress';
-export * from './downloads';
 export * from './elab-orders';
 export * from './elab-products';
 export * from './informes-tecnicos';
