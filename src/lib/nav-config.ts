@@ -1,6 +1,6 @@
 
 import {
-    Home, FileText, FilePlus, List, PackageOpen, Wrench, Package, Truck, KeyRound, User as UserIcon, Users, Settings, Bell, ShoppingCart, Store, ClipboardCheck, Plane, LayoutDashboard, Briefcase, Wand2, Video, Presentation, Calendar, PackageCheck, Bot, BookOpen, BarChart, FileDiff, MessageSquare, ListPlus, Phone, ArrowRight, ArrowLeft, FileStack, FileBarChart, Archive, LandPlot, Search, Shield, Map, ArrowLeftRight, Recycle, Check, Network, PackagePlus, PackageMinus, Handshake, DollarSign, Workflow, Zap
+    Home, FileText, FilePlus, List, PackageOpen, Wrench, Package, Truck, KeyRound, User as UserIcon, Users, Settings, Bell, ShoppingCart, Store, ClipboardCheck, Plane, LayoutDashboard, Briefcase, Wand2, Video, Presentation, Calendar, PackageCheck, Bot, BookOpen, BarChart, FileDiff, MessageSquare, ListPlus, Phone, ArrowRight, ArrowLeft, FileStack, FileBarChart, Archive, LandPlot, Search, Shield, Map, ArrowLeftRight, Recycle, Check, Network, PackagePlus, PackageMinus, Handshake, DollarSign, Workflow, Zap, Boxes
 } from 'lucide-react';
 
 export const navConfig = [
@@ -73,30 +73,13 @@ export const navConfig = [
         ]
     },
     {
-        label: 'Financiero',
-        icon: DollarSign,
-        permissions: 'view:financiero',
+        label: 'Bodega Administrativa',
+        icon: Boxes,
+        permissions: 'view:bodega',
         subItems: [
-            {
-                label: 'Viáticos',
-                icon: Plane,
-                permissions: 'view:viaticos',
-                subItems: [
-                    { href: '/financiera/viaticos', label: 'Nuevo Viático', icon: FilePlus, permissions: 'create:viatico' },
-                    { href: '/financiera/dashboard', label: 'Dashboard de Viáticos', icon: LayoutDashboard, permissions: 'manage:viaticos' },
-                    { href: '/financiera/viaticos/gestion', label: 'Aprobaciones', icon: Check, permissions: 'manage:viaticos' },
-                    { href: '/financiera/viaticos/historial', label: 'Historial de Solicitudes', icon: List, permissions: 'view:viaticos:historial' },
-                    { href: '/financiera/tabla-viaticos', label: 'Tabla de Viáticos', icon: ClipboardCheck, permissions: 'manage:viaticos_table' },
-                ]
-            },
-            {
-                label: 'Reembolsos',
-                icon: DollarSign,
-                permissions: 'view:reembolsos',
-                 subItems: [
-                    { href: '/financiera/reembolso-gastos', label: 'Nuevo Reembolso', icon: FilePlus, permissions: 'create:reembolso' },
-                 ]
-            }
+            { href: '/bodega', label: 'Stock Actual', icon: Archive, permissions: 'view:bodega' },
+            { href: '/bodega/entradas', label: 'Registrar Entrada', icon: PackagePlus, permissions: 'manage:bodega' },
+            { href: '/bodega/salidas', label: 'Registrar Salida', icon: PackageMinus, permissions: 'manage:bodega' },
         ]
     },
     {
@@ -137,6 +120,33 @@ export const navConfig = [
                     { href: '/inventario-admin/recuperados', label: 'Recuperados de Lab', icon: Recycle, permissions: 'manage:stock_salvage' },
                     { href: '/inventario-admin/informes', label: 'Informes de Movimientos', icon: FileBarChart, permissions: 'view:inventory_reports' },
                 ]
+            }
+        ]
+    },
+    {
+        label: 'Financiero',
+        icon: DollarSign,
+        permissions: 'view:financiero',
+        subItems: [
+            {
+                label: 'Viáticos',
+                icon: Plane,
+                permissions: 'view:viaticos',
+                subItems: [
+                    { href: '/financiera/viaticos', label: 'Nuevo Viático', icon: FilePlus, permissions: 'create:viatico' },
+                    { href: '/financiera/dashboard', label: 'Dashboard de Viáticos', icon: LayoutDashboard, permissions: 'manage:viaticos' },
+                    { href: '/financiera/viaticos/gestion', label: 'Aprobaciones', icon: Check, permissions: 'manage:viaticos' },
+                    { href: '/financiera/viaticos/historial', label: 'Historial de Solicitudes', icon: List, permissions: 'view:viaticos:historial' },
+                    { href: '/financiera/tabla-viaticos', label: 'Tabla de Viáticos', icon: ClipboardCheck, permissions: 'manage:viaticos_table' },
+                ]
+            },
+            {
+                label: 'Reembolsos',
+                icon: DollarSign,
+                permissions: 'view:reembolsos',
+                 subItems: [
+                    { href: '/financiera/reembolso-gastos', label: 'Nuevo Reembolso', icon: FilePlus, permissions: 'create:reembolso' },
+                 ]
             }
         ]
     },

@@ -177,6 +177,11 @@ service cloud.firestore {
       allow update, delete: if isAdmin();
     }
     
+    match /bodega_items/{itemId} {
+      allow read: if isAuthenticated();
+      allow create, update, delete: if hasAnyRole(['admin', 'gestor_inventario']);
+    }
+    
     match /{document=**} {
         allow read, write: if false;
     }
