@@ -8,6 +8,8 @@ import { getUserProfile, getRolesAndPermissions } from '@/lib/actions/users';
 import type { UserProfileData, RoleData, Permission } from '@/lib/schema';
 import { Loader } from '@/components/loader';
 
+const ADMIN_EMAIL = 'soporteti.mutualser@gmail.com';
+
 interface AuthContextType {
     user: User | null;
     userProfile: UserProfileData | null;
@@ -26,6 +28,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const [rolesLoading, setRolesLoading] = useState(true);
     const [allRoles, setAllRoles] = useState<RoleData[]>([]);
 
+    // Fetch roles just once on mount
     useEffect(() => {
         const fetchRoles = async () => {
             setRolesLoading(true);
@@ -36,25 +39,32 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         fetchRoles();
     }, []);
     
-    const handleAuthStateChange = useCallback(async (user: User | null) => {
-        if (user) {
-            setUser(user);
-            const profile = await getUserProfile(user.uid);
-            setUserProfile(profile);
-        } else {
-            setUser(null);
-            setUserProfile(null);
-        }
-        setUserLoading(false);
-    }, []);
-
+    // Listen for auth state changes
     useEffect(() => {
-        const unsubscribe = onAuthStateChanged(auth, handleAuthStateChange);
+        const unsubscribe = onAuthStateChanged(auth, async (user) => {
+            setUserLoading(true);
+            if (user) {
+                setUser(user);
+                const profile = await getUserProfile(user.uid);
+                setUserProfile(profile);
+            } else {
+                setUser(null);
+                setUserProfile(null);
+            }
+            setUserLoading(false);
+        });
         return () => unsubscribe();
-    }, [handleAuthStateChange]);
+    }, []);
 
     const userPermissions = useMemo(() => {
         const permissions = new Set<string>();
+
+        // Super Admin check: If email matches, grant all permissions immediately.
+        if (user?.email?.toLowerCase() === ADMIN_EMAIL.toLowerCase()) {
+            permissions.add('*');
+            return permissions;
+        }
+        
         if (!userProfile || !allRoles.length) return permissions;
 
         const userRoles = Array.isArray(userProfile.role) ? userProfile.role : (userProfile.role ? [userProfile.role] : []);
@@ -62,14 +72,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         userRoles.forEach(roleId => {
             const roleData = allRoles.find(r => r.id === roleId);
             if (roleData) {
-                roleData.permissions.forEach(p => permissions.add(p));
+                if (roleData.permissions.includes('*')) {
+                    permissions.add('*');
+                } else {
+                    roleData.permissions.forEach(p => permissions.add(p));
+                }
             }
         });
 
         (userProfile.individualPermissions || []).forEach(p => permissions.add(p));
 
         return permissions;
-    }, [userProfile, allRoles]);
+    }, [user, userProfile, allRoles]);
 
     const logout = async () => {
         try {
