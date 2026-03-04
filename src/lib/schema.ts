@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import { z } from 'zod';
@@ -622,6 +621,30 @@ export const StockMovementSchema = z.object({
   assetId: z.string().optional(),
 });
 export type StockMovementData = z.infer<typeof StockMovementSchema>;
+
+export const SolicitudBodegaItemSchema = z.object({
+  itemId: z.string(),
+  itemName: z.string(),
+  cantidadSolicitada: z.number().min(1),
+  cantidadAprobada: z.number().optional(),
+});
+export type SolicitudBodegaItem = z.infer<typeof SolicitudBodegaItemSchema>;
+
+export const SolicitudBodegaSchema = z.object({
+  id: z.string().optional(),
+  solicitanteId: z.string(),
+  solicitanteNombre: z.string(),
+  regional: z.string(),
+  centroCosto: z.string().optional(),
+  estado: z.enum(['Pendiente', 'Aprobada', 'Rechazada', 'Entregada']),
+  fechaSolicitud: dateOrString,
+  fechaDecision: dateOrString,
+  aprobadoPor: z.string().optional(),
+  observacionesSolicitante: z.string().optional(),
+  observacionesAprobador: z.string().optional(),
+  items: z.array(SolicitudBodegaItemSchema).min(1),
+});
+export type SolicitudBodegaData = z.infer<typeof SolicitudBodegaSchema>;
 
 export const SatisfaccionMantenimientoSchema = z.object({
   actaId: z.string(),

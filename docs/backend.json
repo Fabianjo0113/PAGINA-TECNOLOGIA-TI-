@@ -123,9 +123,41 @@
         "type": { "type": "string", "enum": ["in", "out"] },
         "quantity": { "type": "number" },
         "date": { "type": "string", "format": "date-time" },
-        "observaciones": { "type": "string" }
+        "observaciones": { "type": "string" },
+        "precioCompra": { "type": "number" }
       },
       "required": ["productId", "type", "quantity", "date"]
+    },
+    "SolicitudBodega": {
+      "title": "Solicitud de Bodega Administrativa",
+      "type": "object",
+      "description": "Una solicitud de artículos de la bodega administrativa hecha por un usuario.",
+      "properties": {
+        "solicitanteId": { "type": "string" },
+        "solicitanteNombre": { "type": "string" },
+        "regional": { "type": "string" },
+        "centroCosto": { "type": "string" },
+        "estado": { "type": "string", "enum": ["Pendiente", "Aprobada", "Rechazada", "Entregada"] },
+        "fechaSolicitud": { "type": "string", "format": "date-time" },
+        "fechaDecision": { "type": "string", "format": "date-time" },
+        "aprobadoPor": { "type": "string" },
+        "observacionesSolicitante": { "type": "string" },
+        "observacionesAprobador": { "type": "string" },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "itemId": { "type": "string" },
+              "itemName": { "type": "string" },
+              "cantidadSolicitada": { "type": "number" },
+              "cantidadAprobada": { "type": "number" }
+            },
+            "required": ["itemId", "itemName", "cantidadSolicitada"]
+          }
+        }
+      },
+      "required": ["solicitanteId", "regional", "estado", "fechaSolicitud", "items"]
     }
   },
   "auth": {
@@ -183,6 +215,10 @@
     "/bodega_movements/{movementId}": {
       "schema": { "$ref": "#/entities/StockMovement" },
       "description": "Registra las entradas y salidas de la bodega administrativa."
+    },
+    "/solicitudes_bodega/{solicitudId}": {
+      "schema": { "$ref": "#/entities/SolicitudBodega" },
+      "description": "Almacena las solicitudes de artículos de la bodega."
     }
   }
 }

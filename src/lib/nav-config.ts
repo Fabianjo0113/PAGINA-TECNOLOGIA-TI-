@@ -116,8 +116,11 @@ export const navConfig = [
                 icon: Boxes,
                 permissions: 'view:bodega',
                 subItems: [
+                    { href: '/bodega/solicitud', label: 'Hacer Solicitud', icon: FilePlus, permissions: 'view:bodega' },
                     { href: '/bodega', label: 'Stock Actual', icon: Archive, permissions: 'view:bodega' },
                     { href: '/bodega/historial', label: 'Historial Movimientos', icon: History, permissions: 'view:bodega' },
+                    { href: '/bodega/gestion', label: 'Gestionar Solicitudes', icon: Wrench, permissions: 'manage:bodega' },
+                    { href: '/bodega/mis-solicitudes', label: 'Mis Solicitudes', icon: List, permissions: 'view:bodega' },
                 ]
             },
         ]
