@@ -11,7 +11,6 @@ import { navConfig } from '../nav-config';
 import type { Extension } from '@/lib/data';
 import { toISOStringOrNull } from './utils';
 import { FirestorePermissionError } from '@/firebase/errors';
-import { errorEmitter } from '@/firebase/error-emitter';
 
 const getAllPermissionsFromNav = (items: any[]): Permission[] => {
     const permissions: Permission[] = [];
@@ -276,7 +275,7 @@ export async function getUserProfile(uid: string): Promise<UserProfileData | nul
                 path: userDocRef.path,
                 operation: 'get',
             });
-            errorEmitter.emit('permission-error', permissionError);
+            console.error(permissionError.message);
         } else {
             console.error("Error fetching user profile:", error);
         }
@@ -448,5 +447,3 @@ export async function getExtensions(): Promise<Extension[]> {
         return [];
     }
 }
-
-    
