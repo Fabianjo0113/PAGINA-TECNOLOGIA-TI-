@@ -608,9 +608,9 @@ export type SupplierData = z.infer<typeof SupplierSchema>;
 
 export const StockMovementSchema = z.object({
   id: z.string().optional(),
-  productId: z.string(),
+  productId: z.string().min(1, "Debe seleccionar un producto."),
   type: z.enum(['in', 'out']),
-  quantity: z.number().min(1),
+  quantity: z.coerce.number().min(1, 'La cantidad debe ser al menos 1.'),
   date: z.string(),
   supplier: z.string().optional(),
   numeroFactura: z.string().optional(),

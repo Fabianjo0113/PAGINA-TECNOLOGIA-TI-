@@ -181,6 +181,11 @@ service cloud.firestore {
       allow read: if isAuthenticated();
       allow create, update, delete: if hasAnyRole(['admin', 'gestor_inventario']);
     }
+
+    match /bodega_movements/{movementId} {
+      allow read, create: if hasAnyRole(['admin', 'gestor_inventario']);
+      allow update, delete: if isAdmin();
+    }
     
     match /{document=**} {
         allow read, write: if false;

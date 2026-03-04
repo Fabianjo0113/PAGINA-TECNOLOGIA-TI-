@@ -10,9 +10,10 @@ import { PlusCircle, Archive, MoreHorizontal, Edit, Trash2, Loader2, PackagePlus
 import { PageHeader } from "@/components/page-header";
 import { AppShell } from "@/components/app-shell";
 import { useToast } from "@/hooks/use-toast";
-import { getBodegaItems, saveBodegaItem, deleteBodegaItem } from '@/lib/actions/bodega';
+import { getBodegaItems, saveBodegaItem, deleteBodegaItem, saveBodegaMovementAndUpdateStock } from '@/lib/actions/bodega';
 import { BodegaItemForm } from '@/components/bodega/bodega-item-form';
-import type { BodegaItemData } from '@/lib/schema';
+import { MovementForm } from '@/components/bodega/movement-form';
+import type { BodegaItemData, StockMovementData } from '@/lib/schema';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
@@ -44,6 +45,11 @@ function BodegaPageComponent() {
     const isAdmin = userProfile?.role?.includes('admin');
     const userRegional = userProfile?.regional;
     const [selectedBodega, setSelectedBodega] = useState<string>(isAdmin ? 'todos' : userRegional || 'todos');
+    
+    const [movementType, setMovementType] = useState<'in' | 'out' | null>(null);
+    const [isMovementFormOpen, setIsMovementFormOpen] = useState(false);
+    const [isMovementSaving, setIsMovementSaving] = useState(false);
+
 
     const regionales = useMemo(() => {
         return ['todos', ...new Set(regionalData.map(item => item.departamento))].sort();
@@ -99,6 +105,24 @@ function BodegaPageComponent() {
         setDeletingItem(null);
     };
 
+    const openMovementForm = (type: 'in' | 'out') => {
+        setMovementType(type);
+        setIsMovementFormOpen(true);
+    };
+    
+    const handleMovementSubmit = async (data: Omit<StockMovementData, 'id' | 'date'>) => {
+        setIsMovementSaving(true);
+        const result = await saveBodegaMovementAndUpdateStock(data);
+        if (result.success) {
+          toast({ title: "Movimiento Registrado", description: `La ${data.type === 'in' ? 'entrada' : 'salida'} ha sido registrada.` });
+          setIsMovementFormOpen(false);
+          await fetchItems();
+        } else {
+          toast({ title: "Error", description: result.error, variant: 'destructive' });
+        }
+        setIsMovementSaving(false);
+    };
+
     return (
         <div className="w-full space-y-6">
             <PageHeader 
@@ -117,8 +141,8 @@ function BodegaPageComponent() {
                             </SelectContent>
                         </Select>
                     )}
-                    <Button variant="outline"><PackagePlus className="mr-2 h-4 w-4"/> Registrar Entrada</Button>
-                    <Button variant="outline"><ArrowLeftRight className="mr-2 h-4 w-4"/> Registrar Salida</Button>
+                    <Button variant="outline" onClick={() => openMovementForm('in')}><PackagePlus className="mr-2 h-4 w-4"/> Registrar Entrada</Button>
+                    <Button variant="outline" onClick={() => openMovementForm('out')}><ArrowLeftRight className="mr-2 h-4 w-4"/> Registrar Salida</Button>
                      <Dialog open={isFormOpen} onOpenChange={setIsFormOpen}>
                         <DialogTrigger asChild>
                             <Button onClick={() => openForm()}>
@@ -210,6 +234,23 @@ function BodegaPageComponent() {
                     </AlertDialogFooter>
                 </AlertDialogContent>
             </AlertDialog>
+            <Dialog open={isMovementFormOpen} onOpenChange={setIsMovementFormOpen}>
+                <DialogContent>
+                    <DialogHeader>
+                        <DialogTitle>Registrar {movementType === 'in' ? 'Entrada' : 'Salida'}</DialogTitle>
+                        <DialogDescription>
+                            Registra un nuevo movimiento de stock para un artículo de la bodega.
+                        </DialogDescription>
+                    </DialogHeader>
+                    {movementType && <MovementForm 
+                        items={items}
+                        type={movementType}
+                        onSubmit={handleMovementSubmit}
+                        isLoading={isMovementSaving}
+                        onCancel={() => setIsMovementFormOpen(false)}
+                    />}
+                </DialogContent>
+            </Dialog>
         </div>
     );
 }
