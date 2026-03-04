@@ -1,6 +1,7 @@
+
 "use client";
 
-import React, { useEffect, useState, useMemo, useCallback, type ReactNode } from 'react';
+import React, { useEffect, useState, useMemo, useCallback, type ReactNode, useRef } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import Script from 'next/script';
