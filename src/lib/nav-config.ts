@@ -1,6 +1,6 @@
 
 import {
-    Home, FileText, FilePlus, List, PackageOpen, Wrench, Package, Truck, KeyRound, User as UserIcon, Users, Settings, Bell, ShoppingCart, Store, ClipboardCheck, Plane, LayoutDashboard, Briefcase, Wand2, Video, Presentation, Calendar, PackageCheck, Bot, BookOpen, BarChart, FileDiff, MessageSquare, ListPlus, Phone, ArrowRight, ArrowLeft, FileStack, FileBarChart, Archive, LandPlot, Search, Shield, Map, ArrowLeftRight, Recycle, Check, Network, PackagePlus, PackageMinus, Handshake, DollarSign, Workflow, Zap, Boxes
+    Home, FileText, FilePlus, List, PackageOpen, Wrench, Package, Truck, KeyRound, User as UserIcon, Users, Settings, Bell, ShoppingCart, Store, ClipboardCheck, Plane, LayoutDashboard, Briefcase, Wand2, Video, Presentation, Calendar, PackageCheck, Bot, BookOpen, BarChart, FileDiff, MessageSquare, ListPlus, Phone, ArrowRight, ArrowLeft, FileStack, FileBarChart, Archive, LandPlot, Search, Shield, Map, ArrowLeftRight, Recycle, Check, Network, PackagePlus, PackageMinus, Handshake, DollarSign, Workflow, Zap, Boxes, History
 } from 'lucide-react';
 
 export const navConfig = [
@@ -73,17 +73,7 @@ export const navConfig = [
         ]
     },
     {
-        label: 'Bodega Administrativa',
-        icon: Boxes,
-        permissions: 'view:bodega',
-        subItems: [
-            { href: '/bodega', label: 'Stock Actual', icon: Archive, permissions: 'view:bodega' },
-            { href: '/bodega/entradas', label: 'Registrar Entrada', icon: PackagePlus, permissions: 'manage:bodega' },
-            { href: '/bodega/salidas', label: 'Registrar Salida', icon: PackageMinus, permissions: 'manage:bodega' },
-        ]
-    },
-    {
-        label: 'Comercial y Stock',
+        label: 'Activos y Adquisiciones',
         icon: Archive,
         permissions: 'view:activos',
         subItems: [
@@ -120,7 +110,16 @@ export const navConfig = [
                     { href: '/inventario-admin/recuperados', label: 'Recuperados de Lab', icon: Recycle, permissions: 'manage:stock_salvage' },
                     { href: '/inventario-admin/informes', label: 'Informes de Movimientos', icon: FileBarChart, permissions: 'view:inventory_reports' },
                 ]
-            }
+            },
+            {
+                label: 'Bodega Administrativa',
+                icon: Boxes,
+                permissions: 'view:bodega',
+                subItems: [
+                    { href: '/bodega', label: 'Stock Actual', icon: Archive, permissions: 'view:bodega' },
+                    { href: '/bodega/historial', label: 'Historial Movimientos', icon: History, permissions: 'view:bodega' },
+                ]
+            },
         ]
     },
     {

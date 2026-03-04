@@ -114,9 +114,30 @@ export async function saveBodegaMovementAndUpdateStock(
     });
 
     revalidatePath('/bodega');
+    revalidatePath('/bodega/historial');
     return { success: true };
   } catch (error: any) {
     console.error("Error saving bodega movement:", error);
     return { success: false, error: error.message };
   }
+}
+
+export async function getBodegaMovements(): Promise<(StockMovementData & { id: string })[]> {
+    try {
+        const movementsCollection = collection(db, 'bodega_movements');
+        const q = query(movementsCollection, orderBy('date', 'desc'));
+        const querySnapshot = await getDocs(q);
+
+        return querySnapshot.docs.map(doc => {
+            const data = doc.data();
+            return {
+                id: doc.id,
+                ...data,
+                date: toISOStringOrNull(data.date),
+            } as StockMovementData & { id: string };
+        });
+    } catch (error) {
+        console.error("Error fetching bodega movements:", error);
+        return [];
+    }
 }
