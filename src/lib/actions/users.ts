@@ -10,6 +10,8 @@ import { z } from 'zod';
 import { navConfig } from '../nav-config';
 import type { Extension } from '@/lib/data';
 import { toISOStringOrNull } from './utils';
+import { FirestorePermissionError } from '@/firebase/errors';
+import { errorEmitter } from '@/firebase/error-emitter';
 
 const getAllPermissionsFromNav = (items: any[]): Permission[] => {
     const permissions: Permission[] = [];
@@ -446,3 +448,5 @@ export async function getExtensions(): Promise<Extension[]> {
         return [];
     }
 }
+
+    
