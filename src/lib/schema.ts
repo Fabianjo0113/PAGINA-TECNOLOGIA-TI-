@@ -1,3 +1,4 @@
+
 "use client";
 
 import { z } from 'zod';
@@ -769,6 +770,7 @@ export const BodegaItemSchema = z.object({
   categoria: z.enum(["Papelería", "Aseo", "Cafetería", "Otros"]),
   stock: z.coerce.number().min(0, "El stock no puede ser negativo."),
   unidadMedida: z.enum(["Unidad", "Caja", "Paquete", "Rollo", "Litro"]),
+  bodegaId: z.string().min(1, "La bodega es requerida."),
   lastUpdated: z.string().optional(),
 });
 export type BodegaItemData = z.infer<typeof BodegaItemSchema>;

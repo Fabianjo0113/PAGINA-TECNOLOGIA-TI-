@@ -100,6 +100,19 @@
         "name": { "type": "string" }
       },
       "required": ["lat", "lng", "timestamp"]
+    },
+    "BodegaItem": {
+      "title": "Item de Bodega Administrativa",
+      "type": "object",
+      "description": "Representa un artículo de oficina o aseo en la bodega administrativa.",
+      "properties": {
+        "nombre": { "type": "string" },
+        "categoria": { "type": "string", "enum": ["Papelería", "Aseo", "Cafetería", "Otros"] },
+        "stock": { "type": "number" },
+        "unidadMedida": { "type": "string", "enum": ["Unidad", "Caja", "Paquete", "Rollo", "Litro"] },
+        "bodegaId": { "type": "string", "description": "ID of the warehouse (regional) this item belongs to." }
+      },
+      "required": ["nombre", "categoria", "stock", "unidadMedida", "bodegaId"]
     }
   },
   "auth": {
@@ -149,6 +162,10 @@
      "/technicianLocations/{userId}": {
       "schema": { "$ref": "#/entities/TechnicianLocation" },
       "description": "Stores the last known location of a technician who is actively tracking."
+    },
+    "/bodega_items/{itemId}": {
+      "schema": { "$ref": "#/entities/BodegaItem" },
+      "description": "Almacena los artículos de la bodega administrativa."
     }
   }
 }

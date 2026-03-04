@@ -1,15 +1,27 @@
+
 'use server';
 
 import { db } from '@/lib/firebase';
 import { BodegaItemSchema, type BodegaItemData } from '@/lib/schema';
-import { collection, addDoc, getDocs, doc, Timestamp, orderBy, query, setDoc, updateDoc, deleteDoc } from 'firebase/firestore';
+import { collection, addDoc, getDocs, doc, Timestamp, orderBy, query, setDoc, updateDoc, deleteDoc, where } from 'firebase/firestore';
 import { revalidatePath } from 'next/cache';
 import { toISOStringOrNull } from './utils';
 
-export async function getBodegaItems(): Promise<(BodegaItemData & { id: string })[]> {
+export async function getBodegaItems(options: { userRegional?: string | null, isAdmin: boolean }): Promise<(BodegaItemData & { id: string })[]> {
     try {
         const itemsCollection = collection(db, 'bodega_items');
-        const q = query(itemsCollection, orderBy('nombre', 'asc'));
+        let q;
+        if (options.isAdmin) {
+            // Admin sees all, ordered by bodega then name
+            q = query(itemsCollection, orderBy('bodegaId', 'asc'), orderBy('nombre', 'asc'));
+        } else if (options.userRegional) {
+            // User sees only their regional's items
+            q = query(itemsCollection, where('bodegaId', '==', options.userRegional), orderBy('nombre', 'asc'));
+        } else {
+            // No regional provided and not an admin, return empty to prevent data leakage
+            return [];
+        }
+
         const querySnapshot = await getDocs(q);
         return querySnapshot.docs.map(doc => ({
             id: doc.id,
@@ -21,6 +33,7 @@ export async function getBodegaItems(): Promise<(BodegaItemData & { id: string }
         return [];
     }
 }
+
 
 export async function saveBodegaItem(data: BodegaItemData, id?: string): Promise<{ success: boolean, id?: string, error?: string }> {
     const validation = BodegaItemSchema.safeParse(data);

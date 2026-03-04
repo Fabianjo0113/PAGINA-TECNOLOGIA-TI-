@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useForm } from 'react-hook-form';
@@ -9,6 +10,9 @@ import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Loader2, Save } from 'lucide-react';
 import { DialogFooter } from '@/components/ui/dialog';
+import { regionalData } from '@/lib/nomenclatura-data';
+import { useMemo } from 'react';
+import { useAuth } from '@/hooks/use-auth';
 
 interface BodegaItemFormProps {
     initialData?: Partial<BodegaItemData>;
@@ -18,15 +22,24 @@ interface BodegaItemFormProps {
 }
 
 export function BodegaItemForm({ initialData, onSubmit, isLoading, onCancel }: BodegaItemFormProps) {
+    const { userProfile } = useAuth();
+    const isAdmin = userProfile?.role?.includes('admin');
+    
     const form = useForm<BodegaItemData>({
         resolver: zodResolver(BodegaItemSchema),
-        defaultValues: initialData || {
+        defaultValues: {
             nombre: '',
             categoria: 'Papelería',
             stock: 0,
             unidadMedida: 'Unidad',
+            bodegaId: userProfile?.regional || '',
+            ...initialData,
         },
     });
+
+     const regionales = useMemo(() => {
+        return [...new Set(regionalData.map(item => item.departamento))].sort();
+    }, []);
     
     return (
         <Form {...form}>
@@ -42,7 +55,7 @@ export function BodegaItemForm({ initialData, onSubmit, isLoading, onCancel }: B
                         </FormItem>
                     )}
                 />
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <FormField
                         control={form.control}
                         name="categoria"
@@ -83,17 +96,35 @@ export function BodegaItemForm({ initialData, onSubmit, isLoading, onCancel }: B
                         )}
                     />
                 </div>
-                 <FormField
-                    control={form.control}
-                    name="stock"
-                    render={({ field }) => (
-                        <FormItem>
-                            <FormLabel>Stock Actual</FormLabel>
-                            <FormControl><Input type="number" {...field} /></FormControl>
-                            <FormMessage />
-                        </FormItem>
-                    )}
-                />
+                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <FormField
+                        control={form.control}
+                        name="stock"
+                        render={({ field }) => (
+                            <FormItem>
+                                <FormLabel>Stock Actual</FormLabel>
+                                <FormControl><Input type="number" {...field} /></FormControl>
+                                <FormMessage />
+                            </FormItem>
+                        )}
+                    />
+                     <FormField
+                        control={form.control}
+                        name="bodegaId"
+                        render={({ field }) => (
+                            <FormItem>
+                                <FormLabel>Bodega (Regional)</FormLabel>
+                                 <Select onValueChange={field.onChange} value={field.value} disabled={!isAdmin}>
+                                    <FormControl><SelectTrigger><SelectValue placeholder="Seleccionar Bodega..." /></SelectTrigger></FormControl>
+                                    <SelectContent>
+                                        {regionales.map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}
+                                    </SelectContent>
+                                </Select>
+                                <FormMessage />
+                            </FormItem>
+                        )}
+                    />
+                </div>
                  <DialogFooter className="pt-4">
                     <Button type="button" variant="ghost" onClick={onCancel}>Cancelar</Button>
                     <Button type="submit" disabled={isLoading}>

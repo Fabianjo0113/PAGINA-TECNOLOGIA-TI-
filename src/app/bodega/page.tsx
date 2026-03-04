@@ -6,7 +6,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter }
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogTrigger, DialogFooter, DialogClose } from '@/components/ui/dialog';
-import { PlusCircle, Archive, MoreHorizontal, Edit, Trash2, Loader2, PackagePlus, ArrowLeftRight } from "lucide-react";
+import { PlusCircle, Archive, MoreHorizontal, Edit, Trash2, Loader2, PackagePlus, ArrowLeftRight, Building } from "lucide-react";
 import { PageHeader } from "@/components/page-header";
 import { AppShell } from "@/components/app-shell";
 import { useToast } from "@/hooks/use-toast";
@@ -26,6 +26,9 @@ import {
   AlertDialogTitle,
   AlertDialogFooter,
 } from "@/components/ui/alert-dialog";
+import { useAuth } from '@/hooks/use-auth';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { regionalData } from '@/lib/nomenclatura-data';
 
 
 function BodegaPageComponent() {
@@ -34,19 +37,32 @@ function BodegaPageComponent() {
     const { toast } = useToast();
     const [isFormOpen, setIsFormOpen] = useState(false);
     const [isSaving, setIsSaving] = useState(false);
-    const [editingItem, setEditingItem] = useState<(BodegaItemData & { id: string }) | null>(null);
+    const [editingItem, setEditingItem] = useState<Partial<BodegaItemData> & { id?: string } | null>(null);
     const [deletingItem, setDeletingItem] = useState<(BodegaItemData & { id: string }) | null>(null);
     
+    const { userProfile } = useAuth();
+    const isAdmin = userProfile?.role?.includes('admin');
+    const userRegional = userProfile?.regional;
+    const [selectedBodega, setSelectedBodega] = useState<string>(isAdmin ? 'todos' : userRegional || 'todos');
+
+    const regionales = useMemo(() => {
+        return ['todos', ...new Set(regionalData.map(item => item.departamento))].sort();
+    }, []);
+
     const fetchItems = async () => {
         setLoading(true);
-        const data = await getBodegaItems();
+        let regionalToFilter = isAdmin ? (selectedBodega === 'todos' ? undefined : selectedBodega) : userRegional;
+        const data = await getBodegaItems({ isAdmin, userRegional: regionalToFilter });
         setItems(data);
         setLoading(false);
     };
 
     useEffect(() => {
-        fetchItems();
-    }, []);
+        if(userProfile) { // Ensure userProfile is loaded
+             setSelectedBodega(isAdmin ? 'todos' : userRegional || 'todos');
+             fetchItems();
+        }
+    }, [userProfile, selectedBodega]);
 
     const handleFormSubmit = async (data: BodegaItemData) => {
         setIsSaving(true);
@@ -63,7 +79,11 @@ function BodegaPageComponent() {
     };
 
     const openForm = (item: (BodegaItemData & { id: string }) | null = null) => {
-        setEditingItem(item);
+        if (!item && !isAdmin && userRegional) {
+            setEditingItem({ bodegaId: userRegional });
+        } else {
+            setEditingItem(item);
+        }
         setIsFormOpen(true);
     };
     
@@ -85,7 +105,18 @@ function BodegaPageComponent() {
                 title="Bodega Administrativa"
                 description="Gestiona el inventario de artículos de oficina, aseo y cafetería."
             >
-                <div className="flex items-center gap-2">
+                 <div className="flex items-center gap-2">
+                    {isAdmin && (
+                        <Select value={selectedBodega} onValueChange={setSelectedBodega}>
+                            <SelectTrigger className="w-[200px]">
+                                <SelectValue placeholder="Seleccionar Bodega..." />
+                            </SelectTrigger>
+                            <SelectContent>
+                                 <SelectItem value="todos">Todas las Bodegas</SelectItem>
+                                 {regionales.filter(r => r !== 'todos').map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}
+                            </SelectContent>
+                        </Select>
+                    )}
                     <Button variant="outline"><PackagePlus className="mr-2 h-4 w-4"/> Registrar Entrada</Button>
                     <Button variant="outline"><ArrowLeftRight className="mr-2 h-4 w-4"/> Registrar Salida</Button>
                      <Dialog open={isFormOpen} onOpenChange={setIsFormOpen}>
@@ -96,11 +127,11 @@ function BodegaPageComponent() {
                         </DialogTrigger>
                          <DialogContent>
                             <DialogHeader>
-                                <DialogTitle>{editingItem ? 'Editar Artículo' : 'Nuevo Artículo de Bodega'}</DialogTitle>
+                                <DialogTitle>{editingItem?.id ? 'Editar Artículo' : 'Nuevo Artículo de Bodega'}</DialogTitle>
                                 <DialogDescription>Completa los detalles del artículo.</DialogDescription>
                             </DialogHeader>
                             <BodegaItemForm
-                                initialData={editingItem || undefined}
+                                initialData={editingItem || (userRegional ? { bodegaId: userRegional } : {})}
                                 onSubmit={handleFormSubmit}
                                 isLoading={isSaving}
                                 onCancel={() => setIsFormOpen(false)}
@@ -112,10 +143,7 @@ function BodegaPageComponent() {
 
             <Card>
                 <CardHeader>
-                    <CardTitle>Stock Actual</CardTitle>
-                    <CardDescription>
-                        Listado de todos los artículos en la bodega administrativa.
-                    </CardDescription>
+                    <CardTitle>Stock Actual en {isAdmin && selectedBodega !== 'todos' ? `Bodega ${selectedBodega}` : isAdmin ? 'Todas las Bodegas' : `Bodega ${userRegional}`}</CardTitle>
                 </CardHeader>
                 <CardContent>
                     {loading ? <div className="flex justify-center p-8"><Loader2 className="h-8 w-8 animate-spin"/></div> :
@@ -129,6 +157,7 @@ function BodegaPageComponent() {
                             <Table>
                                 <TableHeader>
                                     <TableRow>
+                                        {isAdmin && <TableHead>Bodega</TableHead>}
                                         <TableHead>Nombre</TableHead>
                                         <TableHead>Categoría</TableHead>
                                         <TableHead className="text-right">Stock</TableHead>
@@ -140,6 +169,7 @@ function BodegaPageComponent() {
                                 <TableBody>
                                     {items.map(item => (
                                         <TableRow key={item.id}>
+                                            {isAdmin && <TableCell className="font-semibold"><Building className="h-4 w-4 inline-block mr-2 text-muted-foreground"/>{item.bodegaId}</TableCell>}
                                             <TableCell className="font-medium">{item.nombre}</TableCell>
                                             <TableCell>{item.categoria}</TableCell>
                                             <TableCell className="text-right font-bold">{item.stock}</TableCell>
