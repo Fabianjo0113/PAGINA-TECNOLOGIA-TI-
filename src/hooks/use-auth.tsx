@@ -1,8 +1,7 @@
-
 "use client";
 
 import React, { createContext, useContext, useState, useEffect, ReactNode, useMemo, useCallback } from 'react';
-import { onAuthStateChanged, signOut, type User } from 'firebase/auth';
+import { onAuthStateChanged, signOut, type User, type Auth } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
 import { getUserProfile, getRolesAndPermissions } from '@/lib/actions/users';
 import type { UserProfileData, RoleData, Permission } from '@/lib/schema';
@@ -14,6 +13,7 @@ interface AuthContextType {
     loading: boolean;
     logout: () => void;
     userPermissions: Set<string>;
+    auth: Auth;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -83,7 +83,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
 
     return (
-        <AuthContext.Provider value={{ user, userProfile, loading, logout, userPermissions }}>
+        <AuthContext.Provider value={{ user, userProfile, loading, logout, userPermissions, auth }}>
             {children}
         </AuthContext.Provider>
     );
