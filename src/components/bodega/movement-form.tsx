@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import { useForm } from 'react-hook-form';
@@ -20,7 +21,8 @@ interface MovementFormProps {
     onCancel: () => void;
 }
 
-const formSchema = StockMovementSchema.omit({ id: true, date: true, type: true, supplier: true, numeroFactura: true, precioCompra: true, bodega: true, responsable: true, assetId: true });
+const formSchema = StockMovementSchema.omit({ id: true, date: true, type: true, supplier: true, numeroFactura: true, bodega: true, responsable: true, assetId: true });
+
 
 export function MovementForm({ items, type, onSubmit, isLoading, onCancel }: MovementFormProps) {
     const form = useForm<Omit<StockMovementData, 'id' | 'date'>>({
@@ -29,6 +31,7 @@ export function MovementForm({ items, type, onSubmit, isLoading, onCancel }: Mov
             productId: '',
             quantity: 1,
             observaciones: '',
+            precioCompra: 0,
         },
     });
 
@@ -56,17 +59,32 @@ export function MovementForm({ items, type, onSubmit, isLoading, onCancel }: Mov
                         </FormItem>
                     )}
                 />
-                 <FormField
-                    control={form.control}
-                    name="quantity"
-                    render={({ field }) => (
-                        <FormItem>
-                            <FormLabel>Cantidad</FormLabel>
-                            <FormControl><Input type="number" min="1" max={type === 'out' ? selectedItem?.stock : undefined} {...field} onChange={e => field.onChange(parseInt(e.target.value, 10))} /></FormControl>
-                            <FormMessage />
-                        </FormItem>
+                <div className="grid grid-cols-2 gap-4">
+                    <FormField
+                        control={form.control}
+                        name="quantity"
+                        render={({ field }) => (
+                            <FormItem>
+                                <FormLabel>Cantidad</FormLabel>
+                                <FormControl><Input type="number" min="1" max={type === 'out' ? selectedItem?.stock : undefined} {...field} onChange={e => field.onChange(parseInt(e.target.value, 10))} /></FormControl>
+                                <FormMessage />
+                            </FormItem>
+                        )}
+                    />
+                    {type === 'in' && (
+                        <FormField
+                            control={form.control}
+                            name="precioCompra"
+                            render={({ field }) => (
+                                <FormItem>
+                                    <FormLabel>Precio de Compra (Unitario)</FormLabel>
+                                    <FormControl><Input type="number" min="0" {...field} onChange={e => field.onChange(parseFloat(e.target.value))} /></FormControl>
+                                    <FormMessage />
+                                </FormItem>
+                            )}
+                        />
                     )}
-                />
+                </div>
                  <FormField
                     control={form.control}
                     name="observaciones"

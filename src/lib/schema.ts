@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import { z } from 'zod';
@@ -614,7 +615,7 @@ export const StockMovementSchema = z.object({
   date: z.string(),
   supplier: z.string().optional(),
   numeroFactura: z.string().optional(),
-  precioCompra: z.number().optional(),
+  precioCompra: z.number().optional(), // Added field for purchase price
   observaciones: z.string().optional(),
   bodega: z.string().optional(),
   responsable: z.string().optional(),
