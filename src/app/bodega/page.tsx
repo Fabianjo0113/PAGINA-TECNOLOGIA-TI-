@@ -1,13 +1,83 @@
 
 "use client";
 
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { useState, useEffect, useMemo } from 'react';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { PlusCircle, Archive } from "lucide-react";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogTrigger, DialogFooter, DialogClose } from '@/components/ui/dialog';
+import { PlusCircle, Archive, MoreHorizontal, Edit, Trash2, Loader2, PackagePlus, ArrowLeftRight } from "lucide-react";
 import { PageHeader } from "@/components/page-header";
 import { AppShell } from "@/components/app-shell";
+import { useToast } from "@/hooks/use-toast";
+import { getBodegaItems, saveBodegaItem, deleteBodegaItem } from '@/lib/actions/bodega';
+import { BodegaItemForm } from '@/components/bodega/bodega-item-form';
+import type { BodegaItemData } from '@/lib/schema';
+import { format } from 'date-fns';
+import { es } from 'date-fns/locale';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+
 
 function BodegaPageComponent() {
+    const [items, setItems] = useState<(BodegaItemData & { id: string })[]>([]);
+    const [loading, setLoading] = useState(true);
+    const { toast } = useToast();
+    const [isFormOpen, setIsFormOpen] = useState(false);
+    const [isSaving, setIsSaving] = useState(false);
+    const [editingItem, setEditingItem] = useState<(BodegaItemData & { id: string }) | null>(null);
+    const [deletingItem, setDeletingItem] = useState<(BodegaItemData & { id: string }) | null>(null);
+    
+    const fetchItems = async () => {
+        setLoading(true);
+        const data = await getBodegaItems();
+        setItems(data);
+        setLoading(false);
+    };
+
+    useEffect(() => {
+        fetchItems();
+    }, []);
+
+    const handleFormSubmit = async (data: BodegaItemData) => {
+        setIsSaving(true);
+        const result = await saveBodegaItem(data, editingItem?.id);
+        if (result.success) {
+            toast({ title: "Guardado", description: `El artículo "${data.nombre}" ha sido guardado.` });
+            setIsFormOpen(false);
+            setEditingItem(null);
+            await fetchItems();
+        } else {
+            toast({ title: "Error", description: result.error, variant: 'destructive' });
+        }
+        setIsSaving(false);
+    };
+
+    const openForm = (item: (BodegaItemData & { id: string }) | null = null) => {
+        setEditingItem(item);
+        setIsFormOpen(true);
+    };
+    
+    const handleDeleteConfirm = async () => {
+        if (!deletingItem) return;
+        const result = await deleteBodegaItem(deletingItem.id!);
+        if (result.success) {
+            toast({ title: "Eliminado", description: `El artículo "${deletingItem.nombre}" ha sido eliminado.` });
+            await fetchItems();
+        } else {
+            toast({ title: "Error", description: result.error, variant: 'destructive' });
+        }
+        setDeletingItem(null);
+    };
+
     return (
         <div className="w-full space-y-6">
             <PageHeader 
@@ -15,8 +85,27 @@ function BodegaPageComponent() {
                 description="Gestiona el inventario de artículos de oficina, aseo y cafetería."
             >
                 <div className="flex items-center gap-2">
-                    <Button variant="outline">Registrar Entrada</Button>
-                    <Button>Registrar Salida</Button>
+                    <Button variant="outline"><PackagePlus className="mr-2 h-4 w-4"/> Registrar Entrada</Button>
+                    <Button variant="outline"><ArrowLeftRight className="mr-2 h-4 w-4"/> Registrar Salida</Button>
+                     <Dialog open={isFormOpen} onOpenChange={setIsFormOpen}>
+                        <DialogTrigger asChild>
+                            <Button onClick={() => openForm()}>
+                                <PlusCircle className="mr-2 h-4 w-4" /> Nuevo Artículo
+                            </Button>
+                        </DialogTrigger>
+                         <DialogContent>
+                            <DialogHeader>
+                                <DialogTitle>{editingItem ? 'Editar Artículo' : 'Nuevo Artículo de Bodega'}</DialogTitle>
+                                <DialogDescription>Completa los detalles del artículo.</DialogDescription>
+                            </DialogHeader>
+                            <BodegaItemForm
+                                initialData={editingItem || undefined}
+                                onSubmit={handleFormSubmit}
+                                isLoading={isSaving}
+                                onCancel={() => setIsFormOpen(false)}
+                            />
+                        </DialogContent>
+                    </Dialog>
                 </div>
             </PageHeader>
 
@@ -24,14 +113,72 @@ function BodegaPageComponent() {
                 <CardHeader>
                     <CardTitle>Stock Actual</CardTitle>
                     <CardDescription>
-                        Esta funcionalidad está en construcción. Aquí verás el listado de todos los artículos en la bodega administrativa.
+                        Listado de todos los artículos en la bodega administrativa.
                     </CardDescription>
                 </CardHeader>
-                <CardContent className="text-center text-muted-foreground py-16">
-                    <Archive className="mx-auto h-12 w-12" />
-                    <p className="mt-4">El inventario de la bodega aparecerá aquí.</p>
+                <CardContent>
+                    {loading ? <div className="flex justify-center p-8"><Loader2 className="h-8 w-8 animate-spin"/></div> :
+                    items.length === 0 ? (
+                        <div className="text-center text-muted-foreground py-16">
+                            <Archive className="mx-auto h-12 w-12" />
+                            <p className="mt-4">El inventario de la bodega está vacío.</p>
+                        </div>
+                    ) : (
+                         <div className="table-responsive">
+                            <Table>
+                                <TableHeader>
+                                    <TableRow>
+                                        <TableHead>Nombre</TableHead>
+                                        <TableHead>Categoría</TableHead>
+                                        <TableHead className="text-right">Stock</TableHead>
+                                        <TableHead>Unidad</TableHead>
+                                        <TableHead>Última Actualización</TableHead>
+                                        <TableHead className="text-right">Acciones</TableHead>
+                                    </TableRow>
+                                </TableHeader>
+                                <TableBody>
+                                    {items.map(item => (
+                                        <TableRow key={item.id}>
+                                            <TableCell className="font-medium">{item.nombre}</TableCell>
+                                            <TableCell>{item.categoria}</TableCell>
+                                            <TableCell className="text-right font-bold">{item.stock}</TableCell>
+                                            <TableCell>{item.unidadMedida}</TableCell>
+                                            <TableCell>{item.lastUpdated ? format(new Date(item.lastUpdated), 'dd/MM/yyyy HH:mm', { locale: es }) : 'N/A'}</TableCell>
+                                            <TableCell className="text-right">
+                                                <DropdownMenu>
+                                                    <DropdownMenuTrigger asChild>
+                                                        <Button variant="ghost" size="icon" className="h-8 w-8"><MoreHorizontal className="h-4 w-4"/></Button>
+                                                    </DropdownMenuTrigger>
+                                                    <DropdownMenuContent align="end">
+                                                        <DropdownMenuItem onSelect={() => openForm(item)}><Edit className="mr-2 h-4 w-4"/>Editar</DropdownMenuItem>
+                                                        <DropdownMenuItem className="text-destructive focus:text-destructive" onSelect={() => setDeletingItem(item)}><Trash2 className="mr-2 h-4 w-4"/>Eliminar</DropdownMenuItem>
+                                                    </DropdownMenuContent>
+                                                </DropdownMenu>
+                                            </TableCell>
+                                        </TableRow>
+                                    ))}
+                                </TableBody>
+                            </Table>
+                        </div>
+                    )}
                 </CardContent>
             </Card>
+             <AlertDialog open={!!deletingItem} onOpenChange={() => setDeletingItem(null)}>
+                <AlertDialogContent>
+                    <AlertDialogHeader>
+                        <AlertDialogTitle>¿Estás seguro?</AlertDialogTitle>
+                        <AlertDialogDescription>
+                            Esta acción eliminará permanentemente el artículo "{deletingItem?.nombre}".
+                        </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                        <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                        <AlertDialogAction onClick={handleDeleteConfirm} className="bg-destructive hover:bg-destructive/90">
+                            Eliminar
+                        </AlertDialogAction>
+                    </AlertDialogFooter>
+                </AlertDialogContent>
+            </AlertDialog>
         </div>
     );
 }

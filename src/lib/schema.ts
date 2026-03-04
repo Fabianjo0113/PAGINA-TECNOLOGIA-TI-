@@ -1,4 +1,3 @@
-
 "use client";
 
 import { z } from 'zod';
@@ -762,3 +761,14 @@ export const KnowledgeBaseInputSchema = z.object({
 export type KnowledgeBaseInput = z.infer<typeof KnowledgeBaseInputSchema>;
 export const KnowledgeBaseOutputSchema = z.string();
 export type KnowledgeBaseOutput = z.infer<typeof KnowledgeBaseOutputSchema>;
+
+
+export const BodegaItemSchema = z.object({
+  id: z.string().optional(),
+  nombre: z.string().min(1, "El nombre es requerido."),
+  categoria: z.enum(["Papelería", "Aseo", "Cafetería", "Otros"]),
+  stock: z.coerce.number().min(0, "El stock no puede ser negativo."),
+  unidadMedida: z.enum(["Unidad", "Caja", "Paquete", "Rollo", "Litro"]),
+  lastUpdated: z.string().optional(),
+});
+export type BodegaItemData = z.infer<typeof BodegaItemSchema>;
