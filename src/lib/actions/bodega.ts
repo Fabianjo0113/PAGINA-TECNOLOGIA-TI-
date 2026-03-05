@@ -1,5 +1,4 @@
 
-
 'use server';
 
 import { db } from '@/lib/firebase';
@@ -13,22 +12,28 @@ export async function getBodegaItems(options: { userRegional?: string | null, is
         const itemsCollection = collection(db, 'bodega_items');
         let q;
         if (options.isAdmin && (!options.userRegional || options.userRegional === 'todos')) {
-            // Admin sees all, ordered by bodega then name
-            q = query(itemsCollection, orderBy('bodegaId', 'asc'), orderBy('nombre', 'asc'));
+            q = query(itemsCollection);
         } else if (options.userRegional) {
-            // User sees only their regional's items, or admin filters by a regional
-            q = query(itemsCollection, where('bodegaId', '==', options.userRegional), orderBy('nombre', 'asc'));
+            q = query(itemsCollection, where('bodegaId', '==', options.userRegional));
         } else {
-            // No regional provided and not an admin, return empty to prevent data leakage
             return [];
         }
 
         const querySnapshot = await getDocs(q);
-        return querySnapshot.docs.map(doc => ({
+        const data = querySnapshot.docs.map(doc => ({
             id: doc.id,
             ...doc.data(),
             lastUpdated: toISOStringOrNull(doc.data().lastUpdated),
         } as BodegaItemData & { id: string }));
+
+        // Sort in code
+        data.sort((a, b) => {
+            const regionalComp = (a.bodegaId || '').localeCompare(b.bodegaId || '');
+            if (regionalComp !== 0) return regionalComp;
+            return (a.nombre || '').localeCompare(b.nombre || '');
+        });
+
+        return data;
     } catch (error) {
         console.error("Error fetching bodega items: ", error);
         return [];
@@ -126,10 +131,10 @@ export async function saveBodegaMovementAndUpdateStock(
 export async function getBodegaMovements(): Promise<(StockMovementData & { id: string })[]> {
     try {
         const movementsCollection = collection(db, 'bodega_movements');
-        const q = query(movementsCollection, orderBy('date', 'desc'));
+        const q = query(movementsCollection);
         const querySnapshot = await getDocs(q);
 
-        return querySnapshot.docs.map(doc => {
+        const data = querySnapshot.docs.map(doc => {
             const data = doc.data();
             return {
                 id: doc.id,
@@ -137,6 +142,11 @@ export async function getBodegaMovements(): Promise<(StockMovementData & { id: s
                 date: toISOStringOrNull(data.date),
             } as StockMovementData & { id: string };
         });
+
+        // Sort in code
+        data.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+        return data;
+
     } catch (error) {
         console.error("Error fetching bodega movements:", error);
         return [];
