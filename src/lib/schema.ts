@@ -642,7 +642,7 @@ export const SolicitudBodegaSchema = z.object({
   aprobadoPor: z.string().optional(),
   observacionesSolicitante: z.string().optional(),
   observacionesAprobador: z.string().optional(),
-  items: z.array(SolicitudBodegaItemSchema).min(1),
+  items: z.array(SolicitudBodegaItemSchema).min(1, "Debe solicitar al menos un artículo."),
 });
 export type SolicitudBodegaData = z.infer<typeof SolicitudBodegaSchema>;
 
