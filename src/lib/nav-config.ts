@@ -1,6 +1,6 @@
 
 import {
-    Home, FileText, FilePlus, List, PackageOpen, Wrench, Package, Truck, KeyRound, User as UserIcon, Users, Settings, Bell, ShoppingCart, Store, ClipboardCheck, Plane, LayoutDashboard, Briefcase, Wand2, Video, Presentation, Calendar, PackageCheck, Bot, BookOpen, BarChart, FileDiff, MessageSquare, ListPlus, Phone, ArrowRight, ArrowLeft, FileStack, FileBarChart, Archive, LandPlot, Search, Shield, Map, ArrowLeftRight, Recycle, Check, Network, PackagePlus, PackageMinus, Handshake, DollarSign, Workflow, Zap, Boxes, History
+    Home, FileText, FilePlus, List, PackageOpen, Wrench, Package, Truck, KeyRound, User as UserIcon, Users, Settings, Bell, ShoppingCart, Store, ClipboardCheck, Plane, LayoutDashboard, Briefcase, Wand2, Video, Presentation, Calendar, PackageCheck, Bot, BookOpen, BarChart, FileDiff, MessageSquare, ListPlus, Phone, ArrowRight, ArrowLeft, FileStack, FileBarChart, Archive, LandPlot, Search, Shield, Map, ArrowLeftRight, Recycle, Check, Network, PackagePlus, PackageMinus, Handshake, DollarSign, Workflow, Zap, Boxes, History, Building
 } from 'lucide-react';
 
 export const navConfig = [
@@ -103,7 +103,8 @@ export const navConfig = [
                 icon: Package,
                 permissions: 'view:gestion_stock',
                 subItems: [
-                    { href: '/inventario-admin/entradas', label: 'Registrar Compras', icon: PackagePlus, permissions: 'manage:stock_in' },
+                    { href: '/inventario-admin/proveedores', label: 'Gestión de Proveedores', icon: Building, permissions: 'manage:suppliers' },
+                    { href: '/inventario-admin/entradas', label: 'Registrar Compras', icon: ShoppingCart, permissions: 'manage:stock_in' },
                     { href: '/inventario-admin/salidas', label: 'Registrar Salidas', icon: PackageMinus, permissions: 'manage:stock_out' },
                     { href: '/inventario-admin/transferencias', label: 'Transferencias', icon: ArrowLeftRight, permissions: 'manage:stock_transfer' },
                     { href: '/inventario-admin/devoluciones', label: 'Devoluciones', icon: ArrowRight, permissions: 'manage:stock_return' },

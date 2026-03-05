@@ -799,4 +799,3 @@ export const BodegaItemSchema = z.object({
   lastUpdated: z.string().optional(),
 });
 export type BodegaItemData = z.infer<typeof BodegaItemSchema>;
-

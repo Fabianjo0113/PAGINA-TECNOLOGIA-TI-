@@ -89,6 +89,21 @@
       },
       "required": ["userId", "totalPrice", "status"]
     },
+    "Supplier": {
+      "title": "Supplier",
+      "type": "object",
+      "description": "Represents a supplier of products or services.",
+      "properties": {
+        "nombre": { "type": "string" },
+        "nit": { "type": "string" },
+        "direccion": { "type": "string" },
+        "ciudad": { "type": "string" },
+        "telefono": { "type": "string" },
+        "email": { "type": "string", "format": "email" },
+        "contacto": { "type": "string" }
+      },
+      "required": ["nombre"]
+    },
     "TechnicianLocation": {
       "title": "Technician Location",
       "type": "object",
@@ -199,6 +214,10 @@
     "/orders/{orderId}": {
       "schema": { "$ref": "#/entities/Order" },
       "description": "Stores e-lab store orders."
+    },
+    "/suppliers/{supplierId}": {
+      "schema": { "$ref": "#/entities/Supplier" },
+      "description": "Stores information about product and service suppliers."
     },
     "/sedes/{sedeId}": {
       "schema": { "$ref": "#/entities/Sede" },
