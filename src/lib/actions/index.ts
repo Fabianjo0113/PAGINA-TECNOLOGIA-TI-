@@ -24,3 +24,4 @@ export * from './users';
 export * from './viaticos';
 export * from './documentacion';
 export * from './bodega';
+export * from './solicitudes-bodega';

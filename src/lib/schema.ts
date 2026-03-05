@@ -632,6 +632,7 @@ export type SolicitudBodegaItem = z.infer<typeof SolicitudBodegaItemSchema>;
 
 export const SolicitudBodegaSchema = z.object({
   id: z.string().optional(),
+  consecutivo: z.string().optional(),
   solicitanteId: z.string(),
   solicitanteNombre: z.string(),
   regional: z.string(),
@@ -798,3 +799,4 @@ export const BodegaItemSchema = z.object({
   lastUpdated: z.string().optional(),
 });
 export type BodegaItemData = z.infer<typeof BodegaItemSchema>;
+
