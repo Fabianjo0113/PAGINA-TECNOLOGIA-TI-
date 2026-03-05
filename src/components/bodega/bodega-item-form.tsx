@@ -33,6 +33,7 @@ export function BodegaItemForm({ initialData, onSubmit, isLoading, onCancel }: B
             stock: 0,
             unidadMedida: 'Unidad',
             bodegaId: userProfile?.regional || '',
+            precioUnitario: 0,
             ...initialData,
         },
     });
@@ -103,28 +104,39 @@ export function BodegaItemForm({ initialData, onSubmit, isLoading, onCancel }: B
                         render={({ field }) => (
                             <FormItem>
                                 <FormLabel>Stock Actual</FormLabel>
-                                <FormControl><Input type="number" {...field} /></FormControl>
+                                <FormControl><Input type="number" {...field} onChange={e => field.onChange(Number(e.target.value))}/></FormControl>
                                 <FormMessage />
                             </FormItem>
                         )}
                     />
                      <FormField
                         control={form.control}
-                        name="bodegaId"
+                        name="precioUnitario"
                         render={({ field }) => (
                             <FormItem>
-                                <FormLabel>Bodega (Regional)</FormLabel>
-                                 <Select onValueChange={field.onChange} value={field.value} disabled={!isAdmin}>
-                                    <FormControl><SelectTrigger><SelectValue placeholder="Seleccionar Bodega..." /></SelectTrigger></FormControl>
-                                    <SelectContent>
-                                        {regionales.map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}
-                                    </SelectContent>
-                                </Select>
+                                <FormLabel>Precio Unitario</FormLabel>
+                                <FormControl><Input type="number" step="0.01" {...field} onChange={e => field.onChange(Number(e.target.value))} /></FormControl>
                                 <FormMessage />
                             </FormItem>
                         )}
                     />
                 </div>
+                <FormField
+                    control={form.control}
+                    name="bodegaId"
+                    render={({ field }) => (
+                        <FormItem>
+                            <FormLabel>Bodega (Regional)</FormLabel>
+                                <Select onValueChange={field.onChange} value={field.value} disabled={!isAdmin}>
+                                <FormControl><SelectTrigger><SelectValue placeholder="Seleccionar Bodega..." /></SelectTrigger></FormControl>
+                                <SelectContent>
+                                    {regionales.map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}
+                                </SelectContent>
+                            </Select>
+                            <FormMessage />
+                        </FormItem>
+                    )}
+                />
                  <DialogFooter className="pt-4">
                     <Button type="button" variant="ghost" onClick={onCancel}>Cancelar</Button>
                     <Button type="submit" disabled={isLoading}>

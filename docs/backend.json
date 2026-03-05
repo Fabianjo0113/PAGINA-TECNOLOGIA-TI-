@@ -1,4 +1,5 @@
 
+
 {
   "entities": {
     "UserProfile": {
@@ -125,7 +126,8 @@
         "categoria": { "type": "string", "enum": ["Papelería", "Aseo", "Cafetería", "Otros"] },
         "stock": { "type": "number" },
         "unidadMedida": { "type": "string", "enum": ["Unidad", "Caja", "Paquete", "Rollo", "Litro"] },
-        "bodegaId": { "type": "string", "description": "ID of the warehouse (regional) this item belongs to." }
+        "bodegaId": { "type": "string", "description": "ID of the warehouse (regional) this item belongs to." },
+        "precioUnitario": { "type": "number" }
       },
       "required": ["nombre", "categoria", "stock", "unidadMedida", "bodegaId"]
     },

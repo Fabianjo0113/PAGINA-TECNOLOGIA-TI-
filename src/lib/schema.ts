@@ -614,7 +614,7 @@ export const StockMovementSchema = z.object({
   date: z.string(),
   supplier: z.string().optional(),
   numeroFactura: z.string().optional(),
-  precioCompra: z.number().optional(),
+  precioCompra: z.coerce.number().optional(),
   observaciones: z.string().optional(),
   bodegaId: z.string().optional(),
   responsable: z.string().optional(),
@@ -814,5 +814,6 @@ export const BodegaItemSchema = z.object({
   unidadMedida: z.enum(["Unidad", "Caja", "Paquete", "Rollo", "Litro"]),
   bodegaId: z.string().min(1, "La bodega es requerida."),
   lastUpdated: z.string().optional(),
+  precioUnitario: z.coerce.number().optional(),
 });
 export type BodegaItemData = z.infer<typeof BodegaItemSchema>;

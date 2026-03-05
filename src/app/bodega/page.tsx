@@ -28,6 +28,7 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { regionalData } from '@/lib/nomenclatura-data';
 import { getSuppliers } from '@/lib/actions/suppliers';
+import { formatCurrency } from '@/lib/utils';
 
 function BodegaPageComponent() {
     const [items, setItems] = useState<(BodegaItemData & { id: string })[]>([]);
@@ -188,6 +189,7 @@ function BodegaPageComponent() {
                                         <TableHead>Nombre</TableHead>
                                         <TableHead>Categoría</TableHead>
                                         <TableHead className="text-right">Stock</TableHead>
+                                        <TableHead className="text-right">Precio Unitario</TableHead>
                                         <TableHead>Unidad</TableHead>
                                         <TableHead>Última Actualización</TableHead>
                                         <TableHead className="text-right">Acciones</TableHead>
@@ -200,6 +202,7 @@ function BodegaPageComponent() {
                                             <TableCell className="font-medium">{item.nombre}</TableCell>
                                             <TableCell>{item.categoria}</TableCell>
                                             <TableCell className="text-right font-bold">{item.stock}</TableCell>
+                                            <TableCell className="text-right">{formatCurrency(item.precioUnitario || 0)}</TableCell>
                                             <TableCell>{item.unidadMedida}</TableCell>
                                             <TableCell>{item.lastUpdated ? format(new Date(item.lastUpdated), 'dd/MM/yyyy HH:mm', { locale: es }) : 'N/A'}</TableCell>
                                             <TableCell className="text-right">
