@@ -2,8 +2,8 @@
 'use server';
 
 import { db } from '@/lib/firebase';
-import { SolicitudBodegaSchema, type SolicitudBodegaData } from '@/lib/schema';
-import { collection, addDoc, doc, runTransaction, Timestamp, query, where, getDocs } from 'firebase/firestore';
+import { SolicitudBodegaSchema, type SolicitudBodegaData, type StockMovementData } from '@/lib/schema';
+import { collection, addDoc, doc, runTransaction, Timestamp, query, where, getDocs, updateDoc } from 'firebase/firestore';
 import { revalidatePath } from 'next/cache';
 import type { ZodIssue } from 'zod';
 import { toISOStringOrNull } from './utils';
@@ -55,5 +55,121 @@ export async function saveSolicitudBodega(data: Omit<SolicitudBodegaData, 'id' |
     } catch (error: any) {
         console.error("Error saving solicitud de bodega:", error);
         return { success: false, error: `No se pudo guardar la solicitud. Detalles: ${error.message}` };
+    }
+}
+
+
+export async function getSolicitudesBodega(options?: { regional?: string; userId?: string }): Promise<(SolicitudBodegaData & { id: string })[]> {
+    try {
+        const collectionRef = collection(db, 'solicitudes_bodega');
+        let q;
+        if (options?.regional) {
+            q = query(collectionRef, where('regional', '==', options.regional));
+        } else if (options?.userId) {
+            q = query(collectionRef, where('solicitanteId', '==', options.userId));
+        } else {
+            q = query(collectionRef);
+        }
+        
+        const querySnapshot = await getDocs(q);
+        const data = querySnapshot.docs.map(doc => {
+            const docData = doc.data();
+            return {
+                id: doc.id,
+                ...docData,
+                fechaSolicitud: toISOStringOrNull(docData.fechaSolicitud),
+                fechaDecision: toISOStringOrNull(docData.fechaDecision),
+            } as SolicitudBodegaData & { id: string };
+        });
+
+        data.sort((a, b) => new Date(b.fechaSolicitud as string).getTime() - new Date(a.fechaSolicitud as string).getTime());
+        return data;
+
+    } catch (error) {
+        console.error("Error fetching solicitudes de bodega:", error);
+        return [];
+    }
+}
+
+
+export async function gestionarSolicitudBodega(
+    solicitudId: string,
+    aprobadorId: string,
+    decision: 'Aprobada' | 'Rechazada',
+    itemsAprobados: { itemId: string; cantidadAprobada: number }[],
+    observacionesAprobador?: string
+): Promise<{ success: boolean; error?: string }> {
+    const solicitudRef = doc(db, 'solicitudes_bodega', solicitudId);
+
+    try {
+        await runTransaction(db, async (transaction) => {
+            const solicitudDoc = await transaction.get(solicitudRef);
+            if (!solicitudDoc.exists()) {
+                throw new Error("La solicitud no existe.");
+            }
+            const solicitudData = solicitudDoc.data() as SolicitudBodegaData;
+
+            if (solicitudData.estado !== 'Pendiente') {
+                throw new Error("Esta solicitud ya ha sido procesada.");
+            }
+
+            if (decision === 'Aprobada') {
+                for (const itemAprobado of itemsAprobados) {
+                    if (itemAprobado.cantidadAprobada <= 0) continue; // Skip items not approved
+
+                    const itemRef = doc(db, 'bodega_items', itemAprobado.itemId);
+                    const itemDoc = await transaction.get(itemRef);
+
+                    if (!itemDoc.exists()) {
+                        throw new Error(`El artículo con ID ${itemAprobado.itemId} no fue encontrado.`);
+                    }
+
+                    const stockActual = itemDoc.data().stock || 0;
+                    if (itemAprobado.cantidadAprobada > stockActual) {
+                        throw new Error(`Stock insuficiente para "${itemDoc.data().nombre}". Solicitado: ${itemAprobado.cantidadAprobada}, Disponible: ${stockActual}.`);
+                    }
+
+                    // Update stock
+                    transaction.update(itemRef, { stock: stockActual - itemAprobado.cantidadAprobada, lastUpdated: Timestamp.now() });
+                    
+                    // Create movement record
+                    const movementRef = doc(collection(db, 'bodega_movements'));
+                    transaction.set(movementRef, {
+                        productId: itemAprobado.itemId,
+                        type: 'out',
+                        quantity: itemAprobado.cantidadAprobada,
+                        date: Timestamp.now(),
+                        observaciones: `Despacho para solicitud #${solicitudData.consecutivo} a ${solicitudData.solicitanteNombre}`,
+                        bodegaId: solicitudData.regional,
+                        responsable: aprobadorId
+                    } as StockMovementData);
+                }
+            }
+            
+            const updatedItems = solicitudData.items.map(item => {
+                const itemAprobado = itemsAprobados.find(i => i.itemId === item.itemId);
+                return {
+                    ...item,
+                    cantidadAprobada: itemAprobado?.cantidadAprobada ?? 0, // Default to 0 if not found
+                };
+            });
+
+            transaction.update(solicitudRef, {
+                estado: decision,
+                fechaDecision: Timestamp.now(),
+                aprobadoPor: aprobadorId,
+                observacionesAprobador: observacionesAprobador || '',
+                items: updatedItems
+            });
+        });
+
+        revalidatePath('/bodega/gestion');
+        revalidatePath('/bodega/mis-solicitudes');
+        revalidatePath('/bodega');
+        return { success: true };
+
+    } catch (error: any) {
+        console.error("Error gestionando solicitud:", error);
+        return { success: false, error: error.message };
     }
 }
