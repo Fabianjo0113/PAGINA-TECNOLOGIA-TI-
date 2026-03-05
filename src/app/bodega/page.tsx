@@ -1,36 +1,33 @@
 
 "use client";
 
-import { useState, useEffect, useMemo } from 'react';
+import { useEffect, useState, useMemo } from 'react';
+import { getSolicitudesBodega, gestionarSolicitudBodega } from '@/lib/actions';
+import { useAuth } from '@/hooks/use-auth';
+import type { SolicitudBodegaData } from '@/lib/schema';
+import { AppShell } from "@/components/app-shell";
+import { PageHeader } from "@/components/page-header";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { Loader2, Inbox, Check, X, Building, User, Calendar, PlusCircle, PackagePlus, ArrowLeftRight, Archive } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { format } from 'date-fns';
+import { es } from 'date-fns/locale';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogTrigger, DialogFooter, DialogClose } from '@/components/ui/dialog';
-import { PlusCircle, Archive, MoreHorizontal, Edit, Trash2, Loader2, PackagePlus, ArrowLeftRight, Building } from "lucide-react";
-import { PageHeader } from "@/components/page-header";
-import { AppShell } from "@/components/app-shell";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
 import { getBodegaItems, saveBodegaItem, deleteBodegaItem, saveBodegaMovementAndUpdateStock } from '@/lib/actions/bodega';
 import { BodegaItemForm } from '@/components/bodega/bodega-item-form';
 import { MovementForm } from '@/components/bodega/movement-form';
 import type { BodegaItemData, StockMovementData } from '@/lib/schema';
-import { format } from 'date-fns';
-import { es } from 'date-fns/locale';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogTrigger, DialogFooter, DialogClose } from '@/components/ui/dialog';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogFooter,
-} from "@/components/ui/alert-dialog";
-import { useAuth } from '@/hooks/use-auth';
+import { MoreHorizontal, Edit, Trash2 } from 'lucide-react';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { regionalData } from '@/lib/nomenclatura-data';
-
+import { getSuppliers } from '@/lib/actions/suppliers';
 
 function BodegaPageComponent() {
     const [items, setItems] = useState<(BodegaItemData & { id: string })[]>([]);
@@ -49,6 +46,7 @@ function BodegaPageComponent() {
     const [movementType, setMovementType] = useState<'in' | 'out' | null>(null);
     const [isMovementFormOpen, setIsMovementFormOpen] = useState(false);
     const [isMovementSaving, setIsMovementSaving] = useState(false);
+    const [suppliers, setSuppliers] = useState<{ label: string; value: string; }[]>([]);
 
 
     const regionales = useMemo(() => {
@@ -58,8 +56,13 @@ function BodegaPageComponent() {
     const fetchItems = async () => {
         setLoading(true);
         let regionalToFilter = isAdmin ? (selectedBodega === 'todos' ? undefined : selectedBodega) : userRegional;
-        const data = await getBodegaItems({ isAdmin, userRegional: regionalToFilter });
-        setItems(data);
+        
+        const [itemsData, suppliersData] = await Promise.all([
+            getBodegaItems({ isAdmin, userRegional: regionalToFilter }),
+            getSuppliers()
+        ]);
+        setItems(itemsData);
+        setSuppliers(suppliersData.map(s => ({ label: s.nombre, value: s.nombre })));
         setLoading(false);
     };
 
@@ -245,6 +248,7 @@ function BodegaPageComponent() {
                     {movementType && <MovementForm 
                         items={items}
                         type={movementType}
+                        suppliers={suppliers}
                         onSubmit={handleMovementSubmit}
                         isLoading={isMovementSaving}
                         onCancel={() => setIsMovementFormOpen(false)}

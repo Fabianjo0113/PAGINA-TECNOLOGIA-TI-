@@ -56,7 +56,7 @@ function HistorialBodegaPageComponent() {
                   <TableHead>Producto</TableHead>
                   <TableHead>Tipo</TableHead>
                   <TableHead className="text-right">Cantidad</TableHead>
-                  <TableHead>Observaciones</TableHead>
+                  <TableHead>Detalles</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -74,7 +74,14 @@ function HistorialBodegaPageComponent() {
                         </Badge>
                       </TableCell>
                       <TableCell className="text-right font-bold">{mov.quantity}</TableCell>
-                      <TableCell className="text-xs text-muted-foreground">{mov.observaciones}</TableCell>
+                      <TableCell className="text-xs text-muted-foreground">
+                        {mov.type === 'in' && mov.supplier ? (
+                          <>
+                            <div><strong>Proveedor:</strong> {mov.supplier}</div>
+                            {mov.numeroFactura && <div><strong>Factura:</strong> {mov.numeroFactura}</div>}
+                          </>
+                        ) : mov.observaciones }
+                      </TableCell>
                     </TableRow>
                   ))
                 ) : (

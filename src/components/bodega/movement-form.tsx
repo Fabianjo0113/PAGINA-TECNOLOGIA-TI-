@@ -15,15 +15,16 @@ import { Textarea } from '../ui/textarea';
 interface MovementFormProps {
     items: (BodegaItemData & { id: string })[];
     type: 'in' | 'out';
+    suppliers: { label: string; value: string; }[];
     onSubmit: (data: Omit<StockMovementData, 'id' | 'date'>) => void;
     isLoading: boolean;
     onCancel: () => void;
 }
 
-const formSchema = StockMovementSchema.omit({ id: true, date: true, type: true, supplier: true, numeroFactura: true, bodega: true, responsable: true, assetId: true });
+const formSchema = StockMovementSchema.omit({ id: true, date: true, type: true });
 
 
-export function MovementForm({ items, type, onSubmit, isLoading, onCancel }: MovementFormProps) {
+export function MovementForm({ items, type, suppliers, onSubmit, isLoading, onCancel }: MovementFormProps) {
     const form = useForm<Omit<StockMovementData, 'id' | 'date'>>({
         resolver: zodResolver(formSchema),
         defaultValues: {
@@ -31,6 +32,8 @@ export function MovementForm({ items, type, onSubmit, isLoading, onCancel }: Mov
             quantity: 1,
             observaciones: '',
             precioCompra: 0,
+            supplier: '',
+            numeroFactura: '',
         },
     });
 
@@ -58,6 +61,39 @@ export function MovementForm({ items, type, onSubmit, isLoading, onCancel }: Mov
                         </FormItem>
                     )}
                 />
+                
+                {type === 'in' && (
+                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                         <FormField
+                            control={form.control}
+                            name="supplier"
+                            render={({ field }) => (
+                                <FormItem>
+                                    <FormLabel>Proveedor</FormLabel>
+                                    <Select onValueChange={field.onChange} value={field.value}>
+                                        <FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger></FormControl>
+                                        <SelectContent>
+                                            {suppliers.map(s => <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>)}
+                                        </SelectContent>
+                                    </Select>
+                                    <FormMessage />
+                                </FormItem>
+                            )}
+                        />
+                         <FormField
+                            control={form.control}
+                            name="numeroFactura"
+                            render={({ field }) => (
+                                <FormItem>
+                                    <FormLabel>Nº Factura</FormLabel>
+                                    <FormControl><Input {...field} /></FormControl>
+                                    <FormMessage />
+                                </FormItem>
+                            )}
+                        />
+                     </div>
+                )}
+                
                 <div className="grid grid-cols-2 gap-4">
                     <FormField
                         control={form.control}

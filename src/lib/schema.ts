@@ -614,11 +614,28 @@ export const StockMovementSchema = z.object({
   date: z.string(),
   supplier: z.string().optional(),
   numeroFactura: z.string().optional(),
-  precioCompra: z.number().optional(), // Added field for purchase price
+  precioCompra: z.number().optional(),
   observaciones: z.string().optional(),
-  bodega: z.string().optional(),
+  bodegaId: z.string().optional(),
   responsable: z.string().optional(),
   assetId: z.string().optional(),
+}).superRefine((data, ctx) => {
+    if (data.type === 'in' && data.supplier !== 'Laboratorio (Recuperado)') {
+        if (!data.supplier?.trim()) {
+            ctx.addIssue({
+                code: z.ZodIssueCode.custom,
+                message: "El proveedor es requerido para las entradas.",
+                path: ["supplier"],
+            });
+        }
+        if (!data.numeroFactura?.trim()) {
+            ctx.addIssue({
+                code: z.ZodIssueCode.custom,
+                message: "El número de factura es requerido para las entradas.",
+                path: ["numeroFactura"],
+            });
+        }
+    }
 });
 export type StockMovementData = z.infer<typeof StockMovementSchema>;
 
