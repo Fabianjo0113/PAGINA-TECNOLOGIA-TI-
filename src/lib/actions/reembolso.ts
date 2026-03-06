@@ -3,7 +3,7 @@
 
 import { db } from '@/lib/firebase';
 import { ReembolsoGastoSchema, type ReembolsoGastoData } from '@/lib/schema';
-import { collection, addDoc, doc, runTransaction, Timestamp, getDocs, query, orderBy } from 'firebase/firestore';
+import { collection, addDoc, doc, runTransaction, Timestamp, getDocs, query, orderBy, getDoc } from 'firebase/firestore';
 import { revalidatePath } from 'next/cache';
 import type { ZodIssue } from 'zod';
 import { toISOStringOrNull } from './utils';
@@ -75,5 +75,28 @@ export async function getReembolsos(): Promise<(ReembolsoGastoData & { id: strin
     } catch (error) {
         console.error("Error fetching reimbursements:", error);
         return [];
+    }
+}
+
+
+export async function getReembolso(id: string): Promise<(ReembolsoGastoData & { id: string }) | null> {
+    try {
+        const docRef = doc(db, 'reembolsos', id);
+        const docSnap = await getDoc(docRef);
+
+        if (docSnap.exists()) {
+            const data = docSnap.data();
+            return {
+                id: docSnap.id,
+                ...data,
+                fecha: toISOStringOrNull(data.fecha),
+                createdAt: toISOStringOrNull(data.createdAt),
+            } as ReembolsoGastoData & { id: string };
+        } else {
+            return null;
+        }
+    } catch (error) {
+        console.error("Error fetching reimbursement by ID:", error);
+        return null;
     }
 }
