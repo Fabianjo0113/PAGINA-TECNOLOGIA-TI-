@@ -122,6 +122,7 @@ export const navConfig = [
                     { href: '/bodega/historial', label: 'Historial Movimientos', icon: History, permissions: 'view:bodega' },
                     { href: '/bodega/gestion', label: 'Gestionar Solicitudes', icon: Wrench, permissions: 'manage:bodega' },
                     { href: '/bodega/mis-solicitudes', label: 'Mis Solicitudes', icon: List, permissions: 'view:bodega' },
+                    { href: '/bodega/informes', label: 'Informes', icon: BarChart, permissions: 'manage:bodega' },
                 ]
             },
         ]
