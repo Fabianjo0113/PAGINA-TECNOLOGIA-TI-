@@ -1,4 +1,3 @@
-
 "use client";
 
 import { getEntregaRetiroActas } from '@/lib/actions/actas-entrega-retiro';
@@ -43,7 +42,7 @@ function HistorialEntregaRetiroPageComponent() {
         title="Historial de Actas de Entrega/Retiro"
         description="Consulta y gestiona todas las actas de entrega y retiro de equipos."
       >
-        <Button asChild className="bg-[#2a2a2a] text-white hover:bg-gray-700">
+        <Button asChild>
           <Link href="/soporte/actas-tic">
             <FilePlus className="mr-2 h-4 w-4" /> Nueva Acta
           </Link>
@@ -72,9 +71,9 @@ function HistorialEntregaRetiroPageComponent() {
                     <TableRow key={acta.id}>
                       <TableCell className="font-medium">{acta.consecutivo}</TableCell>
                       <TableCell>{acta.fechaCreacion ? format(new Date(acta.fechaCreacion as string), 'dd/MM/yyyy') : 'N/A'}</TableCell>
-                      <TableCell>{acta.nombreUsuario}</TableCell>
+                      <TableCell>{acta.usuario?.nombre}</TableCell>
                       <TableCell>
-                        <Badge variant={acta.tipoActa === 'ENTREGA' ? 'default' : 'secondary'}>{acta.tipoActa}</Badge>
+                        <Badge variant={acta.tipo === 'ENTREGA' ? 'default' : 'secondary'}>{acta.tipo}</Badge>
                       </TableCell>
                       <TableCell>{/* Placeholder for status if it exists */}</TableCell>
                       <TableCell className="text-right">

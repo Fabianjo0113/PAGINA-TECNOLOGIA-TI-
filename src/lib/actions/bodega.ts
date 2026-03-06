@@ -96,8 +96,17 @@ export async function saveBodegaMovementAndUpdateStock(
         throw new Error("El artículo de bodega no existe.");
       }
 
-      const currentStock = itemDoc.data().stock || 0;
+      const itemData = itemDoc.data();
+      const currentStock = itemData.stock || 0;
       const quantityChange = movementData.quantity;
+      
+      let valorTotalMovimiento = 0;
+      if (movementData.type === 'in') {
+          valorTotalMovimiento = quantityChange * (movementData.precioCompra || itemData.precioUnitario || 0);
+      } else {
+          valorTotalMovimiento = quantityChange * (itemData.precioUnitario || 0);
+      }
+
 
       let newStock;
       if (movementData.type === 'in') {
@@ -115,12 +124,14 @@ export async function saveBodegaMovementAndUpdateStock(
       // 2. Create the movement record
       transaction.set(movementRef, {
         ...movementData,
+        valorTotal: valorTotalMovimiento,
         date: Timestamp.now(),
       });
     });
 
     revalidatePath('/bodega');
     revalidatePath('/bodega/historial');
+    revalidatePath('/bodega/informes');
     return { success: true };
   } catch (error: any) {
     console.error("Error saving bodega movement:", error);
@@ -132,6 +143,7 @@ export async function getBodegaMovements(): Promise<(StockMovementData & { id: s
     try {
         const movementsCollection = collection(db, 'bodega_movements');
         const q = query(movementsCollection);
+
         const querySnapshot = await getDocs(q);
 
         const data = querySnapshot.docs.map(doc => {

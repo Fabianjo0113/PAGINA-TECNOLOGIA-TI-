@@ -38,7 +38,7 @@ export async function getSuppliers(): Promise<(SupplierData & { id: string })[]>
     const db = await getClientFirestore();
     try {
         const suppliersCollection = collection(db, 'suppliers');
-        const q = query(suppliersCollection); // No orderBy
+        const q = query(suppliersCollection);
         const querySnapshot = await getDocs(q);
         const data = querySnapshot.docs.map(doc => ({
             id: doc.id,

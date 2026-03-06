@@ -24,9 +24,10 @@ import { Separator } from "@/components/ui/separator";
 import { Combobox } from "@/components/ui/combobox";
 import { Label } from "@/components/ui/label";
 import { SupplierForm, type SupplierFormValues } from "@/components/supplier-form";
-import { InventarioProductoForm } from '../inventario-producto-form';
+import { InventarioProductoForm } from '@/components/inventario-producto-form';
 import { saveProduct } from "@/lib/actions/elab-products";
 import { PageHeader } from "@/components/page-header";
+
 
 interface PurchaseItem {
     productId: string;
@@ -261,7 +262,7 @@ export default function StockInComponent() {
                                         <DialogTrigger asChild>
                                             <Button variant="outline" size="sm"><PlusCircle className="mr-2 h-4 w-4" />Nuevo Producto</Button>
                                         </DialogTrigger>
-                                        <DialogContent className="max-w-5xl max-h-[90vh]">
+                                        <DialogContent className="max-w-3xl">
                                             <DialogHeader>
                                                 <DialogTitle>Registrar Nuevo Producto</DialogTitle>
                                                 <DialogDescription>Crea un nuevo producto que no existe en el inventario.</DialogDescription>
@@ -329,7 +330,6 @@ export default function StockInComponent() {
                       </DialogFooter>
                   </DialogContent>
               </Dialog>
-            </PageHeader>
             
             <Card>
                  <CardHeader><CardTitle>Historial de Compras</CardTitle><CardDescription>Lista de todos los movimientos de entrada de stock por compra a proveedores.</CardDescription></CardHeader>
