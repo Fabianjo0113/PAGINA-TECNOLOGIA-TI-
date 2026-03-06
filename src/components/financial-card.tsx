@@ -1,4 +1,3 @@
-
 "use client";
 
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -20,7 +19,7 @@ export function FinancialCard() {
                 </div>
             </CardHeader>
             <CardContent className="space-y-2 text-sm">
-                <Link href="/viaticos" className="block p-2 rounded-md hover:bg-muted">Dashboard de Viáticos</Link>
+                <Link href="/financiera/dashboard" className="block p-2 rounded-md hover:bg-muted">Dashboard de Viáticos</Link>
                 <Link href="/financiera/tabla-viaticos" className="block p-2 rounded-md hover:bg-muted">Tabla de Tarifas de Viáticos</Link>
                 <Link href="/financiera/reembolso-gastos" className="block p-2 rounded-md hover:bg-muted">Formato de Reembolso</Link>
                 <Link href="/admin/elab/reports" className="block p-2 rounded-md hover:bg-muted">Informe de Ventas e-lab</Link>
@@ -30,4 +29,3 @@ export function FinancialCard() {
         </Card>
     );
 }
-

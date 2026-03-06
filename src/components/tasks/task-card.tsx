@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import { Card, CardContent, CardFooter } from '@/components/ui/card';
@@ -115,7 +116,7 @@ export function TaskCard({ task, users, inventory, onClick, userProfile }: TaskC
                 )}
                 {showActaButton && (
                     <Button asChild variant="outline" size="xs" className="flex-1" onClick={(e) => e.stopPropagation()}>
-                        <Link href={`/crear-acta?inventarioId=${task.assetId}`}>
+                        <Link href={`/crear-acta?sourceTaskId=${task.id}&inventarioId=${task.assetId}`}>
                             <FileText className="h-3 w-3 mr-1.5" />
                             Crear Acta
                         </Link>

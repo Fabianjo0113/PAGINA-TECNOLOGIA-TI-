@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useMemo, useState, useEffect } from 'react';
@@ -26,7 +25,7 @@ const StatCard = ({ title, value, icon: Icon, colorClass }: { title: string; val
     <Card className="hover:border-primary/50 transition-all shadow-sm">
         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">{title}</CardTitle>
-            <Icon className={`h-5 w-5 ${colorClass}`} />
+            <Icon className={`h-5 w-5 ${'colorClass'}`} />
         </CardHeader>
         <CardContent>
             <div className="text-2xl font-bold">{value}</div>

@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import { z } from 'zod';
@@ -242,6 +243,7 @@ export const ActaDataSchema = z.object({
   fechaMantenimiento: dateOrString,
   encuestaCompletada: z.boolean().optional(),
   serials: z.array(z.string()).optional(),
+  sourceTaskId: z.string().optional().nullable(),
 });
 export type ActaData = z.infer<typeof ActaDataSchema>;
 
@@ -359,19 +361,26 @@ export const GastoItemSchema = z.object({
 export type GastoItem = z.infer<typeof GastoItemSchema>;
 
 export const ReembolsoGastoSchema = z.object({
-    id: z.string().optional(),
-    consecutivo: z.string().optional(),
-    fecha: dateOrString.refine(val => val !== null && val !== undefined, { message: "La fecha es requerida." }),
-    ciudad: z.string().min(1, "Requerido"),
-    responsable: z.string().min(1, "Requerido"),
-    doc: z.string().min(1, "Requerido"),
-    items: z.array(GastoItemSchema).min(1, "Debe haber al menos un gasto."),
-    gastosBancarios: z.number().min(0).optional(),
-    valorTotal: z.number(),
-    valorEnLetras: z.string().min(1, "Requerido"),
-    aprobadoPor: z.string().min(1, "Requerido"),
-    estado: z.enum(['Pendiente', 'Aprobado', 'Pagado', 'Rechazado']).default('Pendiente'),
-    createdAt: dateOrString,
+  id: z.string().optional(),
+  consecutivo: z.string().optional(),
+  fecha: dateOrString.refine(val => val !== null && val !== undefined, { message: "La fecha es requerida." }),
+  ciudad: z.string().min(1, "Requerido"),
+  responsable: z.string().min(1, "Requerido"),
+  doc: z.string().min(1, "Requerido"),
+  items: z.array(GastoItemSchema).min(1, "Debe haber al menos un gasto."),
+  gastosBancarios: z.number().min(0).optional(),
+  valorTotal: z.number(),
+  valorEnLetras: z.string().min(1, "Requerido"),
+  aprobadoPor: z.string().min(1, "Requerido"),
+  estado: z.enum(['Pendiente', 'Aprobado', 'Pagado', 'Rechazado']).default('Pendiente'),
+  createdAt: dateOrString,
+  // Approval flow fields
+  fechaDecision: dateOrString,
+  aprobadorNombre: z.string().optional().nullable(),
+  motivoRechazo: z.string().optional().nullable(),
+  // Payment flow fields
+  fechaPago: dateOrString,
+  pagadoPorNombre: z.string().optional().nullable(),
 });
 export type ReembolsoGastoData = z.infer<typeof ReembolsoGastoSchema>;
 
@@ -647,23 +656,6 @@ export const StockMovementSchema = z.object({
   bodegaId: z.string().optional(),
   responsable: z.string().optional(),
   assetId: z.string().optional(),
-}).superRefine((data, ctx) => {
-    if (data.type === 'in' && data.supplier !== 'Laboratorio (Recuperado)') {
-        if (!data.supplier?.trim()) {
-            ctx.addIssue({
-                code: z.ZodIssueCode.custom,
-                message: "El proveedor es requerido para las entradas.",
-                path: ["supplier"],
-            });
-        }
-        if (!data.numeroFactura?.trim()) {
-            ctx.addIssue({
-                code: z.ZodIssueCode.custom,
-                message: "El número de factura es requerido para las entradas.",
-                path: ["numeroFactura"],
-            });
-        }
-    }
 });
 export type StockMovementData = z.infer<typeof StockMovementSchema>;
 

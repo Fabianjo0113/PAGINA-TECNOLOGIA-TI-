@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useEffect, useState, useMemo } from 'react';
@@ -6,13 +5,14 @@ import { getActas } from '@/lib/actions/actas';
 import { getPrestamosEquipos } from '@/lib/actions/prestamos';
 import type { ActaData, PrestamoEquipoData } from '@/lib/schema';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, BarChart, Bar, PieChart, Pie, Cell, Legend } from 'recharts';
+import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell, Legend } from 'recharts';
 import { format, subDays, startOfMonth, endOfMonth, eachDayOfInterval } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { PageHeader } from '@/components/page-header';
 import { FileText, Handshake, CheckCircle, FileWarning } from 'lucide-react';
 import { formatCurrency } from '@/lib/utils';
 import { Skeleton } from '@/components/ui/skeleton';
+import { AppShell } from '@/components/app-shell';
 
 const COLORS = ["#0088FE", "#00C49F", "#FFBB28", "#FF8042"];
 
@@ -29,7 +29,7 @@ const StatCard = ({ title, value, icon: Icon, description }: { title: string; va
     </Card>
 );
 
-export default function OperacionesDashboardPage() {
+export default function OperacionesDashboardPageComponent() {
     const [actas, setActas] = useState<ActaData[]>([]);
     const [prestamos, setPrestamos] = useState<PrestamoEquipoData[]>([]);
     const [loading, setLoading] = useState(true);

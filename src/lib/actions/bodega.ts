@@ -5,6 +5,7 @@ import { db } from '@/lib/firebase';
 import { BodegaItemSchema, type BodegaItemData, StockMovementSchema, type StockMovementData } from '@/lib/schema';
 import { collection, addDoc, getDocs, doc, Timestamp, orderBy, query, setDoc, updateDoc, deleteDoc, where, runTransaction } from 'firebase/firestore';
 import { revalidatePath } from 'next/cache';
+import { z, type ZodIssue } from 'zod';
 import { toISOStringOrNull } from './utils';
 
 export async function getBodegaItems(options: { userRegional?: string | null, isAdmin: boolean }): Promise<(BodegaItemData & { id: string })[]> {
@@ -81,7 +82,39 @@ export async function deleteBodegaItem(id: string): Promise<{ success: boolean, 
 export async function saveBodegaMovementAndUpdateStock(
   movementData: Omit<StockMovementData, 'id' | 'date'>
 ): Promise<{ success: boolean; error?: string }> {
-  const validation = StockMovementSchema.omit({ id: true, date: true }).safeParse(movementData);
+  // Define a local schema that matches the input, avoiding .omit on a refined schema.
+  const StockMovementActionSchema = z.object({
+    productId: z.string().min(1, "Debe seleccionar un producto."),
+    type: z.enum(['in', 'out']),
+    quantity: z.coerce.number().min(1, 'La cantidad debe ser al menos 1.'),
+    observaciones: z.string().optional(),
+    precioCompra: z.coerce.number().optional(),
+    supplier: z.string().optional(),
+    numeroFactura: z.string().optional(),
+    valorTotal: z.coerce.number().optional(),
+    bodegaId: z.string().optional(),
+    responsable: z.string().optional(),
+    assetId: z.string().optional(),
+  }).superRefine((data, ctx) => {
+      if (data.type === 'in' && data.supplier !== 'Laboratorio (Recuperado)') {
+          if (!data.supplier?.trim()) {
+              ctx.addIssue({
+                  code: z.ZodIssueCode.custom,
+                  message: "El proveedor es requerido para las entradas.",
+                  path: ["supplier"],
+              });
+          }
+          if (!data.numeroFactura?.trim()) {
+              ctx.addIssue({
+                  code: z.ZodIssueCode.custom,
+                  message: "El número de factura es requerido para las entradas.",
+                  path: ["numeroFactura"],
+              });
+          }
+      }
+  });
+
+  const validation = StockMovementActionSchema.safeParse(movementData);
   if (!validation.success) {
     return { success: false, error: "Datos de movimiento inválidos." };
   }
