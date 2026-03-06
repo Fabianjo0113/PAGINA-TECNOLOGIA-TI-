@@ -488,6 +488,7 @@ export const ViaticosDataSchema = z.object({
   equipoSerial: z.string().optional(),
   firmaAutorizaFirma: z.string().optional(),
   firmaAutorizaNombre: z.string().optional(),
+  sourceTaskId: z.string().optional(),
 });
 export type ViaticosData = z.infer<typeof ViaticosDataSchema>;
 

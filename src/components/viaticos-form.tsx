@@ -70,6 +70,7 @@ interface ViaticosFormProps {
   descripcion?: string | null;
   fechaSalida?: string | null;
   fechaRetorno?: string | null;
+  sourceTaskId?: string | null;
   plantaPersonal: (PlantaPersonalData & { id: string })[];
   allViaticosData: any[];
 }
@@ -273,7 +274,7 @@ const Step1 = ({ nextStep, allViaticosData, ambito }: { nextStep: () => void; al
 };
 //... Step2 and Step3 ...
 
-export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoading = false, plantaPersonal = [], allViaticosData = [], ambito, municipioDestino, descripcion, fechaSalida, fechaRetorno, aplicaHotel, aplicaAlimentacion, aplicaTransporte, aplicaViaticoSinPernotar }: ViaticosFormProps) {
+export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoading = false, plantaPersonal = [], allViaticosData = [], ambito, municipioDestino, descripcion, fechaSalida, fechaRetorno, sourceTaskId, aplicaHotel, aplicaAlimentacion, aplicaTransporte, aplicaViaticoSinPernotar }: ViaticosFormProps) {
     const [step, setStep] = useState(0);
     const { toast } = useToast();
     
@@ -341,13 +342,16 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
                 finalData.items[0].aplicaTransporte = aplicaTransporte;
                 finalData.items[0].aplicaViaticoSinPernotar = aplicaViaticoSinPernotar;
             }
+            if (sourceTaskId) {
+                finalData.sourceTaskId = sourceTaskId;
+            }
         }
         
         reset(finalData as ViaticosData);
       };
     
       loadInitialData();
-    }, [initialData, reset, plantaPersonal, currentUser, municipioDestino, descripcion, fechaSalida, fechaRetorno, aplicaHotel, aplicaAlimentacion, aplicaTransporte, aplicaViaticoSinPernotar]);
+    }, [initialData, reset, plantaPersonal, currentUser, municipioDestino, descripcion, fechaSalida, fechaRetorno, sourceTaskId, aplicaHotel, aplicaAlimentacion, aplicaTransporte, aplicaViaticoSinPernotar]);
 
     const handleFinalSubmit = async (data: ViaticosData) => { if (!readOnly && onSubmit) await onSubmit(data); };
     

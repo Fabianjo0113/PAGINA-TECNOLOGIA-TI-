@@ -45,6 +45,7 @@ function CreateViaticoPageContent() {
     const descripcion = searchParams.get('descripcion');
     const fechaSalida = searchParams.get('fechaSalida');
     const fechaRetorno = searchParams.get('fechaRetorno');
+    const sourceTaskId = searchParams.get('sourceTaskId');
 
     const handleSubmit = async (data: ViaticosData) => {
         setIsLoading(true);
@@ -87,6 +88,7 @@ function CreateViaticoPageContent() {
                 descripcion={descripcion}
                 fechaSalida={fechaSalida}
                 fechaRetorno={fechaRetorno}
+                sourceTaskId={sourceTaskId}
                 plantaPersonal={plantaPersonal}
                 allViaticosData={allViaticosData}
             />

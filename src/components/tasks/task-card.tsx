@@ -1,3 +1,4 @@
+
 "use client";
 
 import { Card, CardContent, CardFooter } from '@/components/ui/card';
@@ -46,6 +47,7 @@ export function TaskCard({ task, users, inventory, onClick, userProfile }: TaskC
   if (task.title) viaticosUrl.set('descripcion', `Para tarea: ${'' + task.title}`);
   if (task.startDate) viaticosUrl.set('fechaSalida', new Date(task.startDate).toISOString());
   if (task.endDate) viaticosUrl.set('fechaRetorno', new Date(task.endDate).toISOString());
+  viaticosUrl.set('sourceTaskId', task.id);
   const viaticosQueryString = viaticosUrl.toString();
 
   const showViaticoButton = task.municipio && assignee?.location && task.municipio.trim().toLowerCase() !== assignee.location.trim().toLowerCase();

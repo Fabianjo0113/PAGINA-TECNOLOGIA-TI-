@@ -5,9 +5,12 @@ import { notFound } from 'next/navigation';
 import type { ViaticosData } from '@/lib/schema';
 import { ViaticoStatusActions } from '@/components/viatico-status-actions';
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { AlertTriangle } from 'lucide-react';
+import { AlertTriangle, Link as LinkIcon } from 'lucide-react';
 import { ViaticosPreview } from '@/components/viaticos-preview';
 import { ViaticoDetailHeader } from '@/components/viatico-detail-header';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import Link from 'next/link';
 
 interface ViaticoDetailPageProps {
   params: {
@@ -37,6 +40,23 @@ export default async function ViaticoDetailPage({ params }: ViaticoDetailPagePro
             {serializableViatico.rejectionReason}
           </AlertDescription>
         </Alert>
+      )}
+
+      {serializableViatico.sourceTaskId && (
+        <Card>
+            <CardHeader>
+                <CardTitle className="flex items-center gap-2 text-base">
+                    <LinkIcon className="h-5 w-5 text-primary" />
+                    Vinculado a Tarea de Soporte
+                </CardTitle>
+            </CardHeader>
+            <CardContent>
+                <p className="text-sm text-muted-foreground">Esta solicitud de viático fue generada para cumplir con una tarea asignada.</p>
+                <Button asChild variant="link" className="p-0 h-auto mt-2">
+                    <Link href={`/operaciones/planeador?taskId=${serializableViatico.sourceTaskId}`}>Ver Tarea Original en el Planeador</Link>
+                </Button>
+            </CardContent>
+        </Card>
       )}
 
       <div className="print-section">
