@@ -154,3 +154,5 @@ export default function ElabStorePage() {
         <ElabStorePageWrapper />
     );
 }
+
+    

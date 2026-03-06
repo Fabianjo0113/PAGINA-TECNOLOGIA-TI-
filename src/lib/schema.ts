@@ -202,8 +202,8 @@ export const OrderSchema = z.object({
     createdAt: dateOrString,
     cancellationReason: z.string().optional(),
     zonaticCaseNumber: z.string().min(1, "El número de caso de Zonatic es requerido."),
-    sourceTaskId: z.string().optional(),
-    sourceAssetId: z.string().optional(),
+    sourceTaskId: z.string().optional().nullable(),
+    sourceAssetId: z.string().optional().nullable(),
 });
 export type OrderData = z.infer<typeof OrderSchema>;
 
@@ -819,3 +819,5 @@ export const BodegaItemSchema = z.object({
   precioUnitario: z.coerce.number().optional(),
 });
 export type BodegaItemData = z.infer<typeof BodegaItemSchema>;
+
+    

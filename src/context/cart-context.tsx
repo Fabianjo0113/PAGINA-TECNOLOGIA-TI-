@@ -23,7 +23,7 @@ interface CartContextType {
   openCartSidePanel: () => void;
   closeCartSidePanel: () => void;
   sourceInfo: { taskId?: string; assetId?: string };
-  setSourceInfo: (info: { taskId?: string; assetId?: string }) => void;
+  setSourceInfo: (info: { taskId?: string | null; assetId?: string | null }) => void;
 }
 
 const CartContext = createContext<CartContextType | undefined>(undefined);
@@ -121,7 +121,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
         openCartSidePanel,
         closeCartSidePanel,
         sourceInfo,
-        setSourceInfo
+        setSourceInfo: (info) => setSourceInfo({ taskId: info.taskId || undefined, assetId: info.assetId || undefined }),
       }}
     >
       {children}
@@ -136,3 +136,5 @@ export function useCart() {
   }
   return context;
 }
+
+    
