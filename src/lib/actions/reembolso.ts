@@ -3,9 +3,10 @@
 
 import { db } from '@/lib/firebase';
 import { ReembolsoGastoSchema, type ReembolsoGastoData } from '@/lib/schema';
-import { collection, addDoc, doc, runTransaction, Timestamp } from 'firebase/firestore';
+import { collection, addDoc, doc, runTransaction, Timestamp, getDocs, query, orderBy } from 'firebase/firestore';
 import { revalidatePath } from 'next/cache';
 import type { ZodIssue } from 'zod';
+import { toISOStringOrNull } from './utils';
 
 export async function saveReembolsoGasto(data: ReembolsoGastoData): Promise<{ id?: string; consecutivo?: string; error?: string; issues?: ZodIssue[] }> {
     const validation = ReembolsoGastoSchema.safeParse(data);
@@ -46,11 +47,33 @@ export async function saveReembolsoGasto(data: ReembolsoGastoData): Promise<{ id
         });
         
         // Revalidate paths for financial modules
-        revalidatePath('/financiera/reembolsos');
+        revalidatePath('/financiera/reembolsos/historial');
+        revalidatePath('/financiera/dashboard');
         
         return { id: newReembolsoId, consecutivo: consecutivoFormatted };
     } catch (error: any) {
         console.error("Error saving reimbursement:", error);
         return { error: `Failed to save reimbursement. Details: ${error.message}` };
+    }
+}
+
+export async function getReembolsos(): Promise<(ReembolsoGastoData & { id: string })[]> {
+    try {
+        const collectionRef = collection(db, 'reembolsos');
+        const q = query(collectionRef, orderBy('createdAt', 'desc'));
+        const querySnapshot = await getDocs(q);
+
+        return querySnapshot.docs.map(doc => {
+            const data = doc.data();
+            return {
+                id: doc.id,
+                ...data,
+                fecha: toISOStringOrNull(data.fecha),
+                createdAt: toISOStringOrNull(data.createdAt),
+            } as ReembolsoGastoData & { id: string };
+        });
+    } catch (error) {
+        console.error("Error fetching reimbursements:", error);
+        return [];
     }
 }
