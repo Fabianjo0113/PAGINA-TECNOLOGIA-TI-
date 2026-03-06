@@ -1,5 +1,4 @@
 
-
 {
   "entities": {
     "UserProfile": {
@@ -176,6 +175,38 @@
         }
       },
       "required": ["solicitanteId", "regional", "estado", "fechaSolicitud", "items"]
+    },
+    "ReembolsoGasto": {
+      "title": "Reembolso de Gasto",
+      "description": "Una solicitud para el reembolso de gastos incurridos por un empleado.",
+      "type": "object",
+      "properties": {
+        "consecutivo": { "type": "string" },
+        "fecha": { "type": "string", "format": "date-time" },
+        "ciudad": { "type": "string" },
+        "responsable": { "type": "string" },
+        "doc": { "type": "string" },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "beneficiario": { "type": "string" },
+              "nit": { "type": "string" },
+              "concepto": { "type": "string" },
+              "valor": { "type": "number" }
+            },
+            "required": ["beneficiario", "concepto", "valor"]
+          }
+        },
+        "gastosBancarios": { "type": "number" },
+        "valorTotal": { "type": "number" },
+        "valorEnLetras": { "type": "string" },
+        "aprobadoPor": { "type": "string" },
+        "estado": { "type": "string", "enum": ["Pendiente", "Aprobado", "Pagado", "Rechazado"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["fecha", "ciudad", "responsable", "doc", "items", "valorTotal", "valorEnLetras", "aprobadoPor"]
     }
   },
   "auth": {
@@ -241,6 +272,10 @@
     "/solicitudes_bodega/{solicitudId}": {
       "schema": { "$ref": "#/entities/SolicitudBodega" },
       "description": "Almacena las solicitudes de artículos de la bodega."
+    },
+    "/reembolsos/{reembolsoId}": {
+      "schema": { "$ref": "#/entities/ReembolsoGasto" },
+      "description": "Almacena las solicitudes de reembolso de gastos."
     }
   }
 }

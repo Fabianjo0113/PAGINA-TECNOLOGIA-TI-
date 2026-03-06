@@ -349,6 +349,32 @@ export const EntregaRetiroActaDataSchema = z.object({
 });
 export type EntregaRetiroActaData = z.infer<typeof EntregaRetiroActaDataSchema>;
 
+// REEMBOLSO
+export const GastoItemSchema = z.object({
+  beneficiario: z.string().min(1, "Requerido"),
+  nit: z.string().optional(),
+  concepto: z.string().min(1, "Requerido"),
+  valor: z.number().min(1, "Debe ser mayor a 0"),
+});
+export type GastoItem = z.infer<typeof GastoItemSchema>;
+
+export const ReembolsoGastoSchema = z.object({
+    id: z.string().optional(),
+    consecutivo: z.string().optional(),
+    fecha: dateOrString.refine(val => val !== null && val !== undefined, { message: "La fecha es requerida." }),
+    ciudad: z.string().min(1, "Requerido"),
+    responsable: z.string().min(1, "Requerido"),
+    doc: z.string().min(1, "Requerido"),
+    items: z.array(GastoItemSchema).min(1, "Debe haber al menos un gasto."),
+    gastosBancarios: z.number().min(0).optional(),
+    valorTotal: z.number(),
+    valorEnLetras: z.string().min(1, "Requerido"),
+    aprobadoPor: z.string().min(1, "Requerido"),
+    estado: z.enum(['Pendiente', 'Aprobado', 'Pagado', 'Rechazado']).default('Pendiente'),
+    createdAt: dateOrString,
+});
+export type ReembolsoGastoData = z.infer<typeof ReembolsoGastoSchema>;
+
 // INFORME TECNICO
 export const InformeTecnicoDataSchema = z.object({
   id: z.string().optional(),
@@ -819,5 +845,3 @@ export const BodegaItemSchema = z.object({
   precioUnitario: z.coerce.number().optional(),
 });
 export type BodegaItemData = z.infer<typeof BodegaItemSchema>;
-
-    

@@ -150,6 +150,8 @@ export const navConfig = [
                 permissions: 'view:reembolsos',
                  subItems: [
                     { href: '/financiera/reembolso-gastos', label: 'Nuevo Reembolso', icon: FilePlus, permissions: 'create:reembolso' },
+                    { href: '/financiera/reembolsos/historial', label: 'Historial de Reembolsos', icon: List, permissions: 'view:reembolsos' },
+                    { href: '/financiera/reembolsos/gestion', label: 'Gestionar Aprobaciones', icon: Wrench, permissions: 'manage:reembolsos' },
                  ]
             }
         ]
