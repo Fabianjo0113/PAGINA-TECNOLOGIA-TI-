@@ -1,9 +1,10 @@
-
 "use client";
 
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { StockMovementSchema, type StockMovementData, type BodegaItemData } from '@/lib/schema';
+import { z } from 'zod';
+import { useMemo } from 'react';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
@@ -21,11 +22,43 @@ interface MovementFormProps {
     onCancel: () => void;
 }
 
-const formSchema = StockMovementSchema.omit({ id: true, date: true, type: true });
+const baseFormSchema = z.object({
+  productId: z.string().min(1, "Debe seleccionar un producto."),
+  quantity: z.coerce.number().min(1, 'La cantidad debe ser al menos 1.'),
+  observaciones: z.string().optional(),
+  precioCompra: z.coerce.number().optional(),
+  supplier: z.string().optional(),
+  numeroFactura: z.string().optional(),
+});
 
+type FormValues = z.infer<typeof baseFormSchema>;
 
 export function MovementForm({ items, type, suppliers, onSubmit, isLoading, onCancel }: MovementFormProps) {
-    const form = useForm<Omit<StockMovementData, 'id' | 'date'>>({
+    const formSchema = useMemo(() => {
+        if (type === 'in') {
+            return baseFormSchema.superRefine((data, ctx) => {
+                if (data.supplier !== 'Laboratorio (Recuperado)') {
+                    if (!data.supplier?.trim()) {
+                        ctx.addIssue({
+                            code: z.ZodIssueCode.custom,
+                            message: "El proveedor es requerido para las entradas.",
+                            path: ["supplier"],
+                        });
+                    }
+                    if (!data.numeroFactura?.trim()) {
+                        ctx.addIssue({
+                            code: z.ZodIssueCode.custom,
+                            message: "El número de factura es requerido para las entradas.",
+                            path: ["numeroFactura"],
+                        });
+                    }
+                }
+            });
+        }
+        return baseFormSchema;
+    }, [type]);
+
+    const form = useForm<FormValues>({
         resolver: zodResolver(formSchema),
         defaultValues: {
             productId: '',
@@ -43,7 +76,7 @@ export function MovementForm({ items, type, suppliers, onSubmit, isLoading, onCa
     return (
         <Form {...form}>
             <form onSubmit={form.handleSubmit(data => onSubmit({ ...data, type }))} className="space-y-4">
-                 <FormField
+                <FormField
                     control={form.control}
                     name="productId"
                     render={({ field }) => (
