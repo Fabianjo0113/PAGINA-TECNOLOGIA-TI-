@@ -17,6 +17,7 @@ export const navConfig = [
         subItems: [
             { href: '/operaciones/programador-ia', label: 'Programador IA', icon: Bot, permissions: 'view:operaciones:programador' },
             { href: '/operaciones/route-manager', label: 'Gestor de Rutas', icon: Map, permissions: 'view:operaciones:rutas' },
+            { href: '/operaciones/planeador', label: 'Planeador y Tareas', icon: ClipboardCheck, permissions: 'view:tasks' },
             { href: '/operaciones/activity-log', label: 'Registro de Actividades', icon: List, permissions: 'view:operaciones:log' },
         ],
     },
@@ -31,7 +32,6 @@ export const navConfig = [
                 permissions: 'view:helpdesk',
                 subItems: [
                     { href: '/soporte/centro-ayuda', label: 'Centro de Ayuda', icon: MessageSquare, permissions: 'create:task' },
-                    { href: '/operaciones/planeador', label: 'Planeador y Tareas', icon: ClipboardCheck, permissions: 'view:tasks' },
                     { href: '/soporte/asistente', label: 'Asistente de Soporte', icon: Bot, permissions: 'use:support_assistant' },
                 ]
             },
