@@ -15,6 +15,7 @@ import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
 import { PageHeader } from '@/components/page-header';
 import { AppShell } from '@/components/app-shell';
+import { formatCurrency } from '@/lib/utils';
 
 function HistorialBodegaPageComponent() {
   const [movements, setMovements] = useState<(StockMovementData & { id: string })[]>([]);
@@ -57,11 +58,12 @@ function HistorialBodegaPageComponent() {
                   <TableHead>Tipo</TableHead>
                   <TableHead className="text-right">Cantidad</TableHead>
                   <TableHead>Detalles</TableHead>
+                  <TableHead className="text-right">Valor Total</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {loading ? (
-                  <TableRow><TableCell colSpan={5} className="h-24 text-center"><Loader2 className="animate-spin h-8 w-8 mx-auto" /></TableCell></TableRow>
+                  <TableRow><TableCell colSpan={6} className="h-24 text-center"><Loader2 className="animate-spin h-8 w-8 mx-auto" /></TableCell></TableRow>
                 ) : movements.length > 0 ? (
                   movements.map((mov) => (
                     <TableRow key={mov.id}>
@@ -82,11 +84,17 @@ function HistorialBodegaPageComponent() {
                           </>
                         ) : mov.observaciones }
                       </TableCell>
+                      <TableCell className="text-right font-semibold">
+                        {mov.type === 'in' ? 
+                          formatCurrency((mov.precioCompra || 0) * mov.quantity) : 
+                          formatCurrency(mov.valorTotal || 0)
+                        }
+                      </TableCell>
                     </TableRow>
                   ))
                 ) : (
                   <TableRow>
-                    <TableCell colSpan={5} className="h-24 text-center">No se encontraron movimientos.</TableCell>
+                    <TableCell colSpan={6} className="h-24 text-center">No se encontraron movimientos.</TableCell>
                   </TableRow>
                 )}
               </TableBody>

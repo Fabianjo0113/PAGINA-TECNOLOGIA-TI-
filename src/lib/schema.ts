@@ -615,6 +615,7 @@ export const StockMovementSchema = z.object({
   supplier: z.string().optional(),
   numeroFactura: z.string().optional(),
   precioCompra: z.coerce.number().optional(),
+  valorTotal: z.coerce.number().optional(),
   observaciones: z.string().optional(),
   bodegaId: z.string().optional(),
   responsable: z.string().optional(),

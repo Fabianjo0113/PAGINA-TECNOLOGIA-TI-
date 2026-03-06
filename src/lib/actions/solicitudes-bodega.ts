@@ -124,9 +124,10 @@ export async function gestionarSolicitudBodega(
                         throw new Error(`El artículo con ID ${itemAprobado.itemId} no fue encontrado.`);
                     }
 
-                    const stockActual = itemDoc.data().stock || 0;
+                    const itemData = itemDoc.data();
+                    const stockActual = itemData.stock || 0;
                     if (itemAprobado.cantidadAprobada > stockActual) {
-                        throw new Error(`Stock insuficiente para "${itemDoc.data().nombre}". Solicitado: ${itemAprobado.cantidadAprobada}, Disponible: ${stockActual}.`);
+                        throw new Error(`Stock insuficiente para "${itemData.nombre}". Solicitado: ${itemAprobado.cantidadAprobada}, Disponible: ${stockActual}.`);
                     }
 
                     // Update stock
@@ -134,6 +135,8 @@ export async function gestionarSolicitudBodega(
                     
                     // Create movement record
                     const movementRef = doc(collection(db, 'bodega_movements'));
+                    const valorTotalMovimiento = itemAprobado.cantidadAprobada * (itemData.precioUnitario || 0);
+
                     transaction.set(movementRef, {
                         productId: itemAprobado.itemId,
                         type: 'out',
@@ -141,8 +144,9 @@ export async function gestionarSolicitudBodega(
                         date: Timestamp.now(),
                         observaciones: `Despacho para solicitud #${solicitudData.consecutivo} a ${solicitudData.solicitanteNombre}`,
                         bodegaId: solicitudData.regional,
-                        responsable: aprobadorId
-                    } as StockMovementData);
+                        responsable: aprobadorId,
+                        valorTotal: valorTotalMovimiento,
+                    });
                 }
             }
             

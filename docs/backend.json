@@ -141,7 +141,8 @@
         "quantity": { "type": "number" },
         "date": { "type": "string", "format": "date-time" },
         "observaciones": { "type": "string" },
-        "precioCompra": { "type": "number" }
+        "precioCompra": { "type": "number" },
+        "valorTotal": { "type": "number", "description": "Total value of the movement (quantity * price)." }
       },
       "required": ["productId", "type", "quantity", "date"]
     },
