@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useMemo, useEffect } from 'react';
@@ -18,13 +19,7 @@ import { getExtensions } from '@/lib/actions/users';
 async function fetchImageAsBuffer(url: string): Promise<string | null> {
     if (!url) return null;
     try {
-        let finalUrl = url;
-        // Use a CORS proxy for non-data URLs to avoid tainted canvas issues
-        if (!url.startsWith('data:') && !url.startsWith('blob:')) {
-            finalUrl = `https://images.weserv.nl/?url=${encodeURIComponent(url)}`;
-        }
-        
-        const response = await fetch(finalUrl);
+        const response = await fetch(url);
 
         if (!response.ok) {
             console.error(`Failed to fetch image from ${url}: ${response.status} ${response.statusText}`);

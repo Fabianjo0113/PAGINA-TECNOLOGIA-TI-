@@ -34,6 +34,21 @@ import { Label } from './ui/label';
 import { useRouter } from 'next/navigation';
 import { Checkbox } from './ui/checkbox';
 import StepsTop from '@/components/ui/StepsTop';
+import { z } from 'zod';
+
+const ViaticosFormSchema = ViaticosDataSchema.refine(data => {
+    if (data.items.some(item => item.aplicaHotel)) {
+        const hasPernoctado = data.items.some(item => (item.viaticoPernoctado || 0) > 0);
+        if (!hasPernoctado) {
+            return false;
+        }
+    }
+    return true;
+}, {
+    message: "Si se aplica hotel, al menos un item debe tener valor en 'Viático Pernoctado'.",
+    path: ["items"],
+});
+
 
 const defaultFormValues: ViaticosData = {
     fecha: new Date(),
@@ -278,7 +293,7 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
     const [step, setStep] = useState(0);
     const { toast } = useToast();
     
-    const form = useForm<ViaticosData>({ resolver: zodResolver(ViaticosDataSchema), defaultValues: defaultFormValues, mode: 'onChange' });
+    const form = useForm<ViaticosData>({ resolver: zodResolver(ViaticosFormSchema), defaultValues: defaultFormValues, mode: 'onChange' });
     const { trigger, handleSubmit: handleHookSubmit, getValues, setValue, reset, control, watch } = form;
     
     const [currentUser, setCurrentUser] = useState<User | null>(null);

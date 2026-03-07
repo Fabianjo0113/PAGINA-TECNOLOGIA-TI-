@@ -1,9 +1,11 @@
 
+
 "use client";
 
 import React, { useRef, useState, useEffect, useCallback } from "react";
 import { useForm, Controller, useFieldArray, type UseFormReturn } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { z } from 'zod';
 import { InformeTecnicoDataSchema, type InformeTecnicoData } from "@/lib/schema";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -27,6 +29,11 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "./ui/accordion";
 import { Progress } from "./ui/progress";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "./ui/alert-dialog";
+
+const formSchema = InformeTecnicoDataSchema.extend({
+    eventos: z.record(z.string(), z.boolean().optional()).refine(val => Object.values(val).some(v => v), { message: "Debe seleccionar al menos una forma de evento." }),
+    partesAfectadas: z.record(z.string(), z.boolean().optional()).refine(val => Object.values(val).some(v => v), { message: "Debe seleccionar al menos una parte afectada." }),
+});
 
 
 interface InformeTecnicoFormProps {
@@ -154,7 +161,7 @@ export function InformeTecnicoForm({ initialData, readOnly = false, onSubmit, is
   const [alertInfo, setAlertInfo] = useState({ title: '', description: '' });
   
   const form = useForm<InformeTecnicoData>({
-    resolver: zodResolver(InformeTecnicoDataSchema),
+    resolver: zodResolver(formSchema),
     defaultValues: { ...defaultFormValues, ...initialData }
   });
 

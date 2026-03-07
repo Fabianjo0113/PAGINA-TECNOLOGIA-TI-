@@ -1,6 +1,6 @@
 
 "use client";
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { format, addMonths, subMonths, startOfWeek, endOfWeek, startOfMonth, endOfMonth, eachDayOfInterval, isSameMonth, isSameDay, getDay } from 'date-fns';
@@ -12,6 +12,7 @@ import { saveTelepresenciaEvent, getTelepresenciaEvents, deleteTelepresenciaEven
 import type { TelepresenciaEventData } from '@/lib/schema';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { z } from 'zod';
 import { TelepresenciaEventSchema, TelepresenciaRoomEnum } from '@/lib/schema';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
@@ -42,9 +43,17 @@ const roomLabels: Record<typeof TelepresenciaRoomEnum[number], string> = {
     'TODAS': 'Todas',
 };
 
+const EventFormSchemaWithRefine = TelepresenciaEventSchema.refine(
+    (data) => data.end > data.start,
+    {
+      message: "La hora de finalización debe ser posterior a la de inicio.",
+      path: ["end"],
+    }
+);
+
 const EventForm = ({ event, onSave, onCancel, userEmail }: { event?: Partial<TelepresenciaEventData>, onSave: (data: TelepresenciaEventData) => Promise<void>, onCancel: () => void, userEmail: string }) => {
     const form = useForm<TelepresenciaEventData>({
-        resolver: zodResolver(TelepresenciaEventSchema),
+        resolver: zodResolver(EventFormSchemaWithRefine),
         defaultValues: {
             title: event?.title || '',
             observation: event?.observation || '',

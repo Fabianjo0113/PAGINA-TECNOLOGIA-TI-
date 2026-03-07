@@ -9,20 +9,24 @@ import { getClientFirestore } from './common';
 
 export async function saveSupplier(data: Omit<SupplierData, 'id'>, id?: string): Promise<{ success: boolean; id?: string; error?: string; issues?: ZodIssue[] }> {
     const db = await getClientFirestore();
-    const validation = SupplierSchema.omit({ id: true }).safeParse(data);
+    const validation = SupplierSchema.safeParse(data);
     if (!validation.success) {
         return { success: false, error: "Validation failed", issues: validation.error.issues };
     }
 
     try {
         let docId = id;
+        const payload = validation.data;
+        // The id from validation.data is not used, as it might be undefined or incorrect for an update
+        const { id: validatedId, ...savePayload } = payload;
+        
         if (docId) {
             // Update existing supplier
             const docRef = doc(db, 'suppliers', docId);
-            await updateDoc(docRef, validation.data);
+            await updateDoc(docRef, savePayload);
         } else {
             // Create new supplier
-            const docRef = await addDoc(collection(db, 'suppliers'), validation.data);
+            const docRef = await addDoc(collection(db, 'suppliers'), savePayload);
             docId = docRef.id;
         }
         revalidatePath('/inventario-admin/proveedores');

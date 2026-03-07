@@ -95,28 +95,21 @@ export async function saveBodegaMovementAndUpdateStock(
     bodegaId: z.string().optional(),
     responsable: z.string().optional(),
     assetId: z.string().optional(),
-  }).superRefine((data, ctx) => {
-      if (data.type === 'in' && data.supplier !== 'Laboratorio (Recuperado)') {
-          if (!data.supplier?.trim()) {
-              ctx.addIssue({
-                  code: z.ZodIssueCode.custom,
-                  message: "El proveedor es requerido para las entradas.",
-                  path: ["supplier"],
-              });
-          }
-          if (!data.numeroFactura?.trim()) {
-              ctx.addIssue({
-                  code: z.ZodIssueCode.custom,
-                  message: "El número de factura es requerido para las entradas.",
-                  path: ["numeroFactura"],
-              });
-          }
-      }
   });
 
   const validation = StockMovementActionSchema.safeParse(movementData);
   if (!validation.success) {
-    return { success: false, error: "Datos de movimiento inválidos." };
+    return { success: false, error: validation.error.issues.map(i => i.message).join(', ') };
+  }
+
+  // Custom conditional validation after basic parsing
+  if (validation.data.type === 'in' && validation.data.supplier !== 'Laboratorio (Recuperado)') {
+      if (!validation.data.supplier?.trim()) {
+          return { success: false, error: "El proveedor es requerido para las entradas." };
+      }
+      if (!validation.data.numeroFactura?.trim()) {
+           return { success: false, error: "El número de factura es requerido para las entradas." };
+      }
   }
 
   const itemRef = doc(db, 'bodega_items', movementData.productId);

@@ -5,6 +5,7 @@
 import React, { useRef, useState, useEffect, useCallback, useMemo } from 'react';
 import { useForm, Controller, UseFormReturn, useFieldArray, FormProvider, useFormContext, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { z } from 'zod';
 import { ActaDataSchema, type ActaData, hardwareSoftwareTasksList, conectividadTasksList, capacitacionTasksList, evidenciasTasksList, sanitizeTaskKey, equipoMarcas, equipoTipos, ComponentesEnum } from '@/lib/schema';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
@@ -47,6 +48,25 @@ interface ActaFormProps {
   userNameForSignature?: string;
   actaId?: string;
 }
+
+const ActaFormSchemaWithRefine = ActaDataSchema.refine(data => {
+    if (data.status === 'Finalizado') {
+        return !!data.firmaRecibiFirma && data.firmaRecibiFirma.length > 0;
+    }
+    return true;
+}, {
+    message: "La firma de quien recibe es requerida para finalizar.",
+    path: ["firmaRecibiFirma"],
+}).refine(data => {
+    if (data.status === 'Finalizado') {
+        return !!data.firmaEntregaFirma && data.firmaEntregaFirma.length > 0;
+    }
+    return true;
+}, {
+    message: "La firma de quien entrega es requerida para finalizar.",
+    path: ["firmaEntregaFirma"],
+});
+
 
 type ModelsByBrandByType = Record<string, Record<string, string[]>>;
 
@@ -358,7 +378,7 @@ export function ActaForm({ initialData, readOnly, onSaveDraft, onFinalize, isLoa
   const [isConfirmOpen, setIsConfirmOpen] = useState(false);
   
   const form = useForm<ActaData>({
-    resolver: zodResolver(ActaDataSchema),
+    resolver: zodResolver(ActaFormSchemaWithRefine),
     defaultValues: {
         ...initialData,
         fechaMantenimiento: initialData?.fechaMantenimiento ? new Date(initialData.fechaMantenimiento as string) : new Date(),

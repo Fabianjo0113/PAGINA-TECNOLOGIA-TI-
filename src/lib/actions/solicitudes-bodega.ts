@@ -2,14 +2,23 @@
 'use server';
 
 import { db } from '@/lib/firebase';
-import { SolicitudBodegaSchema, type SolicitudBodegaData, type StockMovementData } from '@/lib/schema';
+import { SolicitudBodegaSchema, type SolicitudBodegaData, type StockMovementData, SolicitudBodegaItemSchema } from '@/lib/schema';
 import { collection, addDoc, doc, runTransaction, Timestamp, query, where, getDocs, updateDoc } from 'firebase/firestore';
 import { revalidatePath } from 'next/cache';
-import type { ZodIssue } from 'zod';
+import { z, type ZodIssue } from 'zod';
 import { toISOStringOrNull } from './utils';
 
 export async function saveSolicitudBodega(data: Omit<SolicitudBodegaData, 'id' | 'estado' | 'fechaSolicitud'>): Promise<{ success: boolean; id?: string; error?: string; issues?: ZodIssue[] }> {
-    const validation = SolicitudBodegaSchema.omit({id: true, consecutivo: true, estado: true, fechaSolicitud: true, fechaDecision: true, aprobadoPor: true, observacionesAprobador: true }).safeParse(data);
+    const SaveSolicitudSchema = z.object({
+        solicitanteId: z.string(),
+        solicitanteNombre: z.string(),
+        regional: z.string(),
+        centroCosto: z.string().optional(),
+        observacionesSolicitante: z.string().optional(),
+        items: z.array(SolicitudBodegaItemSchema).min(1, "Debe solicitar al menos un artículo."),
+    });
+    
+    const validation = SaveSolicitudSchema.safeParse(data);
     if (!validation.success) {
         console.error("Validation failed for SolicitudBodega:", validation.error.issues);
         return { success: false, error: "La validación de datos falló.", issues: validation.error.issues };
