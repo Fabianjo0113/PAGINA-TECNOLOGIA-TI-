@@ -2,18 +2,18 @@
 
 export const defaultPresentations = [
     { 
+        id: 'impacto-organizacional', 
+        title: 'Impacto Organizacional y Evolución del Proyecto', 
+        slug: 'impacto-organizacional', 
+        description: 'Análisis del valor estratégico que el portal aporta a Mutualser y su roadmap futuro.',
+        createdAt: new Date('2024-07-22'),
+    },
+    { 
         id: 'vision-del-proyecto', 
         title: 'Visión Integral y Manual de Funcionalidades', 
         slug: 'vision-del-proyecto', 
         description: 'Un recorrido exhaustivo por cada módulo del portal, explicando su propósito, funcionalidades y el valor que aporta a la organización.',
         createdAt: new Date('2024-07-19'),
-    },
-    { 
-        id: 'impacto-organizacional', 
-        title: 'Impacto Organizacional del Proyecto', 
-        slug: 'impacto-organizacional', 
-        description: 'Análisis del valor estratégico que el portal aporta a Mutualser.',
-        createdAt: new Date('2024-07-20'),
     },
     { 
         id: 'vision-y-roadmap', 
