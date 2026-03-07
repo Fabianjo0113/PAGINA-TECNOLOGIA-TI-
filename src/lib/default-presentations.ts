@@ -168,7 +168,7 @@ export const defaultPresentations = [
         id: 'gestion-operaciones', 
         title: 'Manual de Usuario: Gestión y Operaciones', 
         slug: 'gestion-operaciones', 
-        description: 'Guía sobre la integración de Actas, Remisiones, Inventario y Cronograma.',
+        description: 'Guía completa sobre los flujos de trabajo de mantenimiento y gestión de actas.',
         createdAt: new Date('2024-07-18'),
         sections: [
              {
