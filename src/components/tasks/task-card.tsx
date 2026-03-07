@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import { Card, CardContent, CardFooter } from '@/components/ui/card';
@@ -136,5 +135,3 @@ export function TaskCard({ task, users, inventory, onClick, userProfile }: TaskC
     </div>
   );
 }
-
-    

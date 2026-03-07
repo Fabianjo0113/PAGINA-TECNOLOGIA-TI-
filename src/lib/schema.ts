@@ -188,7 +188,6 @@ export const MaintenancePlanSchema = z.object({
 });
 export type MaintenancePlan = z.infer<typeof MaintenancePlanSchema>;
 
-
 export const hardwareSoftwareTasksList = [
   'MANTENIMIENTO GENERAL (SOPLADO DE COMPONENTES DE HARDWARE)',
   'COMPROBACION DE CONEXION DE PERIFERICOS',
@@ -331,3 +330,32 @@ export const EntregaRetiroActaDataSchema = z.object({
 });
 export type EntregaRetiroActaData = z.infer<typeof EntregaRetiroActaDataSchema>;
 
+export const TaskSchema = z.object({
+  id: z.string().optional(),
+  title: z.string().min(1, 'El título es requerido.'),
+  description: z.string().optional(),
+  status: z.enum(['PENDIENTE', 'EN CURSO', 'EN ESPERA', 'COMPLETADO']),
+  priority: z.enum(['BAJA', 'MEDIA', 'ALTA', 'URGENTE']),
+  assigneeId: z.string().nullable().optional(),
+  reporterId: z.string().optional(),
+  assetId: z.string().nullable().optional(),
+  resolutionDetails: z.string().optional(),
+  history: z.array(z.object({
+    timestamp: dateOrString,
+    userId: z.string(),
+    userName: z.string(),
+    action: z.string(),
+    details: z.string(),
+  })).optional(),
+  createdAt: dateOrString,
+  updatedAt: dateOrString,
+  dueDate: dateOrString,
+  // New fields for maintenance tasks
+  taskType: z.string().optional(),
+  municipio: z.string().optional(),
+  regional: z.string().optional(),
+  startDate: dateOrString,
+  endDate: dateOrString,
+  peripheralSerial: z.string().nullable().optional(),
+});
+export type TaskData = z.infer<typeof TaskSchema>;
