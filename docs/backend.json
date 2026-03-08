@@ -85,7 +85,9 @@
         "userId": { "type": "string" },
         "totalPrice": { "type": "number" },
         "status": { "type": "string" },
-        "createdAt": { "type": "string", "format": "date-time" }
+        "createdAt": { "type": "string", "format": "date-time" },
+        "sourceTaskId": { "type": "string", "description": "ID of the task that originated this order." },
+        "sourceAssetId": { "type": "string", "description": "ID of the asset related to this order." }
       },
       "required": ["userId", "totalPrice", "status"]
     },
@@ -207,6 +209,48 @@
         "createdAt": { "type": "string", "format": "date-time" }
       },
       "required": ["fecha", "ciudad", "responsable", "doc", "items", "valorTotal", "valorEnLetras", "aprobadoPor"]
+    },
+    "ViaticosData": {
+      "title": "Datos de Viáticos",
+      "description": "Representa una solicitud de gastos de viaje.",
+      "type": "object",
+      "properties": {
+        "consecutivo": { "type": "string" },
+        "fecha": { "type": "string", "format": "date-time" },
+        "nombreTrabajador": { "type": "string" },
+        "documentoIdentidad": { "type": "string" },
+        "cargo": { "type": "string" },
+        "dependencia": { "type": "string" },
+        "nombreSuperior": { "type": "string" },
+        "cargoSuperior": { "type": "string" },
+        "ciudadMunicipio": { "type": "string" },
+        "regional": { "type": "string" },
+        "descripcion": { "type": "string" },
+        "items": { "type": "array", "items": { "type": "object" } },
+        "valorEnLetras": { "type": "string" },
+        "status": { "type": "string" },
+        "sourceTaskId": { "type": "string", "description": "ID de la tarea que originó esta solicitud." },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["fecha", "nombreTrabajador", "items", "status"]
+    },
+    "ActaData": {
+      "title": "Datos de Acta",
+      "description": "Representa un registro de mantenimiento o entrega.",
+      "type": "object",
+      "properties": {
+        "consecutivo": { "type": "string" },
+        "fechaMantenimiento": { "type": "string", "format": "date-time" },
+        "nombreUsuario": { "type": "string" },
+        "cedula": { "type": "string" },
+        "cargo": { "type": "string" },
+        "sede": { "type": "string" },
+        "equipos": { "type": "array", "items": { "type": "object" } },
+        "status": { "type": "string" },
+        "sourceTaskId": { "type": "string", "description": "ID de la tarea que originó esta acta." },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["fechaMantenimiento", "nombreUsuario", "status"]
     }
   },
   "auth": {

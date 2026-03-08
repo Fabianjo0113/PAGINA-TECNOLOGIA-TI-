@@ -115,6 +115,16 @@ export async function saveActa(data: ActaData): Promise<{ id?: string; consecuti
       revalidatePath('/inventario');
     }
 
+    if (validation.data.sourceTaskId) {
+        const taskRef = doc(db, 'tasks', validation.data.sourceTaskId);
+        await updateDoc(taskRef, {
+            status: 'COMPLETADO',
+            resolutionDetails: `Mantenimiento completado con acta ${consecutivoFormattedForToast}.`,
+            updatedAt: Timestamp.now(),
+        });
+        revalidatePath('/operaciones/planeador');
+    }
+
     revalidatePath('/actas/historial');
     revalidatePath(`/actas/${newActaId}`);
     return { id: newActaId, consecutivoPlaceholder: consecutivoFormattedForToast };

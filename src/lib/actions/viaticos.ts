@@ -51,12 +51,21 @@ export async function saveViatico(data: ViaticosData): Promise<{ id?: string; co
       } else {
         transaction.set(counterRef, { currentValue: nextValue });
       }
+
+      if (payload.sourceTaskId) {
+        const taskRef = doc(db, 'tasks', payload.sourceTaskId);
+        transaction.update(taskRef, {
+            status: 'EN ESPERA',
+            resolutionDetails: `Solicitud de viático creada (ID: ${consecutivo}). Esperando aprobación.`
+        });
+      }
       
       return newViaticoRef.id;
     });
 
     revalidatePath('/financiera/viaticos/historial');
     revalidatePath('/viaticos');
+    revalidatePath('/operaciones/planeador');
     revalidatePath(`/financiera/viaticos/${newViaticoId}`);
     return { id: newViaticoId, consecutivoPlaceholder };
 

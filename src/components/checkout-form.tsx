@@ -43,8 +43,8 @@ export function CheckoutForm() {
       items: [],
       totalPrice: 0,
       zonaticCaseNumber: '',
-      sourceTaskId: '',
-      sourceAssetId: '',
+      sourceTaskId: sourceInfo.taskId,
+      sourceAssetId: sourceInfo.assetId,
     },
   });
 

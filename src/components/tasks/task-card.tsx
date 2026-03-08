@@ -115,7 +115,7 @@ export function TaskCard({ task, users, inventory, onClick, userProfile }: TaskC
                 )}
                 {showActaButton && (
                     <Button asChild variant="outline" size="xs" className="flex-1" onClick={(e) => e.stopPropagation()}>
-                        <Link href={`/crear-acta?sourceTaskId=${task.id}&inventarioId=${task.assetId}`}>
+                        <Link href={`/crear-acta?fromInventarioId=${task.assetId}&sourceTaskId=${task.id}`}>
                             <FileText className="h-3 w-3 mr-1.5" />
                             Crear Acta
                         </Link>

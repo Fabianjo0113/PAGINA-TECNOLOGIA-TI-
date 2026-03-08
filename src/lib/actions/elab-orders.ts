@@ -63,6 +63,15 @@ export async function saveOrder(data: OrderData): Promise<{ id?: string; orderNu
         const newStock = productSnap.data().stock - item.quantity;
         transaction.update(productSnap.ref, { stock: newStock });
       }
+
+      // If the order came from a task, update the task
+      if (orderPayload.sourceTaskId) {
+        const taskRef = doc(db, 'tasks', orderPayload.sourceTaskId);
+        transaction.update(taskRef, {
+            status: 'EN ESPERA',
+            resolutionDetails: `Pedido de repuestos realizado (Orden #${orderNumberFormatted}). Esperando envío.`
+        });
+      }
       
       return newOrderRef.id;
     });
@@ -70,6 +79,7 @@ export async function saveOrder(data: OrderData): Promise<{ id?: string; orderNu
     revalidatePath('/dashboard/elab');
     revalidatePath('/dashboard/admin/elab/products');
     revalidatePath('/dashboard/admin/elab/orders');
+    revalidatePath('/operaciones/planeador');
     
     return { id: newOrderId, orderNumber: orderNumberFormatted };
 
@@ -197,7 +207,3 @@ export async function updateOrderStatus(
       return { error: `Failed to update order status. Details: ${error.message}` };
   }
 }
-
-    
-
-    
