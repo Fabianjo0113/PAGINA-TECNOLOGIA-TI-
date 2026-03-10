@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import React, { useEffect, useState, useMemo, useCallback } from 'react';
@@ -40,9 +39,6 @@ import Link from 'next/link';
 import { format, startOfDay, endOfDay } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { regions } from '@/lib/regional-data';
-import jsPDF from 'jspdf';
-import 'jspdf-autotable';
-import type { UserOptions } from 'jspdf-autotable';
 
 const statusColors: Record<string, string> = {
   'Pendiente': 'bg-yellow-100 text-yellow-800 border-yellow-200',
@@ -64,11 +60,7 @@ const statusLabels: Record<string, string> = {
   'Pagado': 'Pagado',
 };
 
-const uniqueRegionales = ['Todos', ...regions.flatMap(r => r.subRegions ? r.subRegions.map(s => s.name) : r.name).filter(name => name && name !== 'General')];
-
-interface jsPDFWithAutoTable extends jsPDF {
-  autoTable: (options: UserOptions) => jsPDF;
-}
+const uniqueRegionales = ['Todos', ...regions.flatMap(r => r.subRegions ? r.subRegions.map(s => s.name) : r.name).filter(name => name !== 'General')];
 
 function DashboardTable({ rows, onFilterChange, onExportCsv, onOpenReport }: { rows: (ViaticosData & { id: string })[], onFilterChange: (filters: { estado: string, regional: string, q: string }) => void, onExportCsv: () => void, onOpenReport: () => void }) {
     const { toast } = useToast();
@@ -124,32 +116,6 @@ function DashboardTable({ rows, onFilterChange, onExportCsv, onOpenReport }: { r
         onFilterChange({ estado, regional, q: globalFilter });
     }, [globalFilter, table.getColumn('status')?.getFilterValue(), table.getColumn('regional')?.getFilterValue(), onFilterChange]);
 
-
-    const handleExportPdf = () => {
-        const doc = new jsPDF() as jsPDFWithAutoTable;
-        const tableData = table.getFilteredRowModel().rows.map(row => ({
-            consecutivo: row.original.consecutivo || '',
-            fecha: row.original.fecha ? format(new Date(row.original.fecha), 'yyyy-MM-dd') : '',
-            solicitante: row.original.nombreTrabajador || '',
-            regional: row.original.regional || '',
-            total: formatCurrency(calculateTotalViatico(row.original.items)),
-            estado: row.original.status || '',
-        }));
-
-        if (tableData.length === 0) {
-        toast({ title: "Sin Datos", description: "No hay datos para exportar con los filtros actuales.", variant: "default" });
-        return;
-        }
-
-        doc.text("Reporte de Viáticos", 14, 15);
-        doc.autoTable({
-            startY: 20,
-            head: [['Consecutivo', 'Fecha', 'Solicitante', 'Regional', 'Total', 'Estado']],
-            body: tableData.map(Object.values),
-        });
-        doc.save(`reporte-viaticos-${format(new Date(), 'yyyy-MM-dd')}.pdf`);
-    };
-
     return (
         <Card>
              <CardHeader className="p-4">
@@ -159,7 +125,6 @@ function DashboardTable({ rows, onFilterChange, onExportCsv, onOpenReport }: { r
                      </div>
                      <div className="flex items-center gap-2">
                          <Button onClick={onExportCsv} variant="outline" size="sm"><FileDown className="mr-2 h-4 w-4" />Exportar a CSV</Button>
-                        <Button onClick={handleExportPdf} variant="outline" size="sm"><FileText className="mr-2 h-4 w-4" />Exportar a PDF</Button>
                         <Button onClick={onOpenReport} variant="outline" size="sm"><FileText className="mr-2 h-4 w-4" />Crear Reporte</Button>
                      </div>
                 </div>

@@ -95,10 +95,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     
     const loading = userLoading || rolesLoading;
 
-    if (loading) {
-        return <Loader />;
-    }
-
     return (
         <AuthContext.Provider value={{ user, userProfile, loading, logout, userPermissions, auth }}>
             {children}

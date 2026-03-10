@@ -38,12 +38,11 @@ import {
   type VisibilityState,
 } from '@tanstack/react-table';
 import { DataTableColumnHeader } from "@/components/data-table-column-header";
-import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { DataTableViewOptions } from "@/components/ui/data-table-view-options";
 import dynamic from 'next/dynamic';
-import { findInventarioBySerial } from "@/lib/actions/inventory";
+import { findInventarioByIdentifier } from "@/lib/actions/inventory";
 import { DatePicker } from "../ui/date-picker";
-import { useInventoryStore } from '@/store/inventory-store';
 import { AppShell } from '@/components/app-shell';
 
 
@@ -62,7 +61,7 @@ interface TransferItem {
 }
 
 function NewTransferDialogContent({ onClose }: { onClose: () => void }) {
-    const { products, addStockMovement, loading } = useInventoryStore();
+    const { products, addStockMovement, loading } = useInventory();
     const { toast } = useToast();
     const router = useRouter();
 
@@ -77,6 +76,7 @@ function NewTransferDialogContent({ onClose }: { onClose: () => void }) {
     const [isSearching, setIsSearching] = useState(false);
     const [technicianName, setTechnicianName] = useState('');
     const [mainEquipmentSerial, setMainEquipmentSerial] = useState('');
+    const [foundAssetId, setFoundAssetId] = useState<string | null>(null);
 
     const warehouseOptions = useMemo(() => {
         const baseWarehouses = [{ label: "Bodega Principal", value: "bodega_principal" }, { label: "Tienda e-lab", value: "bodega_elab" }];
@@ -85,7 +85,7 @@ function NewTransferDialogContent({ onClose }: { onClose: () => void }) {
     }, []);
 
     const handleAddProductToTransfer = (product: InventarioProductoData & { id: string }) => {
-        const stockInSource = 0; // Simplified
+        const stockInSource = product.stock || 0;
         if (stockInSource <= 0) {
             toast({ title: 'Sin Stock', description: `No hay stock de este producto en la bodega de origen.`, variant: 'destructive' });
             return;
@@ -127,8 +127,9 @@ function NewTransferDialogContent({ onClose }: { onClose: () => void }) {
                 // Common movement out from source
                 await addStockMovement({
                     productId: item.productId, type: 'out', quantity: item.quantity, bodega: sourceWarehouse,
-                    observaciones: isTransfer ? `Transferencia a ${destinationLabel}. ${observaciones}` : `Salida por mantenimiento ${fullReason}`,
+                    observaciones: isTransfer ? `Transferencia a ${destinationLabel}. ${observaciones}` : `Salida por mantenimiento para activo ${foundAssetId || mainEquipmentSerial}. ${fullReason}`,
                     date: (transferDate || new Date()).toISOString(), responsable: technicianName,
+                    assetId: foundAssetId || undefined,
                 });
                 
                 // If it's a transfer, create a corresponding movement in
@@ -169,13 +170,15 @@ function NewTransferDialogContent({ onClose }: { onClose: () => void }) {
             return;
         }
         setIsSearching(true);
-        const equipment = await findInventarioBySerial(mainEquipmentSerial);
+        const equipment = await findInventarioByIdentifier(mainEquipmentSerial);
         setIsSearching(false);
         if (equipment) {
             toast({ title: 'Equipo Encontrado', description: `Asignado a: ${equipment.usuarioAsignado}`});
             setTechnicianName(equipment.usuarioAsignado || '');
+            setFoundAssetId(equipment.id);
         } else {
             toast({ title: 'No Encontrado', description: 'No se encontró ningún equipo con ese serial en el inventario.', variant: 'destructive'});
+            setFoundAssetId(null);
         }
     }
 
@@ -222,7 +225,7 @@ function NewTransferDialogContent({ onClose }: { onClose: () => void }) {
                         <CardHeader><CardTitle className="text-base">Buscar y Añadir Productos</CardTitle></CardHeader>
                         <CardContent className="flex-grow flex flex-col gap-2">
                            <div className="flex items-center gap-2"><div className="relative flex-grow"><Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" /><Input placeholder="Buscar producto o escanear serial" value={productSearchTerm} onChange={e => setProductSearchTerm(e.target.value)} className="pl-8 h-9" disabled={!sourceWarehouse} /></div>
-                            <Button type="button" variant="outline" size="icon" className="h-9 w-9" onClick={() => setIsScannerOpen(true)}><Barcode className="h-4 w-4" /></Button></div>
+                            <Button type="button" variant="outline" size="icon" className="h-9 w-9" onClick={() => setIsScannerOpen(true)}><BarcodeIcon className="h-4 w-4" /></Button></div>
                             <ScrollArea className="border rounded-md flex-grow"><div className="p-1">{!sourceWarehouse ? (<div className="p-8 text-center text-sm text-muted-foreground">Selecciona bodega origen.</div>) : loading ? (<div className="p-8 text-center text-sm text-muted-foreground"><Loader2 className="h-5 w-5 animate-spin inline mr-2"/>Cargando...</div>) : filteredProductsForSearch.length > 0 ? (filteredProductsForSearch.map(p => (<div key={p.id} className="flex items-center justify-between p-2 hover:bg-muted/50 text-sm border-b cursor-pointer" onClick={() => handleAddProductToTransfer(p as InventarioProductoData & { id: string })}><div><p className="font-semibold">{p.nombre}</p><p className="text-xs text-muted-foreground">{p.codigo}</p></div><Badge variant={(p.stock || 0) > 0 ? "secondary" : "destructive"}>{(p.stock || 0)} en stock</Badge></div>))) : (<div className="p-4 text-center text-sm text-muted-foreground">No se encontraron productos.</div>)}</div></ScrollArea>
                         </CardContent>
                     </Card>
@@ -239,7 +242,7 @@ function NewTransferDialogContent({ onClose }: { onClose: () => void }) {
 }
 
 export function TransferenciasComponent() {
-    const { products, movements } = useInventoryStore();
+    const { products, movements } = useInventory();
     const [isModalOpen, setIsModalOpen] = useState(false);
     
     const [sorting, setSorting] = useState<SortingState>([]);
@@ -265,8 +268,8 @@ export function TransferenciasComponent() {
         const allMovements = movements || [];
         const combined = allMovements.map(m => {
             const isOut = m.type === 'out';
-            const fromMatch = m.observaciones?.match(/desde (Bodega .*?)\./);
-            const toMatch = m.observaciones?.match(/a (Bodega .*?)\./);
+            const fromMatch = m.observaciones?.match(/desde (Bodega .*?)\\./);
+            const toMatch = m.observaciones?.match(/a (Bodega .*?)\\./);
             const maintenanceMatch = m.observaciones?.match(/Salida por mantenimiento/);
             
             let bodegaOrigen = isOut ? m.bodega : 'N/A';
@@ -350,4 +353,3 @@ export function TransferenciasComponent() {
         </div>
     );
 }
-

@@ -1,8 +1,7 @@
 
 "use client";
 
-import { create } from 'zustand';
-import React, { type ReactNode, createContext, useContext, useEffect } from 'react';
+import React, { type ReactNode, createContext, useContext, useEffect, useCallback, useState, useMemo } from 'react';
 import { db } from '@/lib/firebase';
 import { collection, getDocs, Timestamp } from 'firebase/firestore';
 import { fetchMovementsFromDB, saveMovementToDB, updateProductStockInDB } from '@/lib/services/inventory-service';
@@ -24,112 +23,109 @@ interface InventoryState {
   refreshSedes: () => Promise<void>;
 }
 
-const useInventoryStore = create<InventoryState>((set, get) => ({
-  equipos: [],
-  products: [],
-  movements: [],
-  sedes: [],
-  loading: true,
-
-  fetchEquipos: async () => {
-    try {
-      const fetchedEquipos = await getInventarioEquipos();
-      set({ equipos: fetchedEquipos });
-    } catch (error) {
-      console.error("Store fetchEquipos error:", error);
-      set({ equipos: [] });
-    }
-  },
-
-  fetchProducts: async () => {
-    try {
-      const fetchedProducts = await getProductsForInventoryAdmin();
-      set({ products: fetchedProducts });
-    } catch (error) {
-      console.error("Store fetchProducts (spare parts) error:", error);
-      set({ products: [] });
-    }
-  },
-
-  fetchMovements: async () => {
-    try {
-      const fetchedMovements = await fetchMovementsFromDB();
-      set({ movements: fetchedMovements });
-    } catch (error) {
-      console.error("Store fetchMovements error:", error);
-    }
-  },
-  
-  fetchSedes: async () => {
-    try {
-      const fetchedSedes = await getSedes();
-      set({ sedes: fetchedSedes });
-    } catch (error) {
-      console.error("Store fetchSedes error:", error);
-    }
-  },
-
-  fetchAllData: async () => {
-    set({ loading: true });
-    try {
-      await Promise.all([
-        get().fetchEquipos(),
-        get().fetchProducts(),
-        get().fetchMovements(),
-        get().fetchSedes(),
-      ]);
-    } catch (error) {
-      console.error("Error loading all inventory data:", error);
-    } finally {
-      set({ loading: false });
-    }
-  },
-  
-  addStockMovement: async (movement) => {
-    const product = get().products.find(p => p.id === movement.productId);
-    if (!product) return { success: false, error: "Producto no encontrado." };
-    const currentStock = product.stock || 0;
-    const newStock = movement.type === 'in' ? currentStock + movement.quantity : currentStock - movement.quantity;
-    
-    if (newStock < 0) {
-      return { success: false, error: `Stock insuficiente para ${product.nombre}.` };
-    }
-
-    const stockUpdateResult = await updateProductStockInDB(movement.productId, newStock);
-    if (!stockUpdateResult.success) {
-      return { success: false, error: stockUpdateResult.error };
-    }
-
-    const movementResult = await saveMovementToDB({
-      ...movement,
-      date: movement.date || new Date().toISOString()
-    });
-
-    if (!movementResult.success) {
-      // Revert stock change if movement saving fails
-      await updateProductStockInDB(movement.productId, currentStock);
-      return { success: false, error: movementResult.error };
-    }
-
-    await get().fetchProducts();
-    await get().fetchMovements();
-    return { success: true };
-  },
-
-  refreshEquipos: async () => get().fetchEquipos(),
-  refreshProducts: async () => get().fetchProducts(),
-  refreshMovements: async () => get().fetchMovements(),
-  refreshSedes: async () => get().fetchSedes(),
-}));
-
 const InventoryContext = createContext<InventoryState | undefined>(undefined);
 
 export const InventoryProvider = ({ children }: { children: ReactNode }) => {
-    const store = useInventoryStore();
+    const [equipos, setEquipos] = useState<(InventarioEquipoData & { id: string })[]>([]);
+    const [products, setProducts] = useState<(InventarioProductoData & { id: string })[]>([]);
+    const [movements, setMovements] = useState<StockMovementData[]>([]);
+    const [sedes, setSedes] = useState<(SedeData & { id: string })[]>([]);
+    const [loading, setLoading] = useState(true);
+
+    const fetchEquipos = useCallback(async () => {
+        try {
+            const fetchedEquipos = await getInventarioEquipos();
+            setEquipos(fetchedEquipos);
+        } catch (error) {
+            console.error("Context fetchEquipos error:", error);
+        }
+    }, []);
+
+    const fetchProducts = useCallback(async () => {
+        try {
+            const fetchedProducts = await getProductsForInventoryAdmin();
+            setProducts(fetchedProducts);
+        } catch (error) {
+            console.error("Context fetchProducts error:", error);
+        }
+    }, []);
+
+    const fetchMovements = useCallback(async () => {
+        try {
+            const fetchedMovements = await fetchMovementsFromDB();
+            setMovements(fetchedMovements);
+        } catch (error) {
+            console.error("Context fetchMovements error:", error);
+        }
+    }, []);
+
+    const fetchSedes = useCallback(async () => {
+        try {
+            const fetchedSedes = await getSedes();
+            setSedes(fetchedSedes);
+        } catch (error) {
+            console.error("Context fetchSedes error:", error);
+        }
+    }, []);
+
+    const fetchAllData = useCallback(async () => {
+        setLoading(true);
+        try {
+            await Promise.all([fetchEquipos(), fetchProducts(), fetchMovements(), fetchSedes()]);
+        } catch (error) {
+            console.error("Error loading all inventory data:", error);
+        } finally {
+            setLoading(false);
+        }
+    }, [fetchEquipos, fetchProducts, fetchMovements, fetchSedes]);
+
+    const addStockMovement = useCallback(async (movement: Omit<StockMovementData, 'id' | 'date'>) => {
+        const product = products.find(p => p.id === movement.productId);
+        if (!product) return { success: false, error: "Producto no encontrado." };
+        
+        const currentStock = product.stock || 0;
+        const newStock = movement.type === 'in' ? currentStock + movement.quantity : currentStock - movement.quantity;
+        
+        if (movement.type === 'out' && newStock < 0) {
+            return { success: false, error: `Stock insuficiente para ${product.nombre}.` };
+        }
+
+        const stockUpdateResult = await updateProductStockInDB(movement.productId, newStock);
+        if (!stockUpdateResult.success) {
+            return { success: false, error: stockUpdateResult.error };
+        }
+        
+        const movementResult = await saveMovementToDB({ ...movement, date: new Date().toISOString() });
+        if (!movementResult.success) {
+            await updateProductStockInDB(movement.productId, currentStock); // Revert
+            return { success: false, error: movementResult.error };
+        }
+
+        // Refresh data after successful operation
+        await fetchProducts();
+        await fetchMovements();
+        return { success: true };
+    }, [products, fetchProducts, fetchMovements]);
+    
     useEffect(() => {
-        store.fetchAllData();
-    }, [store.fetchAllData]);
-    return <InventoryContext.Provider value={store}>{children}</InventoryContext.Provider>;
+        fetchAllData();
+    }, [fetchAllData]);
+
+    const value = useMemo(() => ({
+        equipos,
+        products,
+        movements,
+        sedes,
+        loading,
+        fetchAllData,
+        addStockMovement,
+        refreshEquipos: fetchEquipos,
+        refreshProducts: fetchProducts,
+        refreshMovements: fetchMovements,
+        refreshSedes: fetchSedes,
+    }), [equipos, products, movements, sedes, loading, fetchAllData, addStockMovement, fetchEquipos, fetchProducts, fetchMovements, fetchSedes]);
+
+    return <InventoryContext.Provider value={value}>{children}</InventoryContext.Provider>;
 }
 
 export const useInventory = () => {

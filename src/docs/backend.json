@@ -1,224 +1,122 @@
-
-
-{
-  "entities": {
-    "UserProfile": {
-      "title": "User Profile",
-      "type": "object",
-      "description": "Represents a user's public profile.",
-      "properties": {
-        "email": {
-          "type": "string",
-          "description": "Email of the user.",
-          "format": "email"
-        },
-        "regional": {
-          "type": "string",
-          "description": "The regional office of the user.",
-          "enum": [
-            "Concepción",
-            "Ronda Real",
-            "Amparo",
-            "Reg. Bolivar Norte",
-            "Reg. Bolivar Centro",
-            "Reg. Bolivar Sur",
-            "Reg. Magdalena",
-            "Reg. Atlantico"
-          ]
-        },
-        "role": {
-            "type": "string",
-            "description": "The role of the user, determining their permissions.",
-            "enum": ["admin", "lider_proceso", "financiero", "tienda_admin", "usuario"]
-        }
-      },
-      "required": ["email"]
+"#/entities/Sede" },
+      "description": "Stores information about each office/site."
     },
-    "Product": {
-      "title": "Product",
-      "type": "object",
-      "description": "Represents a product in the inventory.",
-      "properties": {
-        "name": {
-          "type": "string",
-          "description": "Name of the product."
-        },
-        "description": {
-          "type": "string",
-          "description": "Description of the product."
-        },
-        "code": {
-          "type": "string",
-          "description": "Unique code for the product."
-        },
-        "category": {
-            "type": "string",
-            "description": "Category of the product.",
-            "enum": ["oficina", "aseo"]
-        },
-        "lastUpdated": {
-            "type": "string",
-            "format": "date-time"
-        }
-      },
-      "required": ["name", "code", "category", "lastUpdated"]
+     "/technicianLocations/{userId}": {
+      "schema": { "$ref": "#/entities/TechnicianLocation" },
+      "description": "Stores the last known location of a technician who is actively tracking."
     },
-    "StockMovement": {
-      "title": "StockMovement",
-      "type": "object",
-      "description": "Represents a stock movement (in or out).",
-      "properties": {
-        "productId": {
-          "type": "string",
-          "description": "Reference to the Product."
-        },
-        "type": {
-          "type": "string",
-          "enum": ["in", "out"]
-        },
-        "quantity": {
-          "type": "number"
-        },
-        "date": {
-          "type": "string",
-          "format": "date-time"
-        },
-        "supplier": {
-          "type": "string"
-        },
-        "destination": {
-          "type": "string",
-          "enum": ["pivijay", "cienaga", "el banco", "plato", "tenerife", "santa marta"]
-        },
-        "area": {
-            "type": "string",
-            "description": "The specific area within a destination, if applicable.",
-            "enum": ["atencion al usuario", "revisoria de factura", "administrativa"]
-        }
-      },
-      "required": ["productId", "type", "quantity", "date"]
+    "/bodega_items/{itemId}": {
+      "schema": { "$ref": "#/entities/BodegaItem" },
+      "description": "Almacena los artículos de la bodega administrativa."
     },
-    "Presentation": {
-      "title": "Presentation",
-      "type": "object",
-      "description": "Represents a presentation with multiple sections.",
-      "properties": {
-        "title": {
-          "type": "string",
-          "description": "The main title of the presentation."
-        },
-        "slug": {
-          "type": "string",
-          "description": "A URL-friendly version of the title."
-        },
-        "description": {
-          "type": "string",
-          "description": "A brief description of the presentation."
-        },
-        "sections": {
-          "type": "array",
-          "description": "The sections that make up the presentation.",
-          "items": {
-            "type": "object",
-            "properties": {
-              "title": {
-                "type": "string"
-              },
-              "content": {
-                "type": "string",
-                "description": "HTML content for the section."
-              }
-            }
-          }
-        },
-        "createdAt": {
-          "type": "string",
-          "format": "date-time"
-        }
-      },
-      "required": ["title", "slug", "description", "sections"]
+    "/bodega_movements/{movementId}": {
+      "schema": { "$ref": "#/entities/StockMovement" },
+      "description": "Registra las entradas y salidas de la bodega administrativa."
     },
-    "ViaticoRate": {
-        "title": "Viatico Rate",
-        "type": "object",
-        "description": "Stores the rates for travel expenses between municipalities.",
-        "properties": {
-            "municipio": {"type": "string"},
-            "section": {"type": "string"},
-            "cartagena": {"type": "array", "items": {"type": "number"}},
-            "barranquilla": {"type": "array", "items": {"type": "number"}},
-            "santamarta": {"type": "array", "items": {"type": "number"}},
-            "monteria": {"type": "array", "items": {"type": "number"}},
-            "sincelejo": {"type": "array", "items": {"type": "number"}},
-            "elcarmendebolivar": {"type": "array", "items": {"type": "number"}},
-            "magangue": {"type": "array", "items": {"type": "number"}}
-        },
-        "required": ["municipio", "section"]
+    "/solicitudes_bodega/{solicitudId}": {
+      "schema": { "$ref": "#/entities/SolicitudBodega" },
+      "description": "Almacena las solicitudes de artículos de la bodega."
+    },
+    "/reembolsos/{reembolsoId}": {
+      "schema": { "$ref": "#/entities/ReembolsoGasto" },
+      "description": "Almacena las solicitudes de reembolso de gastos."
+    }
+  }
+}
+    "required": ["email", "displayName", "role"]
+    },
+    "InventarioEquipo": {
+      "title": "Equipo de Inventario",
+      "type": "object",
+      "description": "Represents a physical IT asset.",
+      "properties": {
+        "nombreEquipo": { "type": "string" },
+        "serial": { "type": "string" },
+        "placa": { "type": "string" },
+        "tipo": { "type": "string" },
+        "marca": { "type": "string" },
+        "modelo": { "type": "string" },
+        "estado": { "type": "string" },
+        "usuarioAsignado": { "type": "string" },
+        "cedula": { "type": "string" },
+        "ubicacion": { "type": "string" },
+        "regional": { "type": "string" },
+        "area": { "type": "string" },
+        "padreId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "ultimoLogin": { "type": "string", "format": "date-time" }
+      },
+      "required": ["nombreEquipo", "tipo", "estado"]
     },
     "Task": {
       "title": "Task",
       "type": "object",
       "description": "Represents a task or ticket in the system.",
       "properties": {
-        "title": { "type": "string", "description": "The title of the task." },
-        "description": { "type": "string", "description": "A detailed description of the task." },
-        "status": {
-          "type": "string",
-          "enum": ["PENDIENTE", "EN CURSO", "EN ESPERA", "COMPLETADO"],
-          "description": "The current status of the task."
-        },
-        "priority": {
-          "type": "string",
-          "enum": ["BAJA", "MEDIA", "ALTA", "URGENTE"],
-          "description": "The priority of the task."
-        },
-        "assigneeId": { "type": "string", "description": "ID of the user assigned to the task." },
-        "reporterId": { "type": "string", "description": "ID of the user who reported the task." },
-        "assetId": { "type": "string", "description": "ID of the related asset/equipment from inventory." },
-        "dueDate": { "type": "string", "format": "date-time", "description": "When the task is due." },
-        "createdAt": { "type": "string", "format": "date-time" },
-        "updatedAt": { "type": "string", "format": "date-time" }
-      },
-      "required": ["title", "status", "priority"]
-    },
-    "Sede": {
-      "title": "Sede",
-      "type": "object",
-      "description": "Represents a physical office or site of the organization.",
-      "properties": {
-        "regional": { "type": "string", "description": "The main region this site belongs to." },
-        "municipio": { "type": "string", "description": "The municipality where the site is located." },
-        "direccion": { "type": "string", "description": "The physical address of the site." },
-        "telefono": { "type": "string", "description": "Main contact phone number." },
-        "celular": { "type": "string", "description": "Mobile contact number." },
-        "codigo": { "type": "string", "description": "An internal code for the site, if any." }
-      },
-      "required": ["regional", "municipio"]
-    },
-    "Tutorial": {
-      "title": "Tutorial",
-      "type": "object",
-      "description": "Represents a step-by-step tutorial or guide.",
-      "properties": {
         "title": { "type": "string" },
-        "slug": { "type": "string" },
         "description": { "type": "string" },
-        "steps": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "properties": {
-              "title": { "type": "string" },
-              "content": { "type": "string" },
-              "imageSrc": { "type": "string", "format": "uri" }
-            },
-            "required": ["title", "content"]
-          }
-        },
-        "notes": { "type": "string" },
+        "status": { "type": "string", "enum": ["PENDIENTE", "EN CURSO", "EN ESPERA", "COMPLETADO"] },
+        "priority": { "type": "string", "enum": ["BAJA", "MEDIA", "ALTA", "URGENTE"] },
+        "assigneeId": { "type": "string" },
+        "reporterId": { "type": "string" },
+        "assetId": { "type": "string" },
         "createdAt": { "type": "string", "format": "date-time" }
       },
-      "required": ["title", "slug", "description", "steps"]
+      "required": ["title", "status", "priority", "reporterId"]
+    },
+    "Product": {
+      "title": "Product",
+      "type": "object",
+      "description": "Represents a product in the e-lab store.",
+      "properties": {
+        "name": { "type": "string" },
+        "price": { "type": "number" },
+        "stock": { "type": "number" },
+        "category": { "type": "string" },
+        "condition": { "type": "string" }
+      },
+      "required": ["name", "price", "stock"]
+    },
+    "Order": {
+      "title": "Order",
+      "type": "object",
+      "description": "Represents a customer order from the e-lab store.",
+      "properties": {
+        "userId": { "type": "string" },
+        "totalPrice": { "type": "number" },
+        "status": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "sourceTaskId": { "type": "string", "description": "ID of the task that originated this order." },
+        "sourceAssetId": { "type": "string", "description": "ID of the asset related to this order." }
+      },
+      "required": ["userId", "totalPrice", "status"]
+    },
+    "Supplier": {
+      "title": "Supplier",
+      "type": "object",
+      "description": "Represents a supplier of products or services.",
+      "properties": {
+        "nombre": { "type": "string" },
+        "nit": { "type": "string" },
+        "direccion": { "type": "string" },
+        "ciudad": { "type": "string" },
+        "telefono": { "type": "string" },
+        "email": { "type": "string", "format": "email" },
+        "contacto": { "type": "string" }
+      },
+      "required": ["nombre"]
+    },
+    "TechnicianLocation": {
+      "title": "Technician Location",
+      "type": "object",
+      "description": "Stores the real-time geographical location of a technician.",
+      "properties": {
+        "lat": { "type": "number" },
+        "lng": { "type": "number" },
+        "timestamp": { "type": "string", "format": "date-time" },
+        "name": { "type": "string" }
+      },
+      "required": ["lat", "lng", "timestamp"]
     },
     "BodegaItem": {
       "title": "Item de Bodega Administrativa",
@@ -228,69 +126,176 @@
         "nombre": { "type": "string" },
         "categoria": { "type": "string", "enum": ["Papelería", "Aseo", "Cafetería", "Otros"] },
         "stock": { "type": "number" },
-        "unidadMedida": { "type": "string", "enum": ["Unidad", "Caja", "Paquete", "Rollo", "Litro"] }
+        "unidadMedida": { "type": "string", "enum": ["Unidad", "Caja", "Paquete", "Rollo", "Litro"] },
+        "bodegaId": { "type": "string", "description": "ID of the warehouse (regional) this item belongs to." },
+        "precioUnitario": { "type": "number" }
       },
-      "required": ["nombre", "categoria", "stock", "unidadMedida"]
+      "required": ["nombre", "categoria", "stock", "unidadMedida", "bodegaId"]
+    },
+    "StockMovement": {
+      "title": "StockMovement",
+      "type": "object",
+      "description": "Represents a stock movement (in or out).",
+      "properties": {
+        "productId": { "type": "string" },
+        "type": { "type": "string", "enum": ["in", "out"] },
+        "quantity": { "type": "number" },
+        "date": { "type": "string", "format": "date-time" },
+        "observaciones": { "type": "string" },
+        "precioCompra": { "type": "number" },
+        "valorTotal": { "type": "number", "description": "Total value of the movement (quantity * price)." }
+      },
+      "required": ["productId", "type", "quantity", "date"]
+    },
+    "SolicitudBodega": {
+      "title": "Solicitud de Bodega Administrativa",
+      "type": "object",
+      "description": "Una solicitud de artículos de la bodega administrativa hecha por un usuario.",
+      "properties": {
+        "solicitanteId": { "type": "string" },
+        "solicitanteNombre": { "type": "string" },
+        "regional": { "type": "string" },
+        "centroCosto": { "type": "string" },
+        "estado": { "type": "string", "enum": ["Pendiente", "Aprobada", "Rechazada", "Entregada"] },
+        "fechaSolicitud": { "type": "string", "format": "date-time" },
+        "fechaDecision": { "type": "string", "format": "date-time" },
+        "aprobadoPor": { "type": "string" },
+        "observacionesSolicitante": { "type": "string" },
+        "observacionesAprobador": { "type": "string" },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "itemId": { "type": "string" },
+              "itemName": { "type": "string" },
+              "cantidadSolicitada": { "type": "number" },
+              "cantidadAprobada": { "type": "number" }
+            },
+            "required": ["itemId", "itemName", "cantidadSolicitada"]
+          }
+        }
+      },
+      "required": ["solicitanteId", "regional", "estado", "fechaSolicitud", "items"]
+    },
+    "ReembolsoGasto": {
+      "title": "Reembolso de Gasto",
+      "description": "Una solicitud para el reembolso de gastos incurridos por un empleado.",
+      "type": "object",
+      "properties": {
+        "consecutivo": { "type": "string" },
+        "fecha": { "type": "string", "format": "date-time" },
+        "ciudad": { "type": "string" },
+        "responsable": { "type": "string" },
+        "doc": { "type": "string" },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "beneficiario": { "type": "string" },
+              "nit": { "type": "string" },
+              "concepto": { "type": "string" },
+              "valor": { "type": "number" }
+            },
+            "required": ["beneficiario", "concepto", "valor"]
+          }
+        },
+        "gastosBancarios": { "type": "number" },
+        "valorTotal": { "type": "number" },
+        "valorEnLetras": { "type": "string" },
+        "aprobadoPor": { "type": "string" },
+        "estado": { "type": "string", "enum": ["Pendiente", "Aprobado", "Pagado", "Rechazado"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["fecha", "ciudad", "responsable", "doc", "items", "valorTotal", "valorEnLetras", "aprobadoPor"]
+    },
+    "ViaticosData": {
+      "title": "Datos de Viáticos",
+      "description": "Representa una solicitud de gastos de viaje.",
+      "type": "object",
+      "properties": {
+        "consecutivo": { "type": "string" },
+        "fecha": { "type": "string", "format": "date-time" },
+        "nombreTrabajador": { "type": "string" },
+        "documentoIdentidad": { "type": "string" },
+        "cargo": { "type": "string" },
+        "dependencia": { "type": "string" },
+        "nombreSuperior": { "type": "string" },
+        "cargoSuperior": { "type": "string" },
+        "ciudadMunicipio": { "type": "string" },
+        "regional": { "type": "string" },
+        "descripcion": { "type": "string" },
+        "items": { "type": "array", "items": { "type": "object" } },
+        "valorEnLetras": { "type": "string" },
+        "status": { "type": "string" },
+        "sourceTaskId": { "type": "string", "description": "ID de la tarea que originó esta solicitud." },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["fecha", "nombreTrabajador", "items", "status"]
+    },
+    "ActaData": {
+      "title": "Datos de Acta",
+      "description": "Representa un registro de mantenimiento o entrega.",
+      "type": "object",
+      "properties": {
+        "consecutivo": { "type": "string" },
+        "fechaMantenimiento": { "type": "string", "format": "date-time" },
+        "nombreUsuario": { "type": "string" },
+        "cedula": { "type": "string" },
+        "cargo": { "type": "string" },
+        "sede": { "type": "string" },
+        "equipos": { "type": "array", "items": { "type": "object" } },
+        "status": { "type": "string" },
+        "sourceTaskId": { "type": "string", "description": "ID de la tarea que originó esta acta." },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["fechaMantenimiento", "nombreUsuario", "status"]
     }
   },
   "auth": {
-    "providers": [
-      "password"
-    ]
+    "providers": ["password"]
   },
   "firestore": {
     "/users/{userId}": {
-      "schema": {
-        "$ref": "#/entities/UserProfile"
-      },
+      "schema": { "$ref": "#/entities/UserProfile" },
       "description": "Stores public information about a user."
     },
-    "/users/{userId}/products/{productId}": {
-      "schema": {
-        "$ref": "#/entities/Product"
-      },
-      "description": "Stores product information for a specific user."
+    "/inventario/{equipoId}": {
+      "schema": { "$ref": "#/entities/InventarioEquipo" },
+      "description": "Stores all IT assets, both primary and peripheral."
     },
-    "/users/{userId}/movements/{movementId}": {
-      "schema": {
-        "$ref": "#/entities/StockMovement"
-      },
-      "description": "Stores stock movements for a specific user."
+    "/actas/{actaId}": {
+      "schema": { "$ref": "#/entities/ActaData" },
+      "description": "Stores maintenance records."
     },
-    "/presentations/{presentationId}": {
-      "schema": {
-        "$ref": "#/entities/Presentation"
-      },
-      "description": "Stores presentation documents."
+    "/remisiones/{remisionId}": {
+      "schema": { "$ref": "#/entities/RemisionData" },
+      "description": "Stores shipping and transfer records."
     },
-    "/viaticosData/{viaticoId}": {
-      "schema": {
-        "$ref": "#/entities/ViaticoRate"
-      },
-      "description": "Stores travel expense rates between municipalities."
+    "/viaticos/{viaticoId}": {
+      "schema": { "$ref": "#/entities/ViaticosData" },
+      "description": "Stores travel expense requests."
     },
-    "/sedes/{sedeId}": {
-      "schema": {
-        "$ref": "#/entities/Sede"
-      },
-      "description": "Stores information about each physical office/site."
+    "/prestamosEquipos/{prestamoId}": {
+      "schema": { "$ref": "#/entities/PrestamoEquipoData" },
+      "description": "Stores equipment loan requests."
     },
     "/tasks/{taskId}": {
-      "schema": {
-        "$ref": "#/entities/Task"
-      },
-      "description": "Stores individual tasks or tickets."
+      "schema": { "$ref": "#/entities/Task" },
+      "description": "Stores tasks and tickets for the planner."
     },
-    "/tutorials/{tutorialId}": {
-      "schema": {
-        "$ref": "#/entities/Tutorial"
-      },
-      "description": "Stores step-by-step tutorial documents."
+    "/products/{productId}": {
+      "schema": { "$ref": "#/entities/Product" },
+      "description": "Stores products for the e-lab store."
     },
-    "/bodega_items/{itemId}": {
-      "schema": { "$ref": "#/entities/BodegaItem" },
-      "description": "Almacena los artículos de la bodega administrativa."
-    }
-  }
-}
-
+    "/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/Order" },
+      "description": "Stores e-lab store orders."
+    },
+    "/suppliers/{supplierId}": {
+      "schema": { "$ref": "#/entities/Supplier" },
+      "description": "Stores information about product and service suppliers."
+    },
+    "/sedes/{sedeId}": {
+      "schema": { "$ref": 

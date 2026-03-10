@@ -107,7 +107,7 @@ export async function getRolesAndPermissions(): Promise<{ roles: RoleData[], per
         return { roles, permissions };
     } catch (error) {
         console.error("Error fetching roles and permissions, falling back to defaults:", error);
-        return { roles: defaultRoles, permissions: defaultPermissions }; // Fallback to hardcoded defaults on error
+        return { roles: defaultRoles, permissions: getAllPermissionsFromNav(navConfig) }; 
     }
 }
 

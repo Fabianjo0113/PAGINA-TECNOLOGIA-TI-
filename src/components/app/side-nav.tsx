@@ -9,7 +9,7 @@ import Image from 'next/image';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { navConfig } from '@/lib/nav-config';
 import { useAuth } from '@/hooks/use-auth';
-import { ChevronDown } from 'lucide-react';
+import * as LucideIcons from 'lucide-react';
 import { useLanguage } from '@/context/language-context';
 
 // Helper to check for active child links recursively
@@ -43,10 +43,11 @@ const NavItem = ({ item, pathname, level = 0, isVisible, openGroups, onToggleGro
     if (!isVisible(item)) {
         return null;
     }
+    
+    // @ts-ignore
+    const Icon = item.icon ? LucideIcons[item.icon] : null;
 
     if (isGroup) {
-        const Icon = item.icon;
-        
         const isActive = isOpen || isChildActive(item.subItems || [], pathname);
 
         return (
@@ -61,7 +62,7 @@ const NavItem = ({ item, pathname, level = 0, isVisible, openGroups, onToggleGro
                 >
                     {Icon && <Icon className={cn("h-5 w-5", level > 0 && "h-4 w-4")} />}
                     <span className="flex-1 text-left">{t(item.label as any)}</span>
-                    <ChevronDown className={cn("h-4 w-4 shrink-0 transition-transform duration-200", isOpen && "rotate-180")} />
+                    <LucideIcons.ChevronDown className={cn("h-4 w-4 shrink-0 transition-transform duration-200", isOpen && "rotate-180")} />
                 </button>
                 {isOpen && (
                     <div className="pt-1">
@@ -86,7 +87,6 @@ const NavItem = ({ item, pathname, level = 0, isVisible, openGroups, onToggleGro
     }
 
     if (item.href) {
-        const Icon = item.icon;
         const isActive = pathname === item.href;
         
         return (

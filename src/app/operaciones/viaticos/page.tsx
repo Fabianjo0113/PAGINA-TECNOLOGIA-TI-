@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useEffect } from 'react';
@@ -9,7 +10,7 @@ export default function ViaticosRedirectPage() {
   const router = useRouter();
 
   useEffect(() => {
-    router.replace('/financiera/viaticos/dashboard');
+    router.replace('/financiera/dashboard');
   }, [router]);
 
   return (

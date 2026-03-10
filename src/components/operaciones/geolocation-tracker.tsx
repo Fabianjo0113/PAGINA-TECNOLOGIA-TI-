@@ -1,25 +1,26 @@
-"use client";
-
-import { useState, useEffect, useRef } from 'react';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { MapPin, Play, Square, Loader2 } from 'lucide-react';
-import { useAuth } from '@/hooks/use-auth';
-import { db } from '@/lib/firebase';
-import { doc, setDoc, serverTimestamp } from 'firebase/firestore';
-import { useToast } from '@/hooks/use-toast';
-
-export function GeolocationTracker() {
-    const { user, userProfile } = useAuth();
-    const { toast } = useToast();
-    const [isTracking, setIsTracking] = useState(false);
-    const [status, setStatus] = useState<'idle' | 'tracking' | 'error' | 'loading'>('idle');
-    const [lastPosition, setLastPosition] = useState<GeolocationCoordinates | null>(null);
-    const watchIdRef = useRef<number | null>(null);
-
-    const startTracking = () => {
-        if (!navigator.geolocation) {
-            toast({ title: 'Error', description: 'La geolocalización no es soportada por este navegador.', variant: 'destructive' });
+p>
+                    ) : status === 'loading' ? (
+                        <p className="flex items-center gap-2 text-muted-foreground"><Loader2 className="animate-spin h-4 w-4"/> Obteniendo ubicación...</p>
+                    ) : status === 'error' ? (
+                        <p className="text-destructive font-semibold">Error al obtener la ubicación.</p>
+                    ) : (
+                        <p className="text-muted-foreground">El seguimiento está inactivo.</p>
+                    )}
+                </div>
+                {isTracking ? (
+                    <Button onClick={stopTracking} variant="destructive">
+                        <Square className="mr-2 h-4 w-4" /> Detener Seguimiento
+                    </Button>
+                ) : (
+                    <Button onClick={startTracking} disabled={status === 'loading'}>
+                        <Play className="mr-2 h-4 w-4" /> Iniciar Seguimiento
+                    </Button>
+                )}
+            </CardContent>
+        </Card>
+    );
+}
+oportada por este navegador.', variant: 'destructive' });
             setStatus('error');
             return;
         }
@@ -49,7 +50,7 @@ export function GeolocationTracker() {
                 setStatus('error');
                 toast({
                     title: 'Error de Geolocalización',
-                    description: `No se pudo obtener la ubicación: ${error.message}`,
+                    description: `No se pudo obtener la ubicación: ${'' + error.message}`,
                     variant: 'destructive'
                 });
                 stopTracking();
@@ -96,25 +97,4 @@ export function GeolocationTracker() {
             <CardContent className="flex flex-col sm:flex-row items-center justify-between gap-4">
                 <div className="text-sm">
                     {status === 'tracking' && lastPosition ? (
-                        <p>Última ubicación reportada: <span className="font-semibold">{lastPosition.latitude.toFixed(4)}, {lastPosition.longitude.toFixed(4)}</span></p>
-                    ) : status === 'loading' ? (
-                        <p className="flex items-center gap-2 text-muted-foreground"><Loader2 className="animate-spin h-4 w-4"/> Obteniendo ubicación...</p>
-                    ) : status === 'error' ? (
-                        <p className="text-destructive font-semibold">Error al obtener la ubicación.</p>
-                    ) : (
-                        <p className="text-muted-foreground">El seguimiento está inactivo.</p>
-                    )}
-                </div>
-                {isTracking ? (
-                    <Button onClick={stopTracking} variant="destructive">
-                        <Square className="mr-2 h-4 w-4" /> Detener Seguimiento
-                    </Button>
-                ) : (
-                    <Button onClick={startTracking} disabled={status === 'loading'}>
-                        <Play className="mr-2 h-4 w-4" /> Iniciar Seguimiento
-                    </Button>
-                )}
-            </CardContent>
-        </Card>
-    );
-}
+                        <p>Última ubicación reportada: <span className="font-semibold">{lastPosition.latitude.toFixed(4)}, {lastPosition.longitude.toFixed(4)}</span></
