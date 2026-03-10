@@ -69,7 +69,7 @@ const Step1 = () => {
                     <FormField control={control} name="tel" render={({ field }) => (<FormItem><FormLabel>Teléfono</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage/></FormItem>)}/>
                 </div>
                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                    <FormField control={control} name="tipoActa" render={({ field }) => (
+                    <FormField control={control} name="tipo" render={({ field }) => (
                       <FormItem><FormLabel>Tipo de Acta</FormLabel><FormControl><RadioGroup onValueChange={field.onChange} value={field.value} className="flex items-center space-x-4 pt-2">
                         <FormItem><FormControl><RadioGroupItem value="ENTREGA" /></FormControl><FormLabel className="font-normal">Entrega</FormLabel></FormItem>
                         <FormItem><FormControl><RadioGroupItem value="RETIRO" /></FormControl><FormLabel className="font-normal">Retiro</FormLabel></FormItem>
@@ -85,7 +85,7 @@ const Step1 = () => {
 
 const Step2 = () => {
     const { control, watch, setValue } = useFormContext<EntregaRetiroActaData>();
-    const tipoActa = watch('tipoActa');
+    const tipoActa = watch('tipo');
 
     return (
         <div className="space-y-4">
@@ -151,7 +151,7 @@ const Step2 = () => {
 
 const Step3 = () => {
     const { control, watch } = useFormContext<EntregaRetiroActaData>();
-    const tipoActa = watch('tipoActa');
+    const tipoActa = watch('tipo');
 
     return (
         <div className="space-y-4">
@@ -233,4 +233,3 @@ export function EntregaRetiroForm({ initialData, readOnly = false, onSubmit, isL
         </FormProvider>
     );
 }
-

@@ -45,28 +45,6 @@ const nextConfig: NextConfig = {
       },
     ],
   },
-  webpack: (config, { isServer }) => {
-    // This is to ensure html2pdf.js is handled correctly
-    if (!isServer) {
-      config.resolve.fallback = {
-        ...config.resolve.fallback,
-        fs: false,
-        child_process: false,
-        net: false,
-        tls: false,
-      };
-    }
-    // This rule is to handle the PDF generation libraries correctly
-    config.module.rules.push({
-      test: /html2pdf\.js$/,
-      loader: 'string-replace-loader',
-      options: {
-        search: 'form.ownerDocument.body',
-        replace: 'document.body',
-      },
-    });
-    return config;
-  },
 };
 
 export default nextConfig;
