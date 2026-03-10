@@ -17,7 +17,7 @@ import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@
 import { DateRangePicker } from '@/components/ui/date-range-picker';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Eye, Search, FileDown, FileText } from 'lucide-react';
-import { DataTableViewOptions } from '@/components/data-table-view-options';
+import { DataTableViewOptions } from '@/components/ui/data-table-view-options';
 import { DataTableColumnHeader } from '@/components/data-table-column-header';
 import {
   ColumnDef,
@@ -39,9 +39,6 @@ import Link from 'next/link';
 import { format, startOfDay, endOfDay } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { regions } from '@/lib/regional-data';
-import jsPDF from 'jspdf';
-import 'jspdf-autotable';
-import type { UserOptions } from 'jspdf-autotable';
 
 const statusColors: Record<string, string> = {
   'Pendiente': 'bg-yellow-100 text-yellow-800 border-yellow-200',
@@ -64,10 +61,6 @@ const statusLabels: Record<string, string> = {
 };
 
 const uniqueRegionales = ['Todos', ...regions.flatMap(r => r.subRegions ? r.subRegions.map(s => s.name) : r.name).filter(name => name !== 'General')];
-
-interface jsPDFWithAutoTable extends jsPDF {
-  autoTable: (options: UserOptions) => jsPDF;
-}
 
 function DashboardTable({ rows, onFilterChange, onExportCsv, onOpenReport }: { rows: (ViaticosData & { id: string })[], onFilterChange: (filters: { estado: string, regional: string, q: string }) => void, onExportCsv: () => void, onOpenReport: () => void }) {
     const { toast } = useToast();
@@ -125,28 +118,7 @@ function DashboardTable({ rows, onFilterChange, onExportCsv, onOpenReport }: { r
 
 
     const handleExportPdf = () => {
-        const doc = new jsPDF() as jsPDFWithAutoTable;
-        const tableData = table.getFilteredRowModel().rows.map(row => ({
-            consecutivo: row.original.consecutivo || '',
-            fecha: row.original.fecha ? format(new Date(row.original.fecha), 'yyyy-MM-dd') : '',
-            solicitante: row.original.nombreTrabajador || '',
-            regional: row.original.regional || '',
-            total: formatCurrency(calculateTotalViatico(row.original.items)),
-            estado: row.original.status || '',
-        }));
-
-        if (tableData.length === 0) {
-        toast({ title: "Sin Datos", description: "No hay datos para exportar con los filtros actuales.", variant: "default" });
-        return;
-        }
-
-        doc.text("Reporte de Viáticos", 14, 15);
-        doc.autoTable({
-            startY: 20,
-            head: [['Consecutivo', 'Fecha', 'Solicitante', 'Regional', 'Total', 'Estado']],
-            body: tableData.map(Object.values),
-        });
-        doc.save(`reporte-viaticos-${format(new Date(), 'yyyy-MM-dd')}.pdf`);
+        toast({ title: "Función no disponible", description: "La exportación a PDF ha sido deshabilitada para mejorar el rendimiento.", variant: "default" });
     };
 
     return (

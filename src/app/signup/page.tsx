@@ -1,3 +1,4 @@
+
 "use client";
 
 import React from 'react';
@@ -5,7 +6,6 @@ import { useRouter } from 'next/navigation';
 import { SignupForm } from '@/components/signup-form';
 import Image from 'next/image';
 import Link from 'next/link';
-import { motion } from 'framer-motion';
 import { AnimatedBackground } from '@/components/ui/animated-background';
 import { AnimatedParticles } from '@/components/ui/animated-particles';
 import { Button } from '@/components/ui/button';

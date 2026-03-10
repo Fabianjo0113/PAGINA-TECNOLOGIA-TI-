@@ -1,7 +1,6 @@
 
 "use client";
 
-import 'react-quill/dist/quill.snow.css';
 import React, { useState, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -17,10 +16,10 @@ import { PageHeader } from '@/components/page-header';
 import Link from 'next/link';
 import { Switch } from '@/components/ui/switch';
 import { useAuth } from '@/hooks/use-auth';
-import { QuillEditor } from '@/components/quill-editor';
 import { Label } from '@/components/ui/label';
 import { AppShell } from '@/components/app-shell';
 import { Card, CardContent } from '@/components/ui/card';
+import { Textarea } from '@/components/ui/textarea';
 
 function DocumentoPageComponent() {
     const { toast } = useToast();
@@ -107,13 +106,13 @@ function DocumentoPageComponent() {
                                 <div className="space-y-4">
                                     <FormField control={control} name="content" render={({ field }) => (
                                         <FormItem>
-                                            <FormLabel>Contenido del Documento</FormLabel>
+                                            <FormLabel>Contenido del Documento (HTML)</FormLabel>
                                             <FormControl>
-                                                <QuillEditor
-                                                    theme="snow"
+                                                <Textarea
                                                     value={field.value}
                                                     onChange={field.onChange}
-                                                    className="bg-background min-h-[400px]"
+                                                    className="bg-background min-h-[400px] font-mono"
+                                                    placeholder="Escribe el contenido HTML aquí..."
                                                 />
                                             </FormControl>
                                             <FormMessage />

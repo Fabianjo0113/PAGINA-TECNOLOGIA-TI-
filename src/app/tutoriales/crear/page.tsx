@@ -1,7 +1,6 @@
 
 "use client";
 
-import 'react-quill/dist/quill.snow.css';
 import React, { useState, useMemo } from 'react';
 import { useForm, useFieldArray } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -17,7 +16,6 @@ import { useRouter } from 'next/navigation';
 import { saveTutorial } from '@/lib/actions';
 import { PageHeader } from '@/components/page-header';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
-import { QuillEditor } from '@/components/quill-editor';
 import { AppShell } from '@/components/app-shell';
 
 function CreateTutorialPageComponent() {
@@ -72,18 +70,6 @@ function CreateTutorialPageComponent() {
         }
     };
     
-    const quillModules = useMemo(() => ({
-        toolbar: [
-            [{ 'header': [1, 2, 3, 4, false] }],
-            ['bold', 'italic', 'underline', 'strike', 'blockquote', 'code-block'],
-            [{'list': 'ordered'}, {'list': 'bullet'}, {'indent': '-1'}, {'indent': '+1'}],
-            ['link', 'image', 'video'],
-            [{ 'color': [] }, { 'background': [] }],
-            [{ 'align': [] }],
-            ['clean']
-        ],
-    }), []);
-
     return (
         <div className="w-full">
             <Form {...form}>
@@ -127,15 +113,13 @@ function CreateTutorialPageComponent() {
                                             name={`steps.${index}.content`}
                                             render={({ field }) => (
                                                 <FormItem>
-                                                    <FormLabel>Contenido del Paso</FormLabel>
+                                                    <FormLabel>Contenido del Paso (HTML)</FormLabel>
                                                     <FormControl>
-                                                        <QuillEditor
-                                                            theme="snow"
+                                                        <Textarea
                                                             value={field.value}
                                                             onChange={field.onChange}
-                                                            modules={quillModules}
-                                                            className="bg-background min-h-[250px]"
-                                                            placeholder="Escribe aquí... puedes añadir títulos, texto, listas e imágenes."
+                                                            className="bg-background min-h-[250px] font-mono"
+                                                            placeholder="<p>Escribe aquí... puedes añadir títulos, texto, listas e imágenes.</p>"
                                                         />
                                                     </FormControl>
                                                     <FormMessage />

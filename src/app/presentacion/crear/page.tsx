@@ -1,7 +1,6 @@
 
 "use client";
 
-import 'react-quill/dist/quill.snow.css';
 import React, { useState, useMemo } from 'react';
 import { useForm, useFieldArray } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -16,7 +15,6 @@ import { useRouter } from 'next/navigation';
 import { savePresentation } from '@/lib/actions';
 import { PageHeader } from '@/components/page-header';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
-import { QuillEditor } from '@/components/quill-editor';
 
 const PresentationSectionSchema = z.object({
   title: z.string().min(1, "El título de la sección es requerido."),
@@ -80,18 +78,6 @@ function CreatePresentationPageComponent() {
         }
     };
     
-    const quillModules = useMemo(() => ({
-        toolbar: [
-            [{ 'header': [1, 2, 3, 4, false] }],
-            ['bold', 'italic', 'underline', 'strike', 'blockquote', 'code-block'],
-            [{'list': 'ordered'}, {'list': 'bullet'}, {'indent': '-1'}, {'indent': '+1'}],
-            ['link', 'image', 'video'],
-            [{ 'color': [] }, { 'background': [] }],
-            [{ 'align': [] }],
-            ['clean']
-        ],
-    }), []);
-
     return (
         <div className="w-full space-y-6">
             <Form {...form}>
@@ -170,14 +156,13 @@ function CreatePresentationPageComponent() {
                                         name={`sections.${index}.content`}
                                         render={({ field }) => (
                                             <FormItem>
+                                                <FormLabel>Contenido (HTML)</FormLabel>
                                                 <FormControl>
-                                                    <QuillEditor
-                                                        theme="snow"
+                                                    <Textarea
                                                         value={field.value}
                                                         onChange={field.onChange}
-                                                        modules={quillModules}
-                                                        className="bg-background min-h-[250px]"
-                                                        placeholder="Escribe aquí... puedes añadir títulos, texto, listas e imágenes."
+                                                        className="bg-background min-h-[250px] font-mono"
+                                                        placeholder="<p>Escribe aquí... puedes añadir títulos, texto, listas e imágenes.</p>"
                                                     />
                                                 </FormControl>
                                                 <FormMessage />

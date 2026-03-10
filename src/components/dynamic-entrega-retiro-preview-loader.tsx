@@ -10,10 +10,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, Di
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { uploadPdfAndGetUrl } from '@/lib/actions';
-import { generatePdfFromHtml } from '@/lib/actions/downloads';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { EntregaRetiroPreview } from './entrega-retiro-preview';
-import { saveAs } from 'file-saver';
 
 
 interface DynamicEntregaRetiroPreviewLoaderProps {
@@ -31,45 +29,7 @@ export default function DynamicEntregaRetiroPreviewLoader({ acta }: DynamicEntre
   const [hasCopied, setHasCopied] = useState(false);
 
   const handleDownloadPdf = async () => {
-    setIsDownloading(true);
-    toast({ title: "Generando PDF...", description: "Por favor, espera." });
-
-    const { default: html2pdf } = await import('html2pdf.js');
-
-    const element = document.getElementById(`entrega-retiro-${acta.id}`);
-    if (!element) {
-        toast({ title: "Error", description: "No se encontró el contenido para generar el PDF.", variant: "destructive" });
-        setIsDownloading(false);
-        return;
-    }
-    
-    // Create a clone to avoid modifying the original element
-    const elementToPrint = element.cloneNode(true) as HTMLElement;
-    
-    const safeConsecutivo = acta.consecutivo ? acta.consecutivo.replace(/[^a-zA-Z0-9-_]/g, '_') : acta.id;
-    const opt = {
-      margin: 0.2,
-      filename: `acta-entrega-retiro-${safeConsecutivo}.pdf`,
-      image: { type: 'jpeg', quality: 0.98 },
-      html2canvas: { scale: 2, useCORS: true, logging: false },
-      jsPDF: { unit: 'in', format: 'letter', orientation: 'portrait' }
-    };
-    
-    // Temporarily append to body to ensure it's rendered for html2pdf
-    elementToPrint.style.position = 'absolute';
-    elementToPrint.style.left = '-9999px';
-    document.body.appendChild(elementToPrint);
-
-    html2pdf().from(elementToPrint).set(opt).save().then(() => {
-        setIsDownloading(false);
-        document.body.removeChild(elementToPrint);
-        toast({ title: 'PDF Generado', description: 'El acta se ha descargado correctamente.' });
-    }).catch((err: any) => {
-        setIsDownloading(false);
-        document.body.removeChild(elementToPrint);
-        toast({ title: 'Error', description: 'No se pudo generar el PDF.', variant: 'destructive' });
-        console.error(err);
-    });
+    toast({ title: "Función no disponible", description: "La exportación a PDF ha sido deshabilitada para mejorar el rendimiento del sistema.", variant: "default" });
   };
   
   const handleEmailFlow = async () => {

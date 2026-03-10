@@ -1,6 +1,6 @@
+
 "use client";
 
-import 'react-quill/dist/quill.snow.css';
 import React, { useState, useEffect, useMemo } from 'react';
 import { useForm, useFieldArray } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -17,12 +17,10 @@ import { PageHeader } from '@/components/page-header';
 import Link from 'next/link';
 import { Switch } from '@/components/ui/switch';
 import { useAuth } from '@/hooks/use-auth';
-import { QuillEditor } from '@/components/quill-editor';
 import { Label } from '@/components/ui/label';
 import Image from 'next/image';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { AppShell } from '@/components/app-shell';
-
 
 function TutorialPageComponent() {
     const { toast } = useToast();
@@ -94,18 +92,6 @@ function TutorialPageComponent() {
         }
     };
     
-    const quillModules = useMemo(() => ({
-        toolbar: [
-            [{ 'header': [1, 2, 3, 4, 5, 6, false] }],
-            ['bold', 'italic', 'underline', 'strike'],
-            [{ 'color': [] }, { 'background': [] }],
-            [{ 'list': 'ordered'}, { 'list': 'bullet' }],
-            [{ 'indent': '-1'}, { 'indent': '+1' }],
-            ['link', 'image', 'video'],
-            ['clean']
-        ],
-    }), []);
-
     if (isDataLoading) {
         return <div className="flex justify-center items-center h-64"><Loader2 className="h-8 w-8 animate-spin" /></div>;
     }
@@ -182,7 +168,7 @@ function TutorialPageComponent() {
                                                     <FormItem><FormLabel className="text-xs">URL de Imagen</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
                                                 )}/>
                                                 <FormField control={control} name={`steps.${index}.content`} render={({ field }) => (
-                                                    <FormItem><FormLabel className="text-xs">Contenido</FormLabel><FormControl><QuillEditor theme="snow" value={field.value} onChange={field.onChange} modules={quillModules} className="bg-background" /></FormControl><FormMessage /></FormItem>
+                                                  <FormItem><FormLabel className="text-xs">Contenido (HTML)</FormLabel><FormControl><Textarea value={field.value} onChange={field.onChange} className="bg-background min-h-[200px] font-mono" /></FormControl><FormMessage /></FormItem>
                                                 )}/>
                                                  <Button type="button" variant="destructive" size="sm" onClick={() => remove(index)}><Trash2 className="mr-2 h-4 w-4"/>Eliminar Paso</Button>
                                             </div>

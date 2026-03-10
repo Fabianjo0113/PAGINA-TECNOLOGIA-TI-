@@ -13,11 +13,10 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { type ColumnDef, type SortingState, type ColumnFiltersState, type VisibilityState, getCoreRowModel, getFilteredRowModel, getSortedRowModel, getPaginationRowModel, useReactTable, flexRender } from '@tanstack/react-table';
 import { Input } from '@/components/ui/input';
-import { DataTableViewOptions } from '@/components/data-table-view-options';
+import { DataTableViewOptions } from '@/components/ui/data-table-view-options';
 import { DataTableColumnHeader } from '@/components/data-table-column-header';
 import { PageHeader } from '@/components/page-header';
 import Papa from 'papaparse';
-import { saveAs } from 'file-saver';
 import { Progress } from '@/components/ui/progress';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger, DialogFooter as DialogModalFooter, DialogClose } from '@/components/ui/dialog';
 import { PersonalForm } from '@/components/personal-form';
@@ -136,7 +135,14 @@ function PlantaPersonalPageComponent() {
       });
 
       const blob = new Blob([`\uFEFF${csv}`], { type: 'text/csv;charset=utf-8;' });
-      saveAs(blob, 'planta_de_personal.csv');
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'planta_de_personal.csv';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
     };
     
     const handleConfirmImport = async () => {

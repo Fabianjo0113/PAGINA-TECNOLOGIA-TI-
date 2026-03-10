@@ -1,7 +1,6 @@
 
 "use client";
 
-import 'react-quill/dist/quill.snow.css';
 import React, { useState, useMemo } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -16,7 +15,6 @@ import { useRouter } from 'next/navigation';
 import { saveDocumento } from '@/lib/actions/documentacion';
 import { PageHeader } from '@/components/page-header';
 import { Card, CardContent, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
-import { QuillEditor } from '@/components/quill-editor';
 import { AppShell } from '@/components/app-shell';
 
 function CreateDocumentoPageComponent() {
@@ -94,12 +92,13 @@ function CreateDocumentoPageComponent() {
                                         name="content"
                                         render={({ field }) => (
                                             <FormItem>
+                                                <FormLabel>Contenido (HTML)</FormLabel>
                                                 <FormControl>
-                                                    <QuillEditor
-                                                        theme="snow"
+                                                    <Textarea
                                                         value={field.value}
                                                         onChange={field.onChange}
-                                                        className="bg-background min-h-[400px]"
+                                                        className="bg-background min-h-[400px] font-mono"
+                                                        placeholder="<p>Empieza a escribir aquí...</p>"
                                                     />
                                                 </FormControl>
                                                 <FormMessage />

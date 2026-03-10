@@ -8,86 +8,10 @@ import { ArrowLeft, GitBranch, Layers, BrainCircuit, Puzzle, BarChart2, GanttCha
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { PageHeader } from "@/components/page-header";
 import { useEffect, useRef, useState } from "react";
-import mermaid from "mermaid";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/ui/badge";
 
-const architectureDiagram = `
-graph LR
-    subgraph "Usuario Final"
-        A(Técnico / Gestor)
-    end
-
-    subgraph "Plataforma Central"
-        B[Portal de Soporte y Operaciones<br><span class='text-xs font-normal text-gray-500'>Fireestudio (Next.js/React)</span>]
-    end
-
-    subgraph "Backend y Servicios (Google Cloud)"
-        C[Firebase Authentication<br><span class='text-xs font-normal text-gray-500'>SSO Corporativo</span>]
-        D[Cloud Firestore<br><span class='text-xs font-normal text-gray-500'>Base de Datos NoSQL</span>]
-        E[Cloud Storage<br><span class='text-xs font-normal text-gray-500'>Archivos, Firmas, PDFs</span>]
-        F[Cloud Functions<br><span class='text-xs font-normal text-gray-500'>Automatizaciones</span>]
-    end
-    
-    subgraph "Integraciones Externas"
-        G[Jira Service Management<br><span class='text-xs font-normal text-gray-500'>Gestión de Tickets</span>]
-        H[Google Workspace<br><span class='text-xs font-normal text-gray-500'>Colaboración (Opcional)</span>]
-        I[BigQuery<br><span class='text-xs font-normal text-gray-500'>Analítica Avanzada</span>]
-    end
-
-    A -- Accede a --> B
-    B -- Autentica con --> C
-    B -- Lee/Escribe datos en --> D
-    B -- Almacena archivos en --> E
-    D -- Dispara (triggers) --> F
-    F -- Sincroniza con --> G
-    F -- Genera reportes a --> H
-    D -- Exporta datos a --> I
-`;
-
-const workflowDiagram = `
-graph TD
-    subgraph "Flujo Operativo Estándar"
-        A[Inicio: Tarea de Mantenimiento] --> B{Busca Equipo en Portal};
-        B -- Cédula o Serial --> C[Inventario General];
-        C -- Datos del Equipo --> D[Crear/Editar Acta de Mantenimiento];
-        D -- Registra Actividad --> E{¿Requiere Traslado?};
-        E -- Sí --> F[Generar Guía de Remisión];
-        E -- No --> G[Finalizar y Firmar Acta];
-        F -- Confirma Recepción --> G;
-        G -- Actualización Automática --> C;
-    end
-`;
-
 export default function ProyectoTIPresentationPage() {
-    const [loadingArch, setLoadingArch] = useState(true);
-    const [loadingFlow, setLoadingFlow] = useState(true);
-    const archDiagramRef = useRef<HTMLDivElement>(null);
-    const flowDiagramRef = useRef<HTMLDivElement>(null);
-    
-    useEffect(() => {
-        mermaid.initialize({ startOnLoad: false, theme: 'base', themeVariables: { primaryColor: '#f0f2f5', primaryTextColor: '#1f2937', lineColor: '#3b82f6', textColor: '#1f2937' } });
-        
-        const renderDiagram = async (ref: React.RefObject<HTMLDivElement>, definition: string, id: string, setLoading: (loading: boolean) => void) => {
-            if (ref.current) {
-                try {
-                    const { svg } = await mermaid.render(id, definition);
-                    if (ref.current) ref.current.innerHTML = svg;
-                } catch (error) {
-                    console.error(`Error rendering mermaid diagram ${id}:`, error);
-                    if (ref.current) ref.current.innerHTML = '<p class="text-destructive">Error al cargar diagrama.</p>';
-                } finally {
-                    setLoading(false);
-                }
-            }
-        };
-        
-        const timer1 = setTimeout(() => renderDiagram(archDiagramRef, architectureDiagram, 'arch-diag', setLoadingArch), 100);
-        const timer2 = setTimeout(() => renderDiagram(flowDiagramRef, workflowDiagram, 'flow-diag', setLoadingFlow), 100);
-
-        return () => { clearTimeout(timer1); clearTimeout(timer2); };
-    }, []);
-
     return (
         <div className="w-full space-y-6">
             <PageHeader 
@@ -126,13 +50,13 @@ export default function ProyectoTIPresentationPage() {
                        <Card>
                            <CardHeader><CardTitle className="flex items-center gap-2"><BrainCircuit/> Arquitectura de la Solución</CardTitle></CardHeader>
                            <CardContent className="flex justify-center items-center p-4 bg-gray-50 rounded-b-lg">
-                                {loadingArch ? <Skeleton className="h-[400px] w-full" /> : <div ref={archDiagramRef} className="w-full mermaid-container" />}
+                               <Skeleton className="h-[400px] w-full" />
                            </CardContent>
                        </Card>
                         <Card>
                            <CardHeader><CardTitle className="flex items-center gap-2"><GitBranch/> Flujo de Trabajo Operativo</CardTitle></CardHeader>
                            <CardContent className="flex justify-center items-center p-4 bg-gray-50 rounded-b-lg">
-                                {loadingFlow ? <Skeleton className="h-[400px] w-full" /> : <div ref={flowDiagramRef} className="w-full mermaid-container" />}
+                               <Skeleton className="h-[400px] w-full" />
                            </CardContent>
                        </Card>
                     </AccordionContent>

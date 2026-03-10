@@ -1,7 +1,7 @@
+
 "use client";
 
-import { useEffect, useState, useRef } from 'react';
-import mermaid from 'mermaid';
+import { useEffect, useRef, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
@@ -22,56 +22,7 @@ graph TD
     I --> G;
 `;
 
-mermaid.initialize({
-  startOnLoad: false,
-  theme: 'base',
-  themeVariables: {
-    background: '#ffffff',
-    primaryColor: '#F8F9FA', 
-    primaryTextColor: '#1C2B3A', 
-    primaryBorderColor: '#DEE2E6', 
-    lineColor: '#3B82F6', 
-    textColor: '#030712', 
-    fontSize: '14px',
-    clusterBkg: '#FFFFFF', 
-    clusterBorder: '#DEE2E6', 
-  }
-});
-
 export default function CursoInduccionPresentationPage() {
-    const [loadingDiagram, setLoadingDiagram] = useState(true);
-    const diagramRef = useRef<HTMLDivElement>(null);
-
-    useEffect(() => {
-        let isMounted = true;
-        const diagramId = 'curso-flowchart-svg';
-        async function renderDiagram() {
-          if (diagramRef.current && isMounted) {
-            diagramRef.current.innerHTML = ''; // Limpiar antes de renderizar
-            try {
-              const { svg } = await mermaid.render(diagramId, flowchartDefinition);
-              if(isMounted && diagramRef.current) {
-                diagramRef.current.innerHTML = svg;
-              }
-            } catch (error) {
-              console.error("Error rendering mermaid diagram:", error);
-               if(isMounted && diagramRef.current) {
-                diagramRef.current.innerHTML = '<p class="text-destructive">Error al cargar el diagrama.</p>';
-              }
-            } finally {
-              if (isMounted) {
-                setLoadingDiagram(false);
-              }
-            }
-          }
-        }
-        const timer = setTimeout(renderDiagram, 100);
-        return () => {
-            isMounted = false;
-            clearTimeout(timer);
-        };
-    }, []);
-
     return (
         <div className="w-full space-y-6">
             <div className="flex justify-between items-center">
@@ -98,11 +49,7 @@ export default function CursoInduccionPresentationPage() {
                     <CardTitle className="flex items-center gap-2"><Workflow className="text-primary"/><span>Flujo del Aprendizaje</span></CardTitle>
                 </CardHeader>
                 <CardContent className="flex justify-center items-center p-6 bg-gray-50 rounded-b-lg">
-                    {loadingDiagram ? (
-                        <Skeleton className="h-[400px] w-full" />
-                    ) : (
-                        <div ref={diagramRef} className="w-full mermaid-container" />
-                    )}
+                    <Skeleton className="h-[400px] w-full" />
                 </CardContent>
             </Card>
 

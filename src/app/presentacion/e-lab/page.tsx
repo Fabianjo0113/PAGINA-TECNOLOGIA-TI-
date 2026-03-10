@@ -8,75 +8,9 @@ import { ArrowLeft, Workflow, BookOpen, Database, ShoppingCart, Settings, CheckC
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { PageHeader } from "@/components/page-header";
 import { useEffect, useRef, useState } from "react";
-import mermaid from "mermaid";
 import { Skeleton } from "@/components/ui/skeleton";
 
-const workflowDiagram = `
-graph TD
-    subgraph "Flujo del Técnico"
-        A[Explorar Catálogo en /elab] --> B{Selecciona Producto};
-        B --> C[Añadir al Carrito];
-        C --> D[Ir a /cart];
-        D --> E[Proceder a /checkout];
-        E --> F[Completar Formulario de Envío y Nº Caso];
-        F --> G[Confirmar Pedido];
-    end
-
-    subgraph "Proceso del Sistema (Backend)"
-        G -- Llama a --> H(Server Action: saveOrder);
-        H -- Valida stock --> I{Stock Suficiente?};
-        I -- Sí --> J[Crea Documento 'Order'];
-        J --> K[Reduce el stock del Producto];
-        I -- No --> L[Retorna Error al Usuario];
-    end
-
-    subgraph "Flujo del Administrador"
-        M[Admin revisa Pedido en /admin/elab/orders] --> N{Procesar Pedido};
-        N --> O[Cambia Estado a "Despachado"];
-        O -- Dispara --> P(Server Action: updateOrderStatus);
-        P -- Crea Guía de Remisión --> Q[Redirige a /remisiones/[id]/edit];
-    end
-`;
-
 export default function ElabPresentationPage() {
-    const [loadingDiagram, setLoadingDiagram] = useState(true);
-    const diagramRef = useRef<HTMLDivElement>(null);
-    
-    useEffect(() => {
-        mermaid.initialize({
-            startOnLoad: false,
-            theme: 'base',
-            themeVariables: {
-              background: '#ffffff',
-              primaryColor: '#F8F9FA', 
-              primaryTextColor: '#1C2B3A', 
-              primaryBorderColor: '#DEE2E6', 
-              lineColor: '#3B82F6', 
-              textColor: '#030712', 
-              fontSize: '14px',
-              clusterBkg: '#FFFFFF', 
-              clusterBorder: '#DEE2E6', 
-            }
-        });
-
-        const renderDiagram = async () => {
-            if (diagramRef.current) {
-                try {
-                    const { svg } = await mermaid.render('workflow-diagram-elab-svg', workflowDiagram);
-                    diagramRef.current.innerHTML = svg;
-                } catch (error) {
-                    console.error("Error rendering mermaid diagram:", error);
-                    if (diagramRef.current) diagramRef.current.innerHTML = '<p class="text-destructive">Error al cargar el diagrama.</p>';
-                } finally {
-                    setLoadingDiagram(false);
-                }
-            }
-        };
-        
-        const timer = setTimeout(renderDiagram, 100);
-        return () => clearTimeout(timer);
-    }, []);
-
     return (
         <div className="w-full space-y-6">
             <PageHeader 
@@ -105,11 +39,7 @@ export default function ElabPresentationPage() {
                         <Card>
                             <CardHeader><CardTitle className="flex items-center gap-2"><Workflow className="text-primary"/><span>Diagrama de Flujo</span></CardTitle></CardHeader>
                             <CardContent className="flex justify-center items-center p-6 bg-gray-50 rounded-b-lg">
-                                {loadingDiagram ? (
-                                    <Skeleton className="h-[400px] w-full" />
-                                ) : (
-                                    <div ref={diagramRef} className="w-full mermaid-container" />
-                                )}
+                                <Skeleton className="h-[400px] w-full" />
                             </CardContent>
                         </Card>
                         <Card>
