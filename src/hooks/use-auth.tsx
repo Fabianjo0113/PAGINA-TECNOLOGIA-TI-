@@ -2,7 +2,7 @@
 "use client";
 
 import React, { createContext, useContext, useState, useEffect, ReactNode, useMemo, useCallback } from 'react';
-import { onAuthStateChanged, signOut, type User, type Auth } from 'firebase/auth';
+import { onAuthStateChanged, signOut, type User } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
 import { getUserProfile, getRolesAndPermissions, ensureUserProfileExists } from '@/lib/actions/users';
 import type { UserProfileData, RoleData, Permission } from '@/lib/schema';
@@ -10,8 +10,16 @@ import { Loader } from '@/components/loader';
 
 const ADMIN_EMAIL = 'soporteti.mutualser@gmail.com';
 
+// Define a serializable, plain object for the user state
+interface SimpleUser {
+    uid: string;
+    email: string | null;
+    displayName: string | null;
+    photoURL: string | null;
+}
+
 interface AuthContextType {
-    user: User | null;
+    user: SimpleUser | null; // Use the simple, serializable user type
     userProfile: UserProfileData | null;
     loading: boolean;
     logout: () => void;
@@ -21,7 +29,7 @@ interface AuthContextType {
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-    const [user, setUser] = useState<User | null>(null);
+    const [user, setUser] = useState<SimpleUser | null>(null); // State holds the simple user object
     const [userProfile, setUserProfile] = useState<UserProfileData | null>(null);
     const [userLoading, setUserLoading] = useState(true);
     const [rolesLoading, setRolesLoading] = useState(true);
@@ -40,12 +48,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     
     // Listen for auth state changes
     useEffect(() => {
-        const unsubscribe = onAuthStateChanged(auth, async (user) => {
+        const unsubscribe = onAuthStateChanged(auth, async (firebaseUser: User | null) => { // The listener receives the full Firebase User
             setUserLoading(true);
-            if (user) {
-                setUser(user);
-                await ensureUserProfileExists(user); // Ensure profile exists before getting it
-                const profile = await getUserProfile(user.uid);
+            if (firebaseUser) {
+                // Create a plain, serializable object from the Firebase User
+                const simpleUser: SimpleUser = {
+                    uid: firebaseUser.uid,
+                    email: firebaseUser.email,
+                    displayName: firebaseUser.displayName,
+                    photoURL: firebaseUser.photoURL,
+                };
+                setUser(simpleUser); // Store the simple object in state
+
+                await ensureUserProfileExists(firebaseUser); // This can still use the full firebaseUser object
+                const profile = await getUserProfile(firebaseUser.uid);
                 setUserProfile(profile);
             } else {
                 setUser(null);
