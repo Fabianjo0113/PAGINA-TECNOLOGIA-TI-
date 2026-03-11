@@ -40,7 +40,7 @@ service cloud.firestore {
     }
 
     match /users/{userId} {
-      allow list: if isAuthenticated();
+      allow list: if isAdmin();
       allow read: if isAuthenticated();
       allow write: if isOwner(userId) || isAdmin();
     }
@@ -199,3 +199,5 @@ service cloud.firestore {
     }
   }
 }
+
+    
