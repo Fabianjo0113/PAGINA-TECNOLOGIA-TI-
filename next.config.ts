@@ -1,4 +1,3 @@
-
 import type {NextConfig} from 'next';
 
 const nextConfig: NextConfig = {
@@ -44,6 +43,19 @@ const nextConfig: NextConfig = {
         hostname: 'images.weserv.nl',
       },
     ],
+  },
+  webpack: (config, { isServer }) => {
+    // This is to handle libraries with Node.js dependencies on the client-side.
+    if (!isServer) {
+      config.resolve.fallback = {
+        ...config.resolve.fallback,
+        fs: false,
+        child_process: false,
+        net: false,
+        tls: false,
+      };
+    }
+    return config;
   },
 };
 
