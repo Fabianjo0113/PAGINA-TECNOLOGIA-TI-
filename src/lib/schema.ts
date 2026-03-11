@@ -538,7 +538,7 @@ export const ViaticosDataSchema = z.object({
     dependencia: z.string().min(1, 'La dependencia es requerida.'),
     nombreSuperior: z.string().min(1, 'El nombre del superior es requerido.'),
     cargoSuperior: z.string().min(1, 'El cargo del superior es requerido.'),
-    ciudadMunicipio: z.string().min(1, 'La ciudad/municipio es requerido.'),
+    ciudadMunicipio: z.string().min(1, 'La ciudad/municipio es requerida.'),
     regional: z.string().min(1, 'La regional es requerida.'),
     descripcion: z.string().min(1, 'La descripción es requerida.'),
     items: z.array(ViaticoItemSchema).min(1, "Debe haber al menos un item en el itinerario."),
@@ -570,3 +570,40 @@ export const ViaticosDataSchema = z.object({
     fechaAnulado: dateOrString,
 });
 export type ViaticosData = z.infer<typeof ViaticosDataSchema>;
+
+
+export const UserProfileSchema = z.object({
+  id: z.string().optional(),
+  email: z.string().email(),
+  displayName: z.string().nullable().optional(),
+  photoURL: z.string().url().nullable().optional(),
+  firstName: z.string().nullable().optional(),
+  lastName: z.string().nullable().optional(),
+  role: z.array(z.string()).optional(),
+  individualPermissions: z.array(z.string()).optional(),
+  cargo: z.string().nullable().optional(),
+  regional: z.string().nullable().optional(),
+  location: z.string().nullable().optional(),
+  dependencia: z.string().nullable().optional(),
+  nombreSuperior: z.string().nullable().optional(),
+  cargoSuperior: z.string().nullable().optional(),
+  documentoIdentidad: z.string().nullable().optional(),
+  phoneNumber: z.string().nullable().optional(),
+  createdAt: dateOrString,
+});
+export type UserProfileData = z.infer<typeof UserProfileSchema>;
+
+export const RoleSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  description: z.string().optional(),
+  permissions: z.array(z.string()),
+});
+export type RoleData = z.infer<typeof RoleSchema>;
+
+export const PermissionSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  description: z.string(),
+});
+export type Permission = z.infer<typeof PermissionSchema>;
