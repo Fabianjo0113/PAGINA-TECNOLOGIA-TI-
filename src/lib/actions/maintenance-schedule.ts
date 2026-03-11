@@ -1,4 +1,5 @@
 
+
 'use server';
 
 import { db } from '@/lib/firebase';
@@ -115,7 +116,7 @@ export async function saveMaintenanceVisit(task: Omit<MantenimientoProgramadoDat
  * Retrieves all scheduled maintenance tasks from Firestore, sorted by date.
  * @returns {Promise<(MantenimientoProgramadoData & { id: string })[]>} A promise that resolves to an array of scheduled maintenance tasks.
  */
-export async function getMaintenanceVisits(): Promise<(MantenimientoProgramadoData & { id: string })[]> {
+export async function getMantenimientosProgramados(): Promise<(MantenimientoProgramadoData & { id: string })[]> {
     try {
         const q = query(collection(db, 'maintenanceVisits'));
         const querySnapshot = await getDocs(q);
