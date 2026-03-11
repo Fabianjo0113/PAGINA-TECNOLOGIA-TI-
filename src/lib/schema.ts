@@ -203,6 +203,82 @@ export const MaintenancePlanSchema = z.object({
 });
 export type MaintenancePlan = z.infer<typeof MaintenancePlanSchema>;
 
+export const DispositivoAdicionalSchema = z.object({
+    tipo: z.string().optional(),
+    marca: z.string().optional(),
+    modelo: z.string().optional(),
+    serial: z.string().optional(),
+    placa: z.string().optional(),
+});
+export type DispositivoAdicionalData = z.infer<typeof DispositivoAdicionalSchema>;
+
+export const InventarioEquipoSchema = z.object({
+  id: z.string().optional(),
+  nombre: z.string().optional(), // Legacy, use nombreEquipo
+  nombreEquipo: z.string().min(1, 'El nombre del equipo es requerido.'),
+  serial: z.string().optional(),
+  placa: z.string().optional(),
+  tipo: z.string().optional(),
+  marca: z.string().optional(),
+  modelo: z.string().optional(),
+  estado: z.string().optional(),
+  usuarioAsignado: z.string().optional(),
+  cedula: z.string().optional(),
+  ubicacion: z.string().optional(),
+  regional: z.string().optional(),
+  area: z.string().optional(),
+  padreId: z.string().nullable().optional(),
+  dispositivosAdicionales: z.array(DispositivoAdicionalSchema).optional(),
+  
+  // Specs
+  processorType: z.string().optional(),
+  memoria: z.string().optional(),
+  discoDuro: z.string().optional(),
+  sistemaOperativo: z.string().optional(),
+  ip: z.string().optional(),
+  macAddress: z.string().optional(),
+
+  // Control
+  fechaCompra: dateOrString.optional(),
+  fechaGarantia: dateOrString.optional(),
+  
+  // Mobile data
+  imei: z.string().optional(),
+  pin: z.string().optional(),
+  correo_asociado: z.string().optional(),
+  
+  // Tracking
+  ultimoLogin: dateOrString.optional(),
+  ultimoArranque: dateOrString.optional(),
+  ultimoEscaneo: dateOrString.optional(),
+  fechaInstalacion: dateOrString.optional(),
+
+  // Other
+  observaciones: z.string().optional(),
+  fotoUrl: z.string().url().optional().or(z.literal('')),
+  fechaEvidencia: dateOrString.optional(),
+  activoFijo: z.string().optional(),
+  email: z.string().optional(),
+
+  // Stock/Store related (for dual-purpose items)
+  stock: z.number().optional(),
+  price: z.number().optional(),
+  purchasePrice: z.number().optional(),
+  category: z.string().optional(),
+  condition: z.string().optional(),
+  origen: z.string().optional(),
+  codigo: z.string().optional(),
+
+  // Timestamps
+  createdAt: dateOrString.optional(),
+  updatedAt: dateOrString.optional(),
+  lastMaintenanceDate: dateOrString.optional(),
+});
+
+export type InventarioEquipoData = z.infer<typeof InventarioEquipoSchema>;
+
+export const PartialInventarioEquipoSchema = InventarioEquipoSchema.partial();
+
 export const hardwareSoftwareTasksList = [
   'MANTENIMIENTO GENERAL (SOPLADO DE COMPONENTES DE HARDWARE)',
   'COMPROBACION DE CONEXION DE PERIFERICOS',
