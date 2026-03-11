@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useState } from 'react';
@@ -6,8 +7,8 @@ import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { createUserWithEmailAndPassword, updateProfile } from 'firebase/auth';
-import { auth } from '@/lib/firebase';
+import { initializeApp, deleteApp } from 'firebase/app';
+import { getAuth, createUserWithEmailAndPassword, updateProfile } from 'firebase/auth';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -19,6 +20,7 @@ import Image from 'next/image';
 import { AnimatedBackground } from '@/components/ui/animated-background';
 import { AnimatedParticles } from '@/components/ui/animated-particles';
 import type { UserProfileData } from '@/lib/schema';
+import { firebaseConfig } from '@/firebase/config';
 
 
 const ADMIN_EMAIL = 'soporteti.mutualser@gmail.com';
@@ -55,8 +57,12 @@ export function SignupForm({ onSignupSuccess }: SignupFormProps) {
 
   const onSubmit = async (data: SignupFormValues) => {
     setIsLoading(true);
+    const tempAppName = `temp-signup-${Date.now()}`;
+    const tempApp = initializeApp(firebaseConfig, tempAppName);
+
     try {
-      const userCredential = await createUserWithEmailAndPassword(auth, data.email, data.password);
+      const tempAuth = getAuth(tempApp);
+      const userCredential = await createUserWithEmailAndPassword(tempAuth, data.email, data.password);
       const user = userCredential.user;
 
       const personalData = await findPersonalByEmail(user.email!);
@@ -122,6 +128,7 @@ export function SignupForm({ onSignupSuccess }: SignupFormProps) {
       });
     } finally {
       setIsLoading(false);
+      await deleteApp(tempApp);
     }
   };
 
