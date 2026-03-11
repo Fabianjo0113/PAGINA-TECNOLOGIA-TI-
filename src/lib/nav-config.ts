@@ -1,5 +1,6 @@
 
-import { Home, Package, Truck, Wrench, FileText, User, Users, Settings, Briefcase, BarChart, DollarSign, ShoppingCart, KeyRound, LandPlot, Building, ClipboardCheck, Recycle, Shield, ArrowLeftRight, PackagePlus, PackageMinus, Handshake, Plane, List, UserPlus, FileUp, FileDown, Bot, Workflow, BrainCircuit, BookOpen, Calendar, Map, FileSignature, FileHeart, FileClock, ShoppingBag, FolderGit2, MapPinned } from 'lucide-react';
+
+import { Home, Package, Truck, Wrench, FileText, User, Users, Settings, Briefcase, BarChart, DollarSign, ShoppingCart, KeyRound, LandPlot, Building, ClipboardCheck, Recycle, Shield, ArrowLeftRight, PackagePlus, PackageMinus, Handshake, Plane, List, UserPlus, FileUp, FileDown, Bot, Workflow, BrainCircuit, BookOpen, Calendar, Map, FileSignature, FileHeart, FileClock, ShoppingBag, FolderGit2, MapPinned, Inbox } from 'lucide-react';
 
 export const navConfig = [
     { label: 'Dashboard Principal', href: '/dashboard', icon: 'LayoutDashboard', permissions: 'view:dashboard' },
@@ -112,6 +113,19 @@ export const navConfig = [
                     { label: 'Inventario General', href: '/inventario', permissions: 'view:inventory' },
                     { label: 'Inventario Telco', href: '/inventario/telecom', permissions: 'view:inventory:telecom' },
                     { label: 'Cronograma de Mantenimiento', href: '/inventario?view=schedule', permissions: 'view:inventory:schedule' },
+                ]
+            },
+            {
+                label: 'Bodega Administrativa',
+                icon: 'Inbox',
+                permissions: 'group:bodega',
+                subItems: [
+                    { label: 'Gestión de Inventario', href: '/bodega', permissions: 'manage:bodega' },
+                    { label: 'Solicitar Artículos', href: '/bodega/solicitud', permissions: 'create:bodega_solicitud' },
+                    { label: 'Mis Solicitudes', href: '/bodega/mis-solicitudes', permissions: 'view:bodega_solicitud' },
+                    { label: 'Aprobar Solicitudes', href: '/bodega/gestion', permissions: 'approve:bodega_solicitud' },
+                    { label: 'Historial de Movimientos', href: '/bodega/historial', permissions: 'view:bodega_historial' },
+                    { label: 'Informes', href: '/bodega/informes', permissions: 'view:bodega_informes' },
                 ]
             },
             {
