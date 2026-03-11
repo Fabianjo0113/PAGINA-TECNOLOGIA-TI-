@@ -55,6 +55,17 @@ const nextConfig: NextConfig = {
         tls: false,
       };
     }
+    
+    // This rule is to handle the html2pdf.js library correctly
+    config.module.rules.push({
+      test: /html2pdf\.js$/,
+      loader: 'string-replace-loader',
+      options: {
+        search: 'form.ownerDocument.body',
+        replace: 'document.body',
+      },
+    });
+
     return config;
   },
 };
