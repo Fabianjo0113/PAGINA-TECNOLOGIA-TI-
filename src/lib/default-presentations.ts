@@ -13,7 +13,7 @@ export const defaultPresentations = [
         title: 'Visión Integral y Manual de Funcionalidades', 
         slug: 'vision-del-proyecto', 
         description: 'Un recorrido exhaustivo por cada módulo del portal, explicando su propósito, funcionalidades y el valor que aporta a la organización.',
-        createdAt: new Date('2024-07-19'),
+        createdAt: new Date('2024-07-23'),
     },
     { 
         id: 'vision-y-roadmap', 
@@ -100,7 +100,7 @@ export const defaultPresentations = [
     },
     { 
         id: 'migracion-firebase', 
-        title: 'Análisis de Proyecto: Portal de Soporte TI', 
+        title: 'Análisis de Proyecto: Portal de Soporte y Operaciones TI', 
         slug: 'migracion-firebase', 
         description: 'El caso de negocio, arquitectura y roadmap para la digitalización de operaciones.',
         createdAt: new Date('2024-07-18'),
