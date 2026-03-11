@@ -17,6 +17,7 @@ import Image from 'next/image';
 import { AnimatedParticles } from '@/components/ui/animated-particles';
 import { initiateEmailSignIn, onAuthUIError } from '@/firebase/non-blocking-login';
 import { AnimatedBackground } from '@/components/ui/animated-background';
+import { auth } from '@/lib/firebase';
 
 const loginSchema = z.object({
   email: z.string().email("Por favor, introduce un correo válido."),
@@ -27,7 +28,7 @@ type LoginFormValues = z.infer<typeof loginSchema>;
 
 export default function LoginPage() {
   const router = useRouter();
-  const { user, loading, auth } = useAuth();
+  const { user, loading } = useAuth();
   const [authError, setAuthError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);

@@ -16,7 +16,6 @@ interface AuthContextType {
     loading: boolean;
     logout: () => void;
     userPermissions: Set<string>;
-    auth: Auth;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -97,7 +96,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const loading = userLoading || rolesLoading;
 
     return (
-        <AuthContext.Provider value={{ user, userProfile, loading, logout, userPermissions, auth }}>
+        <AuthContext.Provider value={{ user, userProfile, loading, logout, userPermissions }}>
             {children}
         </AuthContext.Provider>
     );
