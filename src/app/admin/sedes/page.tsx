@@ -41,6 +41,7 @@ import { Label } from '@/components/ui/label';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { cn } from '@/lib/utils';
 import { motion } from 'framer-motion';
+import { useAuth } from '@/hooks/use-auth';
 
 function SedeCard({ sede, onSelect, onEdit, onDelete }: { sede: SedeData & { id: string }, onSelect: () => void, onEdit: () => void, onDelete: () => void }) {
     return (
@@ -118,6 +119,7 @@ function GestionSedesPageComponent() {
     const [sedeToDelete, setSedeToDelete] = useState<(SedeData & { id: string | 'multiple' }) | null>(null);
     const { toast } = useToast();
     const [selectedSede, setSelectedSede] = useState<(SedeData & { id: string }) | null>(null);
+    const { userProfile } = useAuth();
 
     // Table states
     const [sorting, setSorting] = useState<SortingState>([]);
@@ -138,13 +140,24 @@ function GestionSedesPageComponent() {
     const fetchSedes = useCallback(async () => {
         setLoading(true);
         const data = await getSedes();
-        setSedes(data);
+        if (userProfile) {
+            if (userProfile.role?.includes('admin')) {
+                setSedes(data);
+            } else if (userProfile.regional) {
+                const userSedes = data.filter(s => s.regional === userProfile.regional);
+                setSedes(userSedes);
+            } else {
+                setSedes([]);
+            }
+        }
         setLoading(false);
-    }, []);
+    }, [userProfile]);
 
     useEffect(() => {
-        fetchSedes();
-    }, [fetchSedes]);
+        if (userProfile) {
+            fetchSedes();
+        }
+    }, [fetchSedes, userProfile]);
 
     const handleSave = async (data: SedeData) => {
         setIsSaving(true);
