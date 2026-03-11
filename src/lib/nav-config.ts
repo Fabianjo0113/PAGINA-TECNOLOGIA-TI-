@@ -1,7 +1,14 @@
-import { Home, Package, Truck, Wrench, FileText, User, Users, Settings, Briefcase, BarChart, DollarSign, ShoppingCart, KeyRound, LandPlot, Building, ClipboardCheck, Recycle, Shield, ArrowLeftRight, PackagePlus, PackageMinus, Handshake, Plane, List, UserPlus, FileUp, FileDown, Bot, Workflow, BrainCircuit, BookOpen, Calendar, Map, FileSignature, FileHeart, FileClock, ShoppingBag, FolderGit2 } from 'lucide-react';
+
+import { Home, Package, Truck, Wrench, FileText, User, Users, Settings, Briefcase, BarChart, DollarSign, ShoppingCart, KeyRound, LandPlot, Building, ClipboardCheck, Recycle, Shield, ArrowLeftRight, PackagePlus, PackageMinus, Handshake, Plane, List, UserPlus, FileUp, FileDown, Bot, Workflow, BrainCircuit, BookOpen, Calendar, Map, FileSignature, FileHeart, FileClock, ShoppingBag, FolderGit2, MapPinned } from 'lucide-react';
 
 export const navConfig = [
     { label: 'Dashboard Principal', href: '/dashboard', icon: 'LayoutDashboard', permissions: 'view:dashboard' },
+    {
+        label: 'Portal Regional',
+        icon: 'MapPinned',
+        href: '/portal-regional',
+        permissions: 'view:portal-regional',
+    },
     {
         label: 'Operaciones',
         icon: 'Wrench',
