@@ -1,3 +1,4 @@
+
 import { z } from 'zod';
 import { Timestamp } from 'firebase/firestore';
 
@@ -508,3 +509,64 @@ export const TaskSchema = z.object({
   peripheralSerial: z.string().nullable().optional(),
 });
 export type TaskData = z.infer<typeof TaskSchema>;
+
+export const ViaticoItemSchema = z.object({
+    fechaSalida: dateOrString.optional(),
+    fechaRetorno: dateOrString.optional(),
+    origen: z.string().optional(),
+    destino: z.string().min(1, "El destino es requerido."),
+    transporteIntermunicipal: z.number().optional().default(0),
+    transporteUrbano: z.number().optional().default(0),
+    viaticoPernoctado: z.number().optional().default(0),
+    viaticosSinPernotar: z.number().optional().default(0),
+    alimentacion: z.number().optional().default(0),
+    aplicaHotel: z.boolean().optional().default(false),
+    aplicaAlimentacion: z.boolean().optional().default(false),
+    aplicaTransporte: z.boolean().optional().default(false),
+    aplicaViaticoSinPernotar: z.boolean().optional().default(false),
+    aplicaTransporteAereo: z.boolean().optional().default(false),
+});
+export type ViaticoItem = z.infer<typeof ViaticoItemSchema>;
+
+export const ViaticosDataSchema = z.object({
+    id: z.string().optional(),
+    consecutivo: z.string().optional(),
+    fecha: dateOrString.refine(val => val !== undefined, { message: "La fecha es requerida." }),
+    nombreTrabajador: z.string().min(1, 'El nombre es requerido.'),
+    documentoIdentidad: z.string().min(1, 'El documento es requerido.'),
+    cargo: z.string().min(1, 'El cargo es requerido.'),
+    dependencia: z.string().min(1, 'La dependencia es requerida.'),
+    nombreSuperior: z.string().min(1, 'El nombre del superior es requerido.'),
+    cargoSuperior: z.string().min(1, 'El cargo del superior es requerido.'),
+    ciudadMunicipio: z.string().min(1, 'La ciudad/municipio es requerido.'),
+    regional: z.string().min(1, 'La regional es requerida.'),
+    descripcion: z.string().min(1, 'La descripción es requerida.'),
+    items: z.array(ViaticoItemSchema).min(1, "Debe haber al menos un item en el itinerario."),
+    valorEnLetras: z.string().min(1, 'El valor en letras es requerido.'),
+    status: z.enum(['Pendiente', 'Aprobado por Lider', 'Aprobado por Gerencia', 'Rechazado', 'Programado', 'Pagado', 'Anulado', 'Aprobado (Pendiente)']).optional().default('Pendiente'),
+    sourceTaskId: z.string().optional(),
+    createdAt: dateOrString,
+    equipoSerial: z.string().optional(),
+    horaEvento: z.string().optional(),
+
+    // Signatures and approvals
+    firmaSolicitanteNombre: z.string().optional(),
+    firmaSolicitanteFirma: z.string().optional(),
+    firmaAutorizaFirma: z.string().optional(),
+    firmaAutorizaNombre: z.string().optional(),
+    aprobadoPorLiderNombre: z.string().optional(),
+    aprobadoPorLiderFirma: z.string().optional(),
+    fechaAprobadoLider: dateOrString,
+    aprobadoPorGerenciaNombre: z.string().optional(),
+    aprobadoPorGerenciaFirma: z.string().optional(),
+    fechaAprobadoGerencia: dateOrString,
+    programadoPorNombre: z.string().optional(),
+    fechaProgramado: dateOrString,
+    fechaProgramadaPago: dateOrString,
+    pagadoPorNombre: z.string().optional(),
+    fechaPagado: dateOrString,
+    rejectionReason: z.string().optional(),
+    anuladoPorNombre: z.string().optional(),
+    fechaAnulado: dateOrString,
+});
+export type ViaticosData = z.infer<typeof ViaticosDataSchema>;
