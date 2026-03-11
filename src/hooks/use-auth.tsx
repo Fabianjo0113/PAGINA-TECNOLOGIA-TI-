@@ -60,7 +60,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
                 };
                 setUser(simpleUser); // Store the simple object in state
 
-                await ensureUserProfileExists(firebaseUser);
+                await ensureUserProfileExists(simpleUser);
                 const profile = await getUserProfile(firebaseUser.uid);
                 setUserProfile(profile);
             } else {
@@ -81,7 +81,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             return Array.from(permissions);
         }
         
-        if (!userProfile || !allRoles.length) return Array.from(permissions);
+        if (!userProfile || !allRoles.length) return [];
 
         const userRoles = Array.isArray(userProfile.role) ? userProfile.role : (userProfile.role ? [userProfile.role] : []);
         
