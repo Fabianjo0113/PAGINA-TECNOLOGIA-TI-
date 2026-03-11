@@ -1,8 +1,23 @@
-
 import { z } from 'zod';
 import { Timestamp } from 'firebase/firestore';
 
 const dateOrString = z.union([z.date(), z.string(), z.instanceof(Timestamp)]).optional();
+
+export const equipoMarcas = ['HP', 'DELL', 'LENOVO', 'ASUS', 'ACER', 'APPLE', 'SAMSUNG', 'LG', 'MICROSOFT', 'TOSHIBA', 'SONY', 'OTRO'];
+export const equipoTipos = ['ESCRITORIO', 'LAPTOP', 'TODO EN UNO', 'MONITOR', 'IMPRESORA', 'ESCANER', 'OTRO'];
+export const equipoEstados = ['Activo', 'En Bodega', 'En Reparación', 'De Baja', 'En Tránsito', 'Asignado'];
+export const sistemaOperativoOptions = ["WINDOWS 11 PRO", "WINDOWS 11 HOME", "WINDOWS 10 PRO", "WINDOWS 10 HOME", "MACOS", "LINUX", "OTRO"];
+export const processorOptions = ["Intel Core i9", "Intel Core i7", "Intel Core i5", "Intel Core i3", "AMD Ryzen 9", "AMD Ryzen 7", "AMD Ryzen 5", "AMD Ryzen 3", "OTRO"];
+export const memoryOptions = ["4GB", "8GB", "12GB", "16GB", "32GB", "64GB", "OTRO"];
+
+export const ComponentesEnum = [
+    "CPU", "RAM", "DISCO", "FUENTE", "TECLADO", "MOUSE", "MONITOR"
+];
+
+export function sanitizeTaskKey(task: string): string {
+    return task.replace(/[^a-zA-Z0-9_]/g, '_').toUpperCase();
+}
+
 
 export const SolicitudBodegaItemSchema = z.object({
   itemId: z.string(),
@@ -233,6 +248,64 @@ export const evidenciasTasksList = [
   'FOTOGRAFIA DEL STICKER DEL EQUIPO',
   'FOTOGRAFIA DEL USUARIO CON EL EQUIPO'
 ];
+
+const EquipoEnActaSchema = z.object({
+  tipo: z.string().min(1, 'El tipo es requerido.'),
+  marca: z.string().optional(),
+  modelo: z.string().optional(),
+  serial: z.string().optional(),
+  placa: z.string().optional(),
+});
+
+const TaskCheckSchema = z.object({
+  aplica: z.boolean().optional(),
+  noAplica: z.boolean().optional(),
+});
+
+const generateTaskRecord = (tasks: string[]) => {
+    const shape: Record<string, typeof TaskCheckSchema> = {};
+    tasks.forEach(task => {
+        shape[sanitizeTaskKey(task)] = TaskCheckSchema;
+    });
+    return z.record(z.string(), TaskCheckSchema).optional();
+};
+
+export const ActaDataSchema = z.object({
+  id: z.string().optional(),
+  consecutivo: z.string().optional(),
+  fechaMantenimiento: dateOrString,
+  semestre: z.string().optional(),
+  nombreUsuario: z.string().min(1, "El nombre del usuario es requerido."),
+  cedula: z.string().min(1, "La cédula es requerida."),
+  cargo: z.string().optional(),
+  nivel: z.string().optional(),
+  sede: z.string().min(1, "La sede es requerida."),
+  piso: z.string().optional(),
+  tel: z.string().optional(),
+  novedadEncontrada: z.string().optional(),
+  observaciones: z.string().optional(),
+  status: z.enum(['Borrador', 'Finalizado']),
+  
+  equipos: z.array(EquipoEnActaSchema).min(1, 'Debe haber al menos un equipo.'),
+  
+  componentes: z.record(z.boolean()).optional(),
+
+  hardwareSoftwareTasks: generateTaskRecord(hardwareSoftwareTasksList),
+  conectividadTasks: generateTaskRecord(conectividadTasksList),
+  capacitacionTasks: generateTaskRecord(capacitacionTasksList),
+  evidenciasTasks: generateTaskRecord(evidenciasTasksList),
+
+  firmaRecibiNombre: z.string().optional(),
+  firmaRecibiFirma: z.string().optional(),
+  firmaEntregaNombre: z.string().optional(),
+  firmaEntregaFirma: z.string().optional(),
+  
+  fechaCreacion: dateOrString,
+  sourceTaskId: z.string().optional(),
+  encuestaCompletada: z.boolean().optional(),
+  serials: z.array(z.string()).optional(),
+});
+export type ActaData = z.infer<typeof ActaDataSchema>;
 
 export const TipoActaSchema = z.enum(["ENTREGA", "RETIRO", "REUBICACION"]);
 export type TipoActa = z.infer<typeof TipoActaSchema>;
