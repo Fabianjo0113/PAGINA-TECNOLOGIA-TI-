@@ -154,20 +154,6 @@ export function TopBar({ onProfileClick }: { onProfileClick: () => void }) {
                 <DropdownMenuLabel>{t('my_account')}</DropdownMenuLabel>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem onClick={onProfileClick} className="cursor-pointer"><User className="mr-2 h-4 w-4"/> {t('profile')}</DropdownMenuItem>
-                 <DropdownMenuSub>
-                  <DropdownMenuSubTrigger>
-                    <Languages className="mr-2 h-4 w-4" />
-                    <span>{t('language')}</span>
-                  </DropdownMenuSubTrigger>
-                  <DropdownMenuPortal>
-                    <DropdownMenuSubContent>
-                      <DropdownMenuRadioGroup value={language} onValueChange={(value) => setLanguage(value as 'es' | 'en')}>
-                        <DropdownMenuRadioItem value="es">{t('spanish')}</DropdownMenuRadioItem>
-                        <DropdownMenuRadioItem value="en">{t('english')}</DropdownMenuRadioItem>
-                      </DropdownMenuRadioGroup>
-                    </DropdownMenuSubContent>
-                  </DropdownMenuPortal>
-                </DropdownMenuSub>
                 <DropdownMenuSub>
                     <DropdownMenuSubTrigger>
                         <Sun className="h-4 w-4 mr-2 rotate-0 scale-100 transition-all dark:-rotate-90 dark:scale-0" />
