@@ -2,7 +2,7 @@
 "use client";
 
 import { useEffect, useState } from 'react';
-import { useParams, notFound } from 'next/navigation';
+import { useParams, notFound, useRouter } from 'next/navigation';
 import { findInventarioById } from '@/lib/actions/inventory';
 import type { InventarioEquipoData } from '@/lib/schema';
 import { ViewModeDisplay } from '@/components/view-mode-display';
@@ -15,10 +15,17 @@ import { PageHeader } from '@/components/page-header';
 export default function PublicInventarioPage() {
   const params = useParams<{ id: string }>();
   const id = params.id;
+  const router = useRouter();
   const [item, setItem] = useState<(InventarioEquipoData & { id: string }) | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    // If the ID is 'cronograma', redirect to the correct page with a query param.
+    if (id === 'cronograma') {
+        router.replace('/inventario?view=schedule');
+        return; // Stop further execution
+    }
+
     async function fetchItem() {
       if (!id) return;
       try {
@@ -36,12 +43,13 @@ export default function PublicInventarioPage() {
       }
     }
     fetchItem();
-  }, [id]);
+  }, [id, router]);
 
   if (loading) {
     return <div className="flex h-screen items-center justify-center"><Loader2 className="h-8 w-8 animate-spin"/></div>;
   }
 
+  // If we redirected, item will be null, and we'll render nothing before the redirect happens.
   if (!item) {
     return null;
   }
@@ -61,7 +69,15 @@ export default function PublicInventarioPage() {
         </PageHeader>
         <Card>
             <CardContent className="pt-6">
-                <ViewModeDisplay item={item} onSuccess={fetchItem} />
+                <ViewModeDisplay item={item} onSuccess={() => {
+                  async function refetch() {
+                    const data = await findInventarioById(id);
+                     if (data) {
+                       setItem(data);
+                     }
+                  }
+                  refetch();
+                }} />
             </CardContent>
         </Card>
     </div>
