@@ -371,6 +371,13 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
   const [panicMode, setPanicMode] = useState(false);
   const [isPrintModalOpen, setIsPrintModalOpen] = useState(false);
 
+  useEffect(() => {
+    const view = searchParams.get('view');
+    if (view === 'grid' || view === 'table' || view === 'schedule') {
+        setViewMode(view);
+    }
+  }, [searchParams]);
+
   const openEditModal = useCallback((item: InventarioEquipoData & { id: string }) => {
     setEditingItem(item);
     setIsFormModalOpen(true);
@@ -1278,7 +1285,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
             {selectedItem && (
                  <ViewModeDisplay
                     item={selectedItem}
-                    onSuccess={refreshProducts}
+                    onSuccess={onSuccess}
                     onClose={() => setSelectedItem(null)}
                 />
             )}

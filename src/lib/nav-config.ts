@@ -104,7 +104,7 @@ export const navConfig = [
                 subItems: [
                     { label: 'Inventario General', href: '/inventario', permissions: 'view:inventory' },
                     { label: 'Inventario Telco', href: '/inventario/telecom', permissions: 'view:inventory:telecom' },
-                    { label: 'Cronograma de Mantenimiento', href: '/inventario/cronograma', permissions: 'view:inventory:schedule' },
+                    { label: 'Cronograma de Mantenimiento', href: '/inventario?view=schedule', permissions: 'view:inventory:schedule' },
                 ]
             },
             {
