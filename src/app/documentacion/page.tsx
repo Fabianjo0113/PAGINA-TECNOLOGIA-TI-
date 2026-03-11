@@ -12,6 +12,7 @@ import { getUserProfile } from '@/lib/actions/users';
 import type { DocumentoData } from '@/lib/schema';
 import { useToast } from '@/hooks/use-toast';
 import { PageHeader } from '@/components/page-header';
+import { defaultDocumentation } from '@/lib/default-documents';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { AppShell } from '@/components/app-shell';
@@ -43,6 +44,10 @@ function DocumentacionPageComponent() {
   }, [user]);
 
   const handleDelete = async (id: string, title: string) => {
+    if (defaultDocumentation.some(dp => dp.id === id)) {
+        toast({ title: 'Acción no permitida', description: 'Los documentos por defecto no se pueden eliminar.', variant: 'destructive' });
+        return;
+    }
     if (confirm(`¿Estás seguro de que quieres eliminar el documento "${title}"?`)) {
       const result = await deleteDocumento(id);
       if (result.success) {
