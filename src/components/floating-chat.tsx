@@ -12,13 +12,7 @@ import { Send, Bot, User, Loader2, X, Paperclip, FileText } from 'lucide-react';
 import { queryKnowledgeBase, type KnowledgeBaseInput } from '@/ai/flows/knowledge-base-flow';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
-import * as pdfjs from 'pdfjs-dist/build/pdf.mjs';
-import mammoth from 'mammoth';
 import { useLanguage } from '@/context/language-context';
-
-if (typeof window !== 'undefined') {
-  pdfjs.GlobalWorkerOptions.workerSrc = `//cdnjs.cloudflare.com/ajax/libs/pdf.js/${pdfjs.version}/pdf.worker.min.js`;
-}
 
 
 interface FloatingChatProps {
@@ -85,6 +79,9 @@ export function FloatingChat({ isOpen, onClose }: FloatingChatProps) {
             try {
                 let content = '';
                 if (file.type === 'application/pdf') {
+                    const pdfjs = await import('pdfjs-dist/build/pdf.mjs');
+                    // This is needed for the worker to be loaded correctly.
+                    pdfjs.GlobalWorkerOptions.workerSrc = `//cdnjs.cloudflare.com/ajax/libs/pdf.js/${pdfjs.version}/pdf.worker.min.js`;
                     const arrayBuffer = await file.arrayBuffer();
                     const pdf = await pdfjs.getDocument(arrayBuffer).promise;
                     let text = '';
@@ -95,6 +92,7 @@ export function FloatingChat({ isOpen, onClose }: FloatingChatProps) {
                     }
                     content = text;
                 } else if (file.type === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document') {
+                    const mammoth = (await import('mammoth')).default;
                     const arrayBuffer = await file.arrayBuffer();
                     const result = await mammoth.extractRawText({ arrayBuffer });
                     content = result.value;
