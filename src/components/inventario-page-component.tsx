@@ -44,7 +44,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Input } from '@/components/ui/input';
 import { Progress } from "@/components/ui/progress";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogTrigger } from "@/components/ui/dialog";
 import { ViewModeDisplay } from '@/components/inventario/view-mode-display';
 import { ActaForm } from '@/components/acta-form';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -1154,7 +1154,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                 <input type="file" ref={jsonFileInputRef} onChange={handleJsonFileChange} className="hidden" accept=".json"/>
                 <Dialog open={isFormModalOpen} onOpenChange={setIsFormModalOpen}>
                     <DialogTrigger asChild>
-                        <Button onClick={openNewModal} size="sm">
+                        <Button size="sm">
                             <PlusCircle className="mr-2 h-4 w-4"/>
                             {t('new_equipment')}
                         </Button>
