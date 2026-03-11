@@ -23,7 +23,7 @@ const getAllPermissionsFromNav = (items: any[]): Permission[] => {
                 permissions.push({
                     id: item.permissions,
                     name: item.label,
-                    description: `Acceso al módulo ${item.label}`,
+                    description: `Acceso al módulo ${'' + item.label}`,
                 });
                 seen.add(item.permissions);
             }
@@ -154,7 +154,7 @@ export async function updateRolePermissions(roleId: string, permissions: string[
         const docRef = doc(db, 'roles', roleId);
         await updateDoc(docRef, { permissions });
         revalidatePath('/admin/permisos');
-        revalidatePath(`/admin/permisos/${roleId}`);
+        revalidatePath(`/admin/permisos/${'' + roleId}`);
         return { success: true };
     } catch (error: any) {
         console.error("Error updating role permissions:", error);
