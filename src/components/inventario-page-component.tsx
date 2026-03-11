@@ -1152,11 +1152,28 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
 
                 <input type="file" ref={csvFileInputRef} onChange={handleCsvFileChange} className="hidden" accept=".csv"/>
                 <input type="file" ref={jsonFileInputRef} onChange={handleJsonFileChange} className="hidden" accept=".json"/>
-
-                <Button onClick={openNewModal} size="sm">
-                    <PlusCircle className="mr-2 h-4 w-4"/>
-                    {t('new_equipment')}
-                </Button>
+                <Dialog open={isFormModalOpen} onOpenChange={setIsFormModalOpen}>
+                    <DialogTrigger asChild>
+                        <Button onClick={openNewModal} size="sm">
+                            <PlusCircle className="mr-2 h-4 w-4"/>
+                            {t('new_equipment')}
+                        </Button>
+                    </DialogTrigger>
+                    <DialogContent className="max-w-4xl">
+                        <DialogHeader>
+                            <DialogTitle>{editingItem ? 'Editar Activo' : 'Nuevo Activo'}</DialogTitle>
+                            <DialogDescription>
+                                {editingItem ? 'Modifica los detalles del equipo seleccionado.' : 'Completa los detalles para un nuevo activo en el inventario.'}
+                            </DialogDescription>
+                        </DialogHeader>
+                        <InventarioForm
+                            initialData={editingItem || undefined}
+                            onSuccess={handleFormSuccess}
+                            onCancel={() => setIsFormModalOpen(false)}
+                            userId={user?.uid}
+                        />
+                    </DialogContent>
+                </Dialog>
             </div>
           </PageHeader>
           <Tabs defaultValue="grid" value={viewMode} onValueChange={(value) => setViewMode(value as any)}>
