@@ -8,7 +8,7 @@ import Script from 'next/script';
 import { useToast } from "@/hooks/use-toast";
 import Image from 'next/image';
 import { 
-    LogOut, Loader2, Package, Truck, User as UserIcon, Users, Settings, Bell, Wrench, BookOpen, BarChart, ChevronDown, MessageSquare, ShoppingBag, ShoppingCart, KeyRound, FileBarChart, LandPlot, Building, DollarSign, ClipboardCheck, Recycle, Shield, ArrowLeftRight, PackagePlus, PackageMinus, Handshake, Check, Search, Plane } from 'lucide-react';
+    LogOut, Loader2, Package, Truck, User as UserIcon, Users, Settings, Bell, Wrench, BookOpen, BarChart, ChevronDown, MessageSquare, ShoppingBag, ShoppingCart, KeyRound, FileBarChart, LandPlot, Building, DollarSign, ClipboardCheck, Recycle, Shield, ArrowLeftRight, PackagePlus, PackageMinus, Handshake, Check, Search, Plane, Menu } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuGroup } from '@/components/ui/dropdown-menu';
 import { Badge } from '@/components/ui/badge';
@@ -130,7 +130,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             <SideNav />
             <div className="lg:pl-64">
                 <TopBar onProfileClick={handleProfileOpen} />
-                <main className="p-6 bg-[#F4F6FA] min-h-[calc(100vh-4rem)]">
+                <main className="p-6 bg-secondary min-h-[calc(100vh-4rem)]">
                     {children}
                 </main>
             </div>

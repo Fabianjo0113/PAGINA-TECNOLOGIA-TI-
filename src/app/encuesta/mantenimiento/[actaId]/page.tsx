@@ -82,7 +82,7 @@ export default function EncuestaPage() {
     }
 
     return (
-        <div className="flex justify-center items-center min-h-screen bg-gray-50 p-4">
+        <div className="flex justify-center items-center min-h-screen bg-background p-4">
             <Card className="w-full max-w-2xl">
                 <CardHeader>
                     <CardTitle>Encuesta de Satisfacción del Servicio</CardTitle>

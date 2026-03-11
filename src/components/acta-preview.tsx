@@ -20,7 +20,7 @@ export function ActaPreview({ acta }: ActaPreviewProps) {
   };
     
   return (
-    <div className="bg-gray-100 p-1 sm:p-2 md:p-4 space-y-4 print-container">
+    <div className="bg-muted p-1 sm:p-2 md:p-4 space-y-4 print-container">
         <MantenimientoPreview acta={actaWithDates} />
     </div>
   );

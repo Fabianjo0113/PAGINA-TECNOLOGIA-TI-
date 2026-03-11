@@ -4,9 +4,9 @@ import { Card, CardContent, CardHeader } from "@/components/ui/card";
 
 export default function ActaPreviewLoading() {
   return (
-    <div className="min-h-screen bg-gray-50 p-2 sm:p-4 md:p-8 flex justify-center">
+    <div className="min-h-screen bg-background p-2 sm:p-4 md:p-8 flex justify-center">
       <Card className="w-full max-w-5xl shadow-2xl rounded-lg">
-        <CardHeader className="bg-gray-100 p-3 md:p-4 rounded-t-lg border-b">
+        <CardHeader className="bg-muted p-3 md:p-4 rounded-t-lg border-b">
           <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 sm:gap-4">
             <div className="flex items-center gap-2 sm:gap-3">
               <Skeleton className="h-[50px] w-[50px] rounded" />

@@ -25,7 +25,7 @@ export default async function ActaPreviewPage({ params }: ActaPreviewPageProps) 
   const serializableActa = acta as unknown as ActaData & { id: string };
 
   return (
-    <div className="bg-gray-100 p-4">
+    <div className="bg-muted p-4">
         <div className="container mx-auto print-hide mb-4">
             <Button asChild variant="outline">
                 <Link href={`/actas/${acta.id}`}>

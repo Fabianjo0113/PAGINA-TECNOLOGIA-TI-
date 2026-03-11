@@ -4,17 +4,17 @@ import { Card, CardContent, CardHeader } from "@/components/ui/card";
 export default function ActaEntregaRetiroPreviewLoading() {
   // This can be a more detailed skeleton matching the EntregaRetiroForm structure
   return (
-    <div className="min-h-screen bg-gray-50 p-2 sm:p-4 md:p-8 flex justify-center">
+    <div className="min-h-screen bg-background p-2 sm:p-4 md:p-8 flex justify-center">
       <Card className="w-full max-w-5xl shadow-2xl rounded-lg">
-        <CardHeader className="bg-blue-600 p-3 rounded-t-lg">
+        <CardHeader className="bg-primary p-3 rounded-t-lg">
           <div className="flex justify-between items-center">
             <div className="flex items-center gap-2">
-              <Skeleton className="h-[40px] w-[40px] rounded-sm bg-gray-300" />
-              <Skeleton className="h-[40px] w-[40px] rounded-sm bg-gray-300" />
+              <Skeleton className="h-[40px] w-[40px] rounded-sm bg-muted" />
+              <Skeleton className="h-[40px] w-[40px] rounded-sm bg-muted" />
             </div>
-            <Skeleton className="h-[30px] w-[120px] bg-gray-300" />
+            <Skeleton className="h-[30px] w-[120px] bg-muted" />
           </div>
-          <Skeleton className="h-8 w-2/3 mx-auto mt-2 bg-gray-300" />
+          <Skeleton className="h-8 w-2/3 mx-auto mt-2 bg-muted" />
         </CardHeader>
         <CardContent className="p-3 md:p-4 space-y-3">
           <Skeleton className="h-16 w-full" /> {/* Objetivo */}

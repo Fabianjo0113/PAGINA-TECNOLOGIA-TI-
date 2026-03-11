@@ -4,7 +4,7 @@ import { Card, CardContent, CardHeader, CardFooter } from "@/components/ui/card"
 
 export default function EncuestaLoading() {
   return (
-    <div className="flex justify-center items-center min-h-screen bg-gray-50 p-4">
+    <div className="flex justify-center items-center min-h-screen bg-background p-4">
       <Card className="w-full max-w-2xl">
         <CardHeader>
           <Skeleton className="h-8 w-3/4" />
