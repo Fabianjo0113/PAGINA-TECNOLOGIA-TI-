@@ -1,3 +1,4 @@
+
 'use server';
 
 import { ai } from '@/ai/genkit';
@@ -15,14 +16,18 @@ const TaskInputSchema = z.object({
     regional: z.string().optional(),
   })),
 });
+export type TaskInput = z.infer<typeof TaskInputSchema>;
+
 
 const TaskPriorityOutputSchema = z.object({
   priority: z.enum(['BAJA', 'MEDIA', 'ALTA', 'URGENTE']),
   suggestedAssigneeId: z.string().nullable(),
   reasoning: z.string(),
 });
+export type TaskPriorityOutput = z.infer<typeof TaskPriorityOutputSchema>;
 
-export const prioritizeTask = ai.defineFlow(
+
+const prioritizeTaskFlow = ai.defineFlow(
   {
     name: 'prioritizeTaskFlow',
     inputSchema: TaskInputSchema,
@@ -69,3 +74,8 @@ export const prioritizeTask = ai.defineFlow(
     return output!;
   }
 );
+
+
+export async function prioritizeTask(input: TaskInput): Promise<TaskPriorityOutput> {
+    return prioritizeTaskFlow(input);
+}

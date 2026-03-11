@@ -1,13 +1,29 @@
+
 'use server';
 
 import { ai } from '@/ai/genkit';
 import { z } from 'zod';
-import { MaintenancePlanSchema, type MaintenancePlanInput } from '@/lib/schema';
+import { MaintenancePlanSchema, type MaintenancePlan as MaintenancePlanOutput } from '@/lib/schema';
 
-export const generateMaintenancePlan = ai.defineFlow(
+const MaintenancePlanInputSchema = z.object({
+    municipio: z.string(),
+    equipment: z.array(z.object({
+        id: z.string(),
+        nombreEquipo: z.string(),
+        ubicacion: z.string(),
+        usuarioAsignado: z.string(),
+        serial: z.string(),
+    })),
+});
+
+export type MaintenancePlanInput = z.infer<typeof MaintenancePlanInputSchema>;
+export type { MaintenancePlanOutput };
+
+
+const generateMaintenancePlanFlow = ai.defineFlow(
   {
     name: 'generateMaintenancePlanFlow',
-    inputSchema: MaintenancePlanInput,
+    inputSchema: MaintenancePlanInputSchema,
     outputSchema: MaintenancePlanSchema,
   },
   async (input) => {
@@ -39,3 +55,7 @@ export const generateMaintenancePlan = ai.defineFlow(
     return output!;
   }
 );
+
+export async function generateMaintenancePlan(input: MaintenancePlanInput): Promise<MaintenancePlanOutput> {
+  return generateMaintenancePlanFlow(input);
+}
