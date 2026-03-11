@@ -4,7 +4,7 @@
 import React, { createContext, useContext, useState, useEffect, ReactNode, useMemo, useCallback } from 'react';
 import { onAuthStateChanged, signOut, type User, type Auth } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
-import { getUserProfile, getRolesAndPermissions } from '@/lib/actions/users';
+import { getUserProfile, getRolesAndPermissions, ensureUserProfileExists } from '@/lib/actions/users';
 import type { UserProfileData, RoleData, Permission } from '@/lib/schema';
 import { Loader } from '@/components/loader';
 
@@ -45,6 +45,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             setUserLoading(true);
             if (user) {
                 setUser(user);
+                await ensureUserProfileExists(user); // Ensure profile exists before getting it
                 const profile = await getUserProfile(user.uid);
                 setUserProfile(profile);
             } else {
