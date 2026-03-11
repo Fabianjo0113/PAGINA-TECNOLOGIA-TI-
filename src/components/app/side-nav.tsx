@@ -165,7 +165,7 @@ export function SideNavContent() {
     };
 
     const isVisible = useCallback((item: any): boolean => {
-      if (userPermissions.has('*')) return true;
+      if (userPermissions.includes('*')) return true;
 
       if (!item.permissions) {
         if (item.subItems && item.subItems.length > 0) {
@@ -174,12 +174,12 @@ export function SideNavContent() {
         return !!item.href;
       }
 
-      if (userPermissions.has(item.permissions)) {
+      if (userPermissions.includes(item.permissions)) {
           return true;
       }
       
       const basePermission = item.permissions.split(':')[0];
-      if (userPermissions.has(basePermission)) {
+      if (userPermissions.includes(basePermission)) {
         return true;
       }
       

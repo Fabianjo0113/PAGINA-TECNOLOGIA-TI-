@@ -23,7 +23,7 @@ interface AuthContextType {
     userProfile: UserProfileData | null;
     loading: boolean;
     logout: () => void;
-    userPermissions: Set<string>;
+    userPermissions: string[];
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -60,7 +60,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
                 };
                 setUser(simpleUser); // Store the simple object in state
 
-                await ensureUserProfileExists(firebaseUser); // This can still use the full firebaseUser object
+                await ensureUserProfileExists(firebaseUser);
                 const profile = await getUserProfile(firebaseUser.uid);
                 setUserProfile(profile);
             } else {
@@ -78,10 +78,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         // Super Admin check: If email matches, grant all permissions immediately.
         if (user?.email?.toLowerCase() === ADMIN_EMAIL.toLowerCase()) {
             permissions.add('*');
-            return permissions;
+            return Array.from(permissions);
         }
         
-        if (!userProfile || !allRoles.length) return permissions;
+        if (!userProfile || !allRoles.length) return Array.from(permissions);
 
         const userRoles = Array.isArray(userProfile.role) ? userProfile.role : (userProfile.role ? [userProfile.role] : []);
         
@@ -98,7 +98,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
         (userProfile.individualPermissions || []).forEach(p => permissions.add(p));
 
-        return permissions;
+        return Array.from(permissions);
     }, [user, userProfile, allRoles]);
 
     const logout = async () => {

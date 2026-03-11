@@ -121,7 +121,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         return <div className="flex h-screen items-center justify-center bg-muted/40"><Loader2 className="h-8 w-8 animate-spin" /></div>;
     }
 
-    if (!loading && user && userPermissions.size === 0) {
+    if (!loading && user && userPermissions.length === 0) {
         return <PendingApprovalPage />;
     }
     
