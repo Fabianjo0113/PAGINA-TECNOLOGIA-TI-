@@ -35,6 +35,7 @@ import { useRouter } from 'next/navigation';
 import { Checkbox } from './ui/checkbox';
 import StepsTop from '@/components/ui/StepsTop';
 import { z } from 'zod';
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from './ui/card';
 
 const ViaticosFormSchema = ViaticosDataSchema.refine(data => {
     if (data.items.some(item => item.aplicaHotel)) {
@@ -289,29 +290,20 @@ const Step1 = ({ nextStep, allViaticosData, ambito }: { nextStep: () => void; al
 };
 
 const Step2 = ({ prevStep, nextStep, allViaticosData, ambito }: { prevStep: () => void; nextStep: () => void; allViaticosData: any[], ambito?: 'regional' | 'interregional' }) => {
-    const { control, watch, setValue, getValues, trigger } = useFormContext<ViaticosData>();
-    const { fields, append, remove, update } = useFieldArray({ control, name: "items" });
-    const { toast } = useToast();
-
+    const { control, watch, setValue, getValues } = useFormContext<ViaticosData>();
+    const { fields, append, remove } = useFieldArray({ control, name: "items" });
     const items = watch('items');
 
     const calculateAndSetRates = useCallback((index: number) => {
         const item = getValues(`items.${index}`);
         if (!item.origen || !item.destino) return;
-    
         const rates = getViaticoRates(item.origen, item.destino, allViaticosData);
         if (!rates) return;
-    
         const fSalida = item.fechaSalida ? new Date(item.fechaSalida) : null;
         const fRetorno = item.fechaRetorno ? new Date(item.fechaRetorno) : null;
-    
         if (!fSalida || !fRetorno || !isValid(fSalida) || !isValid(fRetorno) || fRetorno < fSalida) return;
-    
         const dias = differenceInCalendarDays(fRetorno, fSalida);
-    
-        if (item.aplicaHotel) {
-            setValue(`items.${index}.viaticoPernoctado`, (rates.pernoctado || 0) * dias);
-        }
+        if (item.aplicaHotel) setValue(`items.${index}.viaticoPernoctado`, (rates.pernoctado || 0) * dias);
         if (item.aplicaTransporte) {
             setValue(`items.${index}.transporteIntermunicipal`, rates.transporte || 0);
             const tarifaUrbano = transporteUrbanoData.find(t => t.ciudad.toUpperCase() === item.destino.toUpperCase())?.valorDiario || 10000;
@@ -321,89 +313,64 @@ const Step2 = ({ prevStep, nextStep, allViaticosData, ambito }: { prevStep: () =
             const tarifaAlimentacion = alimentacionData.find(t => t.ciudad.toUpperCase() === item.destino.toUpperCase())?.valorDiario || 30000;
             setValue(`items.${index}.alimentacion`, tarifaAlimentacion * dias);
         }
-        if (item.aplicaViaticoSinPernotar) {
-            setValue(`items.${index}.viaticosSinPernotar`, rates.sinPernotar || 0);
-        }
+        if (item.aplicaViaticoSinPernotar) setValue(`items.${index}.viaticosSinPernotar`, rates.sinPernotar || 0);
     }, [getValues, setValue, allViaticosData]);
     
     useEffect(() => {
-      calculateAndSetRates(0);
+        calculateAndSetRates(0);
     }, [items[0]?.destino, items[0]?.fechaSalida, items[0]?.fechaRetorno, items[0]?.aplicaHotel, items[0]?.aplicaAlimentacion, items[0]?.aplicaTransporte, calculateAndSetRates]);
 
     const handleAddEscala = () => {
         const lastItem = fields[fields.length - 1] as ViaticoItem;
-        append({
-            fechaSalida: lastItem.fechaRetorno || new Date(),
-            fechaRetorno: addDays(new Date(lastItem.fechaRetorno || new Date()), 1),
-            origen: lastItem.destino,
-            destino: '',
-            transporteIntermunicipal: 0, transporteUrbano: 0, viaticoPernoctado: 0, viaticosSinPernotar: 0, alimentacion: 0,
-            aplicaHotel: lastItem.aplicaHotel, aplicaAlimentacion: lastItem.aplicaAlimentacion, aplicaTransporte: lastItem.aplicaTransporte, aplicaViaticoSinPernotar: lastItem.aplicaViaticoSinPernotar
-        });
+        append({ ...defaultFormValues.items![0], origen: lastItem.destino, fechaSalida: lastItem.fechaRetorno || new Date(), fechaRetorno: addDays(new Date(lastItem.fechaRetorno || new Date()), 1) });
     };
 
     const municipioOptions = useMemo(() => {
-        if (ambito === 'interregional') {
-            return ['CARTAGENA', 'BARRANQUILLA', 'SANTA MARTA', 'MONTERIA', 'SINCELEJO', 'EL CARMEN DE BOLIVAR', 'MAGANGUE']
-                .sort()
-                .map(m => ({ label: m, value: m }));
-        }
         const uniqueMunicipios = [...new Set(allViaticosData.map(item => item.municipio?.trim()).filter(Boolean))];
         return uniqueMunicipios.sort().map(m => ({ label: m, value: m }));
-    }, [allViaticosData, ambito]);
+    }, [allViaticosData]);
 
     return (
         <div className="main-wrapper">
-             <h2 style={{marginTop:0, color:'var(--mutual-dark)'}}>Itinerario y Costos</h2>
-             <StepsTop paso={2} />
-             <div className="itinerary-container">
-                <div className="table-responsive">
-                    <Table className="itinerary-table">
-                        <TableHeader>
-                            <TableRow>
-                                <TableHead>Fecha Salida</TableHead>
-                                <TableHead>Fecha Retorno</TableHead>
-                                <TableHead>Origen</TableHead>
-                                <TableHead>Destino</TableHead>
-                                <TableHead>T. Inter</TableHead>
-                                <TableHead>T. Urbano</TableHead>
-                                <TableHead>Pernoctado</TableHead>
-                                <TableHead>Sin Pernotar</TableHead>
-                                <TableHead>Alimentación</TableHead>
-                                <TableHead>Total</TableHead>
-                                <TableHead>Acciones</TableHead>
-                            </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                            {fields.map((field, index) => {
-                                const item = items[index];
-                                const rowTotal = (Number(item.transporteIntermunicipal) || 0) + (Number(item.transporteUrbano) || 0) + (Number(item.viaticoPernoctado) || 0) + (Number(item.viaticosSinPernotar) || 0) + (Number(item.alimentacion) || 0);
-                                return (
-                                    <TableRow key={field.id}>
-                                        <TableCell><FormField control={control} name={`items.${index}.fechaSalida`} render={({ field }) => ( <DatePicker date={field.value} setDate={(d) => { field.onChange(d); calculateAndSetRates(index); }} disabled={{ before: index > 0 ? (getValues(`items.${index-1}.fechaRetorno`) || new Date()) : new Date() }} /> )} /></TableCell>
-                                        <TableCell><FormField control={control} name={`items.${index}.fechaRetorno`} render={({ field }) => ( <DatePicker date={field.value} setDate={(d) => { field.onChange(d); calculateAndSetRates(index); }} disabled={{ before: watch(`items.${index}.fechaSalida`) || new Date() }} /> )} /></TableCell>
-                                        <TableCell><FormField control={control} name={`items.${index}.origen`} render={({ field }) => ( <Input {...field} /> )} /></TableCell>
-                                        <TableCell><FormField control={control} name={`items.${index}.destino`} render={({ field }) => ( <Select onValueChange={(v) => {field.onChange(v); calculateAndSetRates(index);}} value={field.value}> <FormControl><SelectTrigger><SelectValue /></SelectTrigger></FormControl><SelectContent>{municipioOptions.map(m => <SelectItem key={m.value} value={m.value}>{m.label}</SelectItem>)}</SelectContent></Select> )} /></TableCell>
-                                        <TableCell><FormField control={control} name={`items.${index}.transporteIntermunicipal`} render={({ field }) => ( <Input type="number" {...field} onChange={e => field.onChange(Number(e.target.value))} /> )} /></TableCell>
-                                        <TableCell><FormField control={control} name={`items.${index}.transporteUrbano`} render={({ field }) => ( <Input type="number" {...field} onChange={e => field.onChange(Number(e.target.value))} /> )} /></TableCell>
-                                        <TableCell><FormField control={control} name={`items.${index}.viaticoPernoctado`} render={({ field }) => ( <Input type="number" {...field} onChange={e => field.onChange(Number(e.target.value))} /> )} /></TableCell>
-                                        <TableCell><FormField control={control} name={`items.${index}.viaticosSinPernotar`} render={({ field }) => ( <Input type="number" {...field} onChange={e => field.onChange(Number(e.target.value))} /> )} /></TableCell>
-                                        <TableCell><FormField control={control} name={`items.${index}.alimentacion`} render={({ field }) => ( <Input type="number" {...field} onChange={e => field.onChange(Number(e.target.value))} /> )} /></TableCell>
-                                        <TableCell className="total-col">{formatCurrency(rowTotal)}</TableCell>
-                                        <TableCell>{index > 0 && <Button type="button" variant="destructive" size="icon" onClick={() => remove(index)}><Trash2 className="h-4 w-4" /></Button>}</TableCell>
-                                    </TableRow>
-                                )
-                            })}
-                        </TableBody>
-                    </Table>
-                </div>
-                <div className="mt-4">
-                    <Button type="button" className="btn-add-escala" onClick={handleAddEscala}>
-                        <PlusCircle className="mr-2 h-4 w-4" /> Agregar Escala
-                    </Button>
-                </div>
-             </div>
-             <div className="footer-nav">
+            <h2 style={{marginTop:0, color:'var(--mutual-dark)'}}>Itinerario y Costos</h2>
+            <StepsTop paso={2} />
+            <div className="itinerary-container space-y-4">
+                {fields.map((field, index) => {
+                    const item = items[index];
+                    const rowTotal = (Number(item.transporteIntermunicipal) || 0) + (Number(item.transporteUrbano) || 0) + (Number(item.viaticoPernoctado) || 0) + (Number(item.viaticosSinPernotar) || 0) + (Number(item.alimentacion) || 0);
+                    return (
+                        <Card key={field.id} className="bg-muted/30">
+                            <CardHeader className="flex flex-row items-center justify-between py-3 px-4">
+                                <CardTitle className="text-base">Tramo #{index + 1}</CardTitle>
+                                {index > 0 && <Button type="button" variant="ghost" size="icon" className="text-destructive h-7 w-7" onClick={() => remove(index)}><Trash2 className="h-4 w-4" /></Button>}
+                            </CardHeader>
+                            <CardContent className="p-4 pt-0">
+                                <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-4">
+                                    <FormField control={control} name={`items.${index}.origen`} render={({ field: formField }) => (<FormItem><FormLabel className="text-xs">Origen</FormLabel><FormControl><Input {...formField} /></FormControl></FormItem> )} />
+                                    <FormField control={control} name={`items.${index}.destino`} render={({ field: formField }) => (<FormItem><FormLabel className="text-xs">Destino</FormLabel><Select onValueChange={(v) => {formField.onChange(v); calculateAndSetRates(index);}} value={formField.value}> <FormControl><SelectTrigger><SelectValue /></SelectTrigger></FormControl><SelectContent>{municipioOptions.map(m => <SelectItem key={m.value} value={m.value}>{m.label}</SelectItem>)}</SelectContent></Select></FormItem>)} />
+                                    <FormField control={control} name={`items.${index}.fechaSalida`} render={({ field: formField }) => ( <FormItem className="flex flex-col"><FormLabel className="text-xs">Fecha Salida</FormLabel><DatePicker date={formField.value} setDate={(d) => { formField.onChange(d); calculateAndSetRates(index); }} /></FormItem> )} />
+                                    <FormField control={control} name={`items.${index}.fechaRetorno`} render={({ field: formField }) => ( <FormItem className="flex flex-col"><FormLabel className="text-xs">Fecha Retorno</FormLabel><DatePicker date={formField.value} setDate={(d) => { formField.onChange(d); calculateAndSetRates(index); }} disabled={{ before: watch(`items.${index}.fechaSalida`) || new Date() }} /></FormItem> )} />
+                                </div>
+                                <div className="grid grid-cols-2 md:grid-cols-5 gap-3 pt-3 border-t">
+                                    <FormField control={control} name={`items.${index}.transporteIntermunicipal`} render={({ field: formField }) => ( <FormItem><FormLabel className="text-xs">T. Intermunicipal</FormLabel><FormControl><Input type="number" {...formField} onChange={e => formField.onChange(Number(e.target.value))} /></FormControl></FormItem> )} />
+                                    <FormField control={control} name={`items.${index}.transporteUrbano`} render={({ field: formField }) => ( <FormItem><FormLabel className="text-xs">T. Urbano</FormLabel><FormControl><Input type="number" {...formField} onChange={e => formField.onChange(Number(e.target.value))} /></FormControl></FormItem> )} />
+                                    <FormField control={control} name={`items.${index}.viaticoPernoctado`} render={({ field: formField }) => ( <FormItem><FormLabel className="text-xs">V. Pernoctado</FormLabel><FormControl><Input type="number" {...formField} onChange={e => formField.onChange(Number(e.target.value))} /></FormControl></FormItem> )} />
+                                    <FormField control={control} name={`items.${index}.viaticosSinPernotar`} render={({ field: formField }) => ( <FormItem><FormLabel className="text-xs">V. sin Pernotar</FormLabel><FormControl><Input type="number" {...formField} onChange={e => formField.onChange(Number(e.target.value))} /></FormControl></FormItem> )} />
+                                    <FormField control={control} name={`items.${index}.alimentacion`} render={({ field: formField }) => ( <FormItem><FormLabel className="text-xs">Alimentación</FormLabel><FormControl><Input type="number" {...formField} onChange={e => formField.onChange(Number(e.target.value))} /></FormControl></FormItem> )} />
+                                </div>
+                            </CardContent>
+                             <CardFooter className="bg-muted/50 p-3 flex justify-end">
+                                <div className="flex items-baseline gap-2">
+                                    <span className="text-sm font-medium text-muted-foreground">Total Tramo:</span>
+                                    <span className="text-lg font-bold">{formatCurrency(rowTotal)}</span>
+                                </div>
+                            </CardFooter>
+                        </Card>
+                    )
+                })}
+            </div>
+            <div className="mt-4"><Button type="button" variant="outline" onClick={handleAddEscala}><PlusCircle className="mr-2 h-4 w-4" /> Agregar Tramo</Button></div>
+            <div className="footer-nav">
                 <button type="button" className="btn-back" onClick={prevStep}>Volver</button>
                 <button type="button" className="btn-next" onClick={nextStep}>Ir a Firmas</button>
             </div>
@@ -570,5 +537,6 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
         </FormProvider>
     );
 }
+
 
 
