@@ -303,15 +303,17 @@ const Step2 = ({ prevStep, nextStep, allViaticosData, ambito }: { prevStep: () =
         const fRetorno = item.fechaRetorno ? new Date(item.fechaRetorno) : null;
         if (!fSalida || !fRetorno || !isValid(fSalida) || !isValid(fRetorno) || fRetorno < fSalida) return;
         const dias = differenceInCalendarDays(fRetorno, fSalida);
-        if (item.aplicaHotel) setValue(`items.${index}.viaticoPernoctado`, (rates.pernoctado || 0) * dias);
+        const diasViaticos = Math.max(0, dias); // Days to liquidate urban transport and food
+        
+        if (item.aplicaHotel) setValue(`items.${index}.viaticoPernoctado`, (rates.pernoctado || 0) * Math.max(0, dias -1));
         if (item.aplicaTransporte) {
-            setValue(`items.${index}.transporteIntermunicipal`, (rates.transporte || 0) / 2);
+            setValue(`items.${index}.transporteIntermunicipal`, (rates.transporte || 0) / 2); // One way
             const tarifaUrbano = transporteUrbanoData.find(t => t.ciudad.toUpperCase() === item.destino.toUpperCase())?.valorDiario || 10000;
-            setValue(`items.${index}.transporteUrbano`, tarifaUrbano * (dias + 1));
+            setValue(`items.${index}.transporteUrbano`, tarifaUrbano * diasViaticos);
         }
         if (item.aplicaAlimentacion) {
             const tarifaAlimentacion = alimentacionData.find(t => t.ciudad.toUpperCase() === item.destino.toUpperCase())?.valorDiario || 30000;
-            setValue(`items.${index}.alimentacion`, tarifaAlimentacion * dias);
+            setValue(`items.${index}.alimentacion`, tarifaAlimentacion * diasViaticos);
         }
         if (item.aplicaViaticoSinPernotar) setValue(`items.${index}.viaticosSinPernotar`, rates.sinPernotar || 0);
     }, [getValues, setValue, allViaticosData]);
@@ -347,7 +349,7 @@ const Step2 = ({ prevStep, nextStep, allViaticosData, ambito }: { prevStep: () =
                             <CardContent className="p-4 pt-0">
                                 <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-4">
                                     <FormField control={control} name={`items.${index}.origen`} render={({ field: formField }) => (<FormItem><FormLabel className="text-xs">Origen</FormLabel><FormControl><Input {...formField} /></FormControl></FormItem> )} />
-                                    <FormField control={control} name={`items.${index}.destino`} render={({ field: formField }) => (<FormItem><FormLabel className="text-xs">Destino</FormLabel><Select onValueChange={(v) => {formField.onChange(v); calculateAndSetRates(index);}} value={formField.value}> <FormControl><SelectTrigger><SelectValue /></SelectTrigger></FormControl><SelectContent>{municipioOptions.map(m => <SelectItem key={m.value} value={m.value}>{m.label}</SelectItem>)}</SelectContent></Select></FormItem>)} />
+                                    <FormField control={control} name={`items.${index}.destino`} render={({ field: formField }) => (<FormItem><FormLabel className="text-xs">Destino</FormLabel><Select onValueChange={(v) => { formField.onChange(v); calculateAndSetRates(index); }} value={formField.value}> <FormControl><SelectTrigger><SelectValue /></SelectTrigger></FormControl><SelectContent>{municipioOptions.map(m => <SelectItem key={m.value} value={m.value}>{m.label}</SelectItem>)}</SelectContent></Select></FormItem>)} />
                                     <FormField control={control} name={`items.${index}.fechaSalida`} render={({ field: formField }) => ( <FormItem className="flex flex-col"><FormLabel className="text-xs">Fecha Salida</FormLabel><DatePicker date={formField.value} setDate={(d) => { formField.onChange(d); calculateAndSetRates(index); }} /></FormItem> )} />
                                     <FormField control={control} name={`items.${index}.fechaRetorno`} render={({ field: formField }) => ( <FormItem className="flex flex-col"><FormLabel className="text-xs">Fecha Retorno</FormLabel><DatePicker date={formField.value} setDate={(d) => { formField.onChange(d); calculateAndSetRates(index); }} disabled={{ before: watch(`items.${index}.fechaSalida`) || new Date() }} /></FormItem> )} />
                                 </div>
@@ -537,4 +539,3 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
         </FormProvider>
     );
 }
-
