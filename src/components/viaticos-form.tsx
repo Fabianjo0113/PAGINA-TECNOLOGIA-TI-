@@ -342,12 +342,66 @@ const Step2 = ({ prevStep, nextStep, allViaticosData, ambito }: { prevStep: () =
         });
     };
 
+    const municipioOptions = useMemo(() => {
+        if (ambito === 'interregional') {
+            return ['CARTAGENA', 'BARRANQUILLA', 'SANTA MARTA', 'MONTERIA', 'SINCELEJO', 'EL CARMEN DE BOLIVAR', 'MAGANGUE']
+                .sort()
+                .map(m => ({ label: m, value: m }));
+        }
+        const uniqueMunicipios = [...new Set(allViaticosData.map(item => item.municipio?.trim()).filter(Boolean))];
+        return uniqueMunicipios.sort().map(m => ({ label: m, value: m }));
+    }, [allViaticosData, ambito]);
+
     return (
         <div className="main-wrapper">
              <h2 style={{marginTop:0, color:'var(--mutual-dark)'}}>Itinerario y Costos</h2>
              <StepsTop paso={2} />
              <div className="itinerary-container">
-                 {/* ... (render table with form fields for each item in `fields`) ... */}
+                <div className="table-responsive">
+                    <Table className="itinerary-table">
+                        <TableHeader>
+                            <TableRow>
+                                <TableHead>Fecha Salida</TableHead>
+                                <TableHead>Fecha Retorno</TableHead>
+                                <TableHead>Origen</TableHead>
+                                <TableHead>Destino</TableHead>
+                                <TableHead>T. Inter</TableHead>
+                                <TableHead>T. Urbano</TableHead>
+                                <TableHead>Pernoctado</TableHead>
+                                <TableHead>Sin Pernotar</TableHead>
+                                <TableHead>Alimentación</TableHead>
+                                <TableHead>Total</TableHead>
+                                <TableHead>Acciones</TableHead>
+                            </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                            {fields.map((field, index) => {
+                                const item = items[index];
+                                const rowTotal = (Number(item.transporteIntermunicipal) || 0) + (Number(item.transporteUrbano) || 0) + (Number(item.viaticoPernoctado) || 0) + (Number(item.viaticosSinPernotar) || 0) + (Number(item.alimentacion) || 0);
+                                return (
+                                    <TableRow key={field.id}>
+                                        <TableCell><FormField control={control} name={`items.${index}.fechaSalida`} render={({ field }) => ( <DatePicker date={field.value} setDate={(d) => { field.onChange(d); calculateAndSetRates(index); }} disabled={{ before: index > 0 ? (getValues(`items.${index-1}.fechaRetorno`) || new Date()) : new Date() }} /> )} /></TableCell>
+                                        <TableCell><FormField control={control} name={`items.${index}.fechaRetorno`} render={({ field }) => ( <DatePicker date={field.value} setDate={(d) => { field.onChange(d); calculateAndSetRates(index); }} disabled={{ before: watch(`items.${index}.fechaSalida`) || new Date() }} /> )} /></TableCell>
+                                        <TableCell><FormField control={control} name={`items.${index}.origen`} render={({ field }) => ( <Input {...field} /> )} /></TableCell>
+                                        <TableCell><FormField control={control} name={`items.${index}.destino`} render={({ field }) => ( <Select onValueChange={(v) => {field.onChange(v); calculateAndSetRates(index);}} value={field.value}> <FormControl><SelectTrigger><SelectValue /></SelectTrigger></FormControl><SelectContent>{municipioOptions.map(m => <SelectItem key={m.value} value={m.value}>{m.label}</SelectItem>)}</SelectContent></Select> )} /></TableCell>
+                                        <TableCell><FormField control={control} name={`items.${index}.transporteIntermunicipal`} render={({ field }) => ( <Input type="number" {...field} onChange={e => field.onChange(Number(e.target.value))} /> )} /></TableCell>
+                                        <TableCell><FormField control={control} name={`items.${index}.transporteUrbano`} render={({ field }) => ( <Input type="number" {...field} onChange={e => field.onChange(Number(e.target.value))} /> )} /></TableCell>
+                                        <TableCell><FormField control={control} name={`items.${index}.viaticoPernoctado`} render={({ field }) => ( <Input type="number" {...field} onChange={e => field.onChange(Number(e.target.value))} /> )} /></TableCell>
+                                        <TableCell><FormField control={control} name={`items.${index}.viaticosSinPernotar`} render={({ field }) => ( <Input type="number" {...field} onChange={e => field.onChange(Number(e.target.value))} /> )} /></TableCell>
+                                        <TableCell><FormField control={control} name={`items.${index}.alimentacion`} render={({ field }) => ( <Input type="number" {...field} onChange={e => field.onChange(Number(e.target.value))} /> )} /></TableCell>
+                                        <TableCell className="total-col">{formatCurrency(rowTotal)}</TableCell>
+                                        <TableCell>{index > 0 && <Button type="button" variant="destructive" size="icon" onClick={() => remove(index)}><Trash2 className="h-4 w-4" /></Button>}</TableCell>
+                                    </TableRow>
+                                )
+                            })}
+                        </TableBody>
+                    </Table>
+                </div>
+                <div className="mt-4">
+                    <Button type="button" className="btn-add-escala" onClick={handleAddEscala}>
+                        <PlusCircle className="mr-2 h-4 w-4" /> Agregar Escala
+                    </Button>
+                </div>
              </div>
              <div className="footer-nav">
                 <button type="button" className="btn-back" onClick={prevStep}>Volver</button>
@@ -516,4 +570,5 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
         </FormProvider>
     );
 }
+
 
