@@ -97,13 +97,13 @@ const Step1 = ({ nextStep, allViaticosData, ambito }: { nextStep: () => void; al
     const [isCalendarPanelOpen, setIsCalendarPanelOpen] = useState(false);
     const [isAlertOpen, setIsAlertOpen] = useState(false);
 
+    const benefits = watch('items.0');
+
     const toggleBenefit = (benefit: keyof ViaticoItem) => {
         const key = `items.0.${benefit}` as `items.0.${keyof ViaticoItem}`;
         const currentVal = getValues(key);
         setValue(key, !currentVal, { shouldDirty: true, shouldValidate: true });
     };
-
-    const benefits = watch('items.0');
 
     useEffect(() => {
         const anyBenefitSelected = benefits?.aplicaHotel || benefits?.aplicaAlimentacion || benefits?.aplicaTransporte || benefits?.aplicaTransporteAereo || benefits?.aplicaViaticoSinPernotar;
@@ -163,8 +163,6 @@ const Step1 = ({ nextStep, allViaticosData, ambito }: { nextStep: () => void; al
       <div className="main-wrapper">
         <h2 style={{marginTop:0, color:'var(--mutual-dark)'}}>Diligenciar Solicitud de Viático {ambito === 'interregional' && 'Interregional'}</h2>
     
-        <StepsTop paso={1} />
-
         <div className="data-header">
             <div className="data-item"><label>Colaborador</label><span>{watch('nombreTrabajador') || 'N/A'}</span></div>
             <div className="data-item"><label>Cargo</label><span>{watch('cargo') || 'N/A'}</span></div>
@@ -269,15 +267,16 @@ const Step1 = ({ nextStep, allViaticosData, ambito }: { nextStep: () => void; al
 const Step2 = ({ prevStep, nextStep, allViaticosData, ambito }: { prevStep: () => void; nextStep: () => void; allViaticosData: any[], ambito?: 'regional' | 'interregional' }) => {
     const { control, watch, setValue, getValues } = useFormContext<ViaticosData>();
     const { fields, append, remove } = useFieldArray({ control, name: "items" });
-    const items = watch('items');
-
+    
     const calculateAndSetRates = useCallback((index: number) => {
         const item = getValues(`items.${index}`);
         if (!item.origen || !item.destino) return;
         const rates = getViaticoRates(item.origen, item.destino, allViaticosData);
         if (!rates) return;
+
         const fSalida = item.fechaSalida ? new Date(item.fechaSalida) : null;
         const fRetorno = item.fechaRetorno ? new Date(item.fechaRetorno) : null;
+
         if (!fSalida || !fRetorno || !isValid(fSalida) || !isValid(fRetorno) || fRetorno < fSalida) return;
         
         const dias = differenceInCalendarDays(fRetorno, fSalida);
@@ -290,38 +289,64 @@ const Step2 = ({ prevStep, nextStep, allViaticosData, ambito }: { prevStep: () =
         }
         
         if (item.aplicaTransporte) {
+            // Half for intermunicipal
             setValue(`items.${index}.transporteIntermunicipal`, (rates.transporte || 0) / 2, { shouldDirty: true });
             const tarifaUrbano = transporteUrbanoData.find(t => t.ciudad.toUpperCase() === item.destino.toUpperCase())?.valorDiario || 10000;
-            setValue(`items.${index}.transporteUrbano`, tarifaUrbano * diasViaticos, { shouldDirty: true }); 
+             // Days - 1 for urban transport
+            setValue(`items.${index}.transporteUrbano`, tarifaUrbano * diasViaticos, { shouldDirty: true });
         } else {
             setValue(`items.${index}.transporteIntermunicipal`, 0, { shouldDirty: true });
             setValue(`items.${index}.transporteUrbano`, 0, { shouldDirty: true });
         }
-
+        
         if (item.aplicaAlimentacion) {
             const tarifaAlimentacion = alimentacionData.find(t => t.ciudad.toUpperCase() === item.destino.toUpperCase())?.valorDiario || 30000;
+            // Days - 1 for food
             setValue(`items.${index}.alimentacion`, tarifaAlimentacion * diasViaticos, { shouldDirty: true });
         } else {
-            setValue(`items.${index}.alimentacion`, 0, { shouldDirty: true });
+             setValue(`items.${index}.alimentacion`, 0, { shouldDirty: true });
         }
         
         if (item.aplicaViaticoSinPernotar) {
+            // No per diem for first leg
             if (index === 0) {
                  setValue(`items.${index}.viaticosSinPernotar`, 0, { shouldDirty: true });
             } else {
                 setValue(`items.${index}.viaticosSinPernotar`, rates.sinPernotar || 0, { shouldDirty: true });
             }
         } else {
-            setValue(`items.${index}.viaticosSinPernotar`, 0, { shouldDirty: true });
+             setValue(`items.${index}.viaticosSinPernotar`, 0, { shouldDirty: true });
         }
 
     }, [getValues, setValue, allViaticosData]);
-    
-     useEffect(() => {
-        items.forEach((_, index) => {
+
+    useEffect(() => {
+        const subscription = watch((value, { name, type }) => {
+            if (type === 'change' && name && name.startsWith('items.')) {
+                const parts = name.split('.');
+                if (parts.length >= 3) {
+                    const index = parseInt(parts[1], 10);
+                    const fieldName = parts[2];
+                    
+                    const triggerFields = ['origen', 'destino', 'fechaSalida', 'fechaRetorno', 'aplicaHotel', 'aplicaAlimentacion', 'aplicaTransporte', 'aplicaViaticoSinPernotar', 'aplicaTransporteAereo'];
+                    
+                    if (!isNaN(index) && triggerFields.includes(fieldName)) {
+                        calculateAndSetRates(index);
+                    }
+                }
+            }
+        });
+        return () => subscription.unsubscribe();
+    }, [watch, calculateAndSetRates]);
+
+    // Initial calculation on mount
+    useEffect(() => {
+        getValues('items').forEach((_, index) => {
             calculateAndSetRates(index);
         });
-    }, [items, calculateAndSetRates]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
+
 
     const handleAddEscala = () => {
         const lastItem = fields[fields.length - 1] as ViaticoItem;
@@ -343,11 +368,12 @@ const Step2 = ({ prevStep, nextStep, allViaticosData, ambito }: { prevStep: () =
         const uniqueMunicipios = [...new Set(allViaticosData.map(item => item.municipio?.trim()).filter(Boolean))];
         return uniqueMunicipios.sort().map(m => ({ label: m, value: m }));
     }, [allViaticosData]);
+    
+    const items = watch('items');
 
     return (
         <div className="main-wrapper">
             <h2 style={{marginTop:0, color:'var(--mutual-dark)'}}>Itinerario y Costos</h2>
-            <StepsTop paso={2} />
             <div className="itinerary-container space-y-4">
                 {fields.map((field, index) => {
                     const item = items[index];
@@ -361,9 +387,9 @@ const Step2 = ({ prevStep, nextStep, allViaticosData, ambito }: { prevStep: () =
                             <CardContent className="p-4 pt-0">
                                 <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-4">
                                     <FormField control={control} name={`items.${index}.origen`} render={({ field: formField }) => (<FormItem><FormLabel className="text-xs">Origen</FormLabel><FormControl><Input {...formField} /></FormControl></FormItem> )} />
-                                    <FormField control={control} name={`items.${index}.destino`} render={({ field: formField }) => (<FormItem><FormLabel className="text-xs">Destino</FormLabel><Select onValueChange={(v) => { formField.onChange(v); calculateAndSetRates(index); }} value={formField.value}> <FormControl><SelectTrigger><SelectValue /></SelectTrigger></FormControl><SelectContent>{municipioOptions.map(m => <SelectItem key={m.value} value={m.value}>{m.label}</SelectItem>)}</SelectContent></Select></FormItem>)} />
-                                    <FormField control={control} name={`items.${index}.fechaSalida`} render={({ field: formField }) => ( <FormItem className="flex flex-col"><FormLabel className="text-xs">Fecha Salida</FormLabel><DatePicker date={formField.value} setDate={(d) => { formField.onChange(d); calculateAndSetRates(index); }} /></FormItem> )} />
-                                    <FormField control={control} name={`items.${index}.fechaRetorno`} render={({ field: formField }) => ( <FormItem className="flex flex-col"><FormLabel className="text-xs">Fecha Retorno</FormLabel><DatePicker date={formField.value} setDate={(d) => { formField.onChange(d); calculateAndSetRates(index); }} disabled={{ before: watch(`items.${index}.fechaSalida`) || new Date() }} /></FormItem> )} />
+                                    <FormField control={control} name={`items.${index}.destino`} render={({ field: formField }) => (<FormItem><FormLabel className="text-xs">Destino</FormLabel><Select onValueChange={formField.onChange} value={formField.value}> <FormControl><SelectTrigger><SelectValue /></SelectTrigger></FormControl><SelectContent>{municipioOptions.map(m => <SelectItem key={m.value} value={m.value}>{m.label}</SelectItem>)}</SelectContent></Select></FormItem>)} />
+                                    <FormField control={control} name={`items.${index}.fechaSalida`} render={({ field: formField }) => ( <FormItem className="flex flex-col"><FormLabel className="text-xs">Fecha Salida</FormLabel><DatePicker date={formField.value} setDate={formField.onChange} /></FormItem> )} />
+                                    <FormField control={control} name={`items.${index}.fechaRetorno`} render={({ field: formField }) => ( <FormItem className="flex flex-col"><FormLabel className="text-xs">Fecha Retorno</FormLabel><DatePicker date={formField.value} setDate={formField.onChange} disabled={{ before: watch(`items.${index}.fechaSalida`) || new Date() }} /></FormItem> )} />
                                 </div>
                                 <div className="grid grid-cols-2 md:grid-cols-5 gap-3 pt-3 border-t">
                                     <FormField control={control} name={`items.${index}.transporteIntermunicipal`} render={({ field: formField }) => ( <FormItem><FormLabel className="text-xs">T. Intermunicipal</FormLabel><FormControl><Input type="number" {...formField} onChange={e => formField.onChange(Number(e.target.value))} /></FormControl></FormItem> )} />
@@ -407,7 +433,6 @@ const Step3 = ({ prevStep }: { prevStep: () => void }) => {
     return (
         <div className="main-wrapper">
             <h2 style={{marginTop:0, color:'var(--mutual-dark)'}}>Resumen y Firmas</h2>
-            <StepsTop paso={3} />
              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mt-6">
                 <div className="space-y-4">
                     <div className="total-section justify-start">
