@@ -287,7 +287,122 @@ const Step1 = ({ nextStep, allViaticosData, ambito }: { nextStep: () => void; al
       </div>
     );
 };
-//... Step2 and Step3 ...
+
+const Step2 = ({ prevStep, nextStep, allViaticosData, ambito }: { prevStep: () => void; nextStep: () => void; allViaticosData: any[], ambito?: 'regional' | 'interregional' }) => {
+    const { control, watch, setValue, getValues, trigger } = useFormContext<ViaticosData>();
+    const { fields, append, remove, update } = useFieldArray({ control, name: "items" });
+    const { toast } = useToast();
+
+    const items = watch('items');
+
+    const calculateAndSetRates = useCallback((index: number) => {
+        const item = getValues(`items.${index}`);
+        if (!item.origen || !item.destino) return;
+    
+        const rates = getViaticoRates(item.origen, item.destino, allViaticosData);
+        if (!rates) return;
+    
+        const fSalida = item.fechaSalida ? new Date(item.fechaSalida) : null;
+        const fRetorno = item.fechaRetorno ? new Date(item.fechaRetorno) : null;
+    
+        if (!fSalida || !fRetorno || !isValid(fSalida) || !isValid(fRetorno) || fRetorno < fSalida) return;
+    
+        const dias = differenceInCalendarDays(fRetorno, fSalida);
+    
+        if (item.aplicaHotel) {
+            setValue(`items.${index}.viaticoPernoctado`, (rates.pernoctado || 0) * dias);
+        }
+        if (item.aplicaTransporte) {
+            setValue(`items.${index}.transporteIntermunicipal`, rates.transporte || 0);
+            const tarifaUrbano = transporteUrbanoData.find(t => t.ciudad.toUpperCase() === item.destino.toUpperCase())?.valorDiario || 10000;
+            setValue(`items.${index}.transporteUrbano`, tarifaUrbano * (dias + 1));
+        }
+        if (item.aplicaAlimentacion) {
+            const tarifaAlimentacion = alimentacionData.find(t => t.ciudad.toUpperCase() === item.destino.toUpperCase())?.valorDiario || 30000;
+            setValue(`items.${index}.alimentacion`, tarifaAlimentacion * dias);
+        }
+        if (item.aplicaViaticoSinPernotar) {
+            setValue(`items.${index}.viaticosSinPernotar`, rates.sinPernotar || 0);
+        }
+    }, [getValues, setValue, allViaticosData]);
+    
+    useEffect(() => {
+      calculateAndSetRates(0);
+    }, [items[0]?.destino, items[0]?.fechaSalida, items[0]?.fechaRetorno, items[0]?.aplicaHotel, items[0]?.aplicaAlimentacion, items[0]?.aplicaTransporte, calculateAndSetRates]);
+
+    const handleAddEscala = () => {
+        const lastItem = fields[fields.length - 1] as ViaticoItem;
+        append({
+            fechaSalida: lastItem.fechaRetorno || new Date(),
+            fechaRetorno: addDays(new Date(lastItem.fechaRetorno || new Date()), 1),
+            origen: lastItem.destino,
+            destino: '',
+            transporteIntermunicipal: 0, transporteUrbano: 0, viaticoPernoctado: 0, viaticosSinPernotar: 0, alimentacion: 0,
+            aplicaHotel: lastItem.aplicaHotel, aplicaAlimentacion: lastItem.aplicaAlimentacion, aplicaTransporte: lastItem.aplicaTransporte, aplicaViaticoSinPernotar: lastItem.aplicaViaticoSinPernotar
+        });
+    };
+
+    return (
+        <div className="main-wrapper">
+             <h2 style={{marginTop:0, color:'var(--mutual-dark)'}}>Itinerario y Costos</h2>
+             <StepsTop paso={2} />
+             <div className="itinerary-container">
+                 {/* ... (render table with form fields for each item in `fields`) ... */}
+             </div>
+             <div className="footer-nav">
+                <button type="button" className="btn-back" onClick={prevStep}>Volver</button>
+                <button type="button" className="btn-next" onClick={nextStep}>Ir a Firmas</button>
+            </div>
+        </div>
+    );
+};
+
+const Step3 = ({ prevStep }: { prevStep: () => void }) => {
+    const { control, watch, setValue } = useFormContext<ViaticosData>();
+    const { toast } = useToast();
+    const items = watch('items');
+    const totalGeneral = useMemo(() => items.reduce((acc, item) => acc + ((Number(item.transporteIntermunicipal) || 0) + (Number(item.transporteUrbano) || 0) + (Number(item.viaticoPernoctado) || 0) + (Number(item.viaticosSinPernotar) || 0) + (Number(item.alimentacion) || 0)), 0), [items]);
+
+    const handleSetValorEnLetras = () => {
+        const totalEnLetras = numberToWords(totalGeneral) + ' PESOS M/CTE';
+        setValue('valorEnLetras', totalEnLetras.toUpperCase());
+        toast({ title: 'Copiado', description: 'El valor total en letras ha sido copiado.' });
+    };
+    
+    return (
+        <div className="main-wrapper">
+            <h2 style={{marginTop:0, color:'var(--mutual-dark)'}}>Resumen y Firmas</h2>
+            <StepsTop paso={3} />
+             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mt-6">
+                <div className="space-y-4">
+                    <div className="total-section justify-start">
+                        <div className="total-box">
+                            <small>Total a Pagar</small>
+                            <h2>{formatCurrency(totalGeneral)}</h2>
+                        </div>
+                    </div>
+                     <FormField control={control} name="valorEnLetras" render={({ field }) => (
+                         <FormItem>
+                             <FormLabel>Valor en Letras</FormLabel>
+                             <div className="flex items-center gap-2">
+                                <FormControl><Textarea {...field} rows={2} /></FormControl>
+                                <Button type="button" variant="outline" size="icon" onClick={handleSetValorEnLetras}><Calculator className="h-4 w-4" /></Button>
+                             </div>
+                             <FormMessage />
+                         </FormItem>
+                     )}/>
+                </div>
+                <div className="space-y-4">
+                   <SignatureField label="Firma del Solicitante" nameFieldName="firmaSolicitanteNombre" signatureFieldName="firmaSolicitanteFirma" control={control} isRequired/>
+                </div>
+            </div>
+            <div className="footer-nav">
+                <button type="button" className="btn-back" onClick={prevStep}>Volver</button>
+                <Button type="submit" className="btn-submit"><Save className="mr-2 h-4 w-4" /> Finalizar y Guardar</Button>
+            </div>
+        </div>
+    );
+};
 
 export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoading = false, plantaPersonal = [], allViaticosData = [], ambito, municipioDestino, descripcion, fechaSalida, fechaRetorno, sourceTaskId, aplicaHotel, aplicaAlimentacion, aplicaTransporte, aplicaViaticoSinPernotar }: ViaticosFormProps) {
     const [step, setStep] = useState(0);
@@ -401,3 +516,4 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
         </FormProvider>
     );
 }
+
