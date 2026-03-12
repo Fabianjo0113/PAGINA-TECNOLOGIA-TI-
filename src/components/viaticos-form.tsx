@@ -1,6 +1,4 @@
 
-
-      
 "use client";
 
 import React, { useRef, useEffect, useState, useMemo, useCallback } from 'react';
@@ -302,20 +300,46 @@ const Step2 = ({ prevStep, nextStep, allViaticosData, ambito }: { prevStep: () =
         const fSalida = item.fechaSalida ? new Date(item.fechaSalida) : null;
         const fRetorno = item.fechaRetorno ? new Date(item.fechaRetorno) : null;
         if (!fSalida || !fRetorno || !isValid(fSalida) || !isValid(fRetorno) || fRetorno < fSalida) return;
-        const dias = differenceInCalendarDays(fRetorno, fSalida);
-        const diasViaticos = Math.max(0, dias); // Days to liquidate urban transport and food
         
-        if (item.aplicaHotel) setValue(`items.${index}.viaticoPernoctado`, (rates.pernoctado || 0) * Math.max(0, dias -1));
+        const dias = differenceInCalendarDays(fRetorno, fSalida);
+        const diasViaticos = Math.max(0, dias); 
+
+        // 1. Pernoctado
+        if (item.aplicaHotel) {
+            setValue(`items.${index}.viaticoPernoctado`, (rates.pernoctado || 0) * diasViaticos);
+        } else {
+            setValue(`items.${index}.viaticoPernoctado`, 0);
+        }
+        
+        // 2. Transporte
         if (item.aplicaTransporte) {
-            setValue(`items.${index}.transporteIntermunicipal`, (rates.transporte || 0) / 2); // One way
+            setValue(`items.${index}.transporteIntermunicipal`, (rates.transporte || 0) / 2);
             const tarifaUrbano = transporteUrbanoData.find(t => t.ciudad.toUpperCase() === item.destino.toUpperCase())?.valorDiario || 10000;
             setValue(`items.${index}.transporteUrbano`, tarifaUrbano * diasViaticos);
+        } else {
+            setValue(`items.${index}.transporteIntermunicipal`, 0);
+            setValue(`items.${index}.transporteUrbano`, 0);
         }
+
+        // 3. Alimentacion
         if (item.aplicaAlimentacion) {
             const tarifaAlimentacion = alimentacionData.find(t => t.ciudad.toUpperCase() === item.destino.toUpperCase())?.valorDiario || 30000;
             setValue(`items.${index}.alimentacion`, tarifaAlimentacion * diasViaticos);
+        } else {
+            setValue(`items.${index}.alimentacion`, 0);
         }
-        if (item.aplicaViaticoSinPernotar) setValue(`items.${index}.viaticosSinPernotar`, rates.sinPernotar || 0);
+        
+        // 4. Sin Pernotar
+        if (item.aplicaViaticoSinPernotar) {
+            if (index === 0) {
+                 setValue(`items.${index}.viaticosSinPernotar`, 0);
+            } else {
+                setValue(`items.${index}.viaticosSinPernotar`, rates.sinPernotar || 0);
+            }
+        } else {
+            setValue(`items.${index}.viaticosSinPernotar`, 0);
+        }
+
     }, [getValues, setValue, allViaticosData]);
     
     useEffect(() => {
