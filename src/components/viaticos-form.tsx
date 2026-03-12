@@ -289,10 +289,8 @@ const Step2 = ({ prevStep, nextStep, allViaticosData, ambito }: { prevStep: () =
         }
         
         if (item.aplicaTransporte) {
-            // Half for intermunicipal
-            setValue(`items.${index}.transporteIntermunicipal`, (rates.transporte || 0) / 2, { shouldDirty: true });
+            setValue(`items.${index}.transporteIntermunicipal`, (rates.transporte || 0) / (ambito === 'interregional' ? 1 : 2), { shouldDirty: true });
             const tarifaUrbano = transporteUrbanoData.find(t => t.ciudad.toUpperCase() === item.destino.toUpperCase())?.valorDiario || 10000;
-             // Days - 1 for urban transport
             setValue(`items.${index}.transporteUrbano`, tarifaUrbano * diasViaticos, { shouldDirty: true });
         } else {
             setValue(`items.${index}.transporteIntermunicipal`, 0, { shouldDirty: true });
@@ -301,14 +299,12 @@ const Step2 = ({ prevStep, nextStep, allViaticosData, ambito }: { prevStep: () =
         
         if (item.aplicaAlimentacion) {
             const tarifaAlimentacion = alimentacionData.find(t => t.ciudad.toUpperCase() === item.destino.toUpperCase())?.valorDiario || 30000;
-            // Days - 1 for food
             setValue(`items.${index}.alimentacion`, tarifaAlimentacion * diasViaticos, { shouldDirty: true });
         } else {
              setValue(`items.${index}.alimentacion`, 0, { shouldDirty: true });
         }
         
         if (item.aplicaViaticoSinPernotar) {
-            // No per diem for first leg
             if (index === 0) {
                  setValue(`items.${index}.viaticosSinPernotar`, 0, { shouldDirty: true });
             } else {
@@ -318,7 +314,7 @@ const Step2 = ({ prevStep, nextStep, allViaticosData, ambito }: { prevStep: () =
              setValue(`items.${index}.viaticosSinPernotar`, 0, { shouldDirty: true });
         }
 
-    }, [getValues, setValue, allViaticosData]);
+    }, [getValues, setValue, allViaticosData, ambito]);
 
     useEffect(() => {
         const subscription = watch((value, { name, type }) => {
@@ -576,5 +572,3 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
         </FormProvider>
     );
 }
-
-    
