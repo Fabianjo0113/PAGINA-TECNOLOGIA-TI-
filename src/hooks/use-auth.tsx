@@ -101,18 +101,26 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return Array.from(permissions);
     }, [user, userProfile, allRoles]);
 
-    const logout = async () => {
+    const logout = useCallback(async () => {
         try {
             await signOut(auth);
         } catch (error) {
             console.error("Error signing out: ", error);
         }
-    };
+    }, []);
     
     const loading = userLoading || rolesLoading;
+    
+    const value = useMemo(() => ({
+        user,
+        userProfile,
+        loading,
+        logout,
+        userPermissions
+    }), [user, userProfile, loading, logout, userPermissions]);
 
     return (
-        <AuthContext.Provider value={{ user, userProfile, loading, logout, userPermissions }}>
+        <AuthContext.Provider value={value}>
             {children}
         </AuthContext.Provider>
     );
