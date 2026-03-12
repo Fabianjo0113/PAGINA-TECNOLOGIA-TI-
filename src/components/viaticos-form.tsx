@@ -305,7 +305,7 @@ const Step2 = ({ prevStep, nextStep, allViaticosData, ambito }: { prevStep: () =
         const dias = differenceInCalendarDays(fRetorno, fSalida);
         if (item.aplicaHotel) setValue(`items.${index}.viaticoPernoctado`, (rates.pernoctado || 0) * dias);
         if (item.aplicaTransporte) {
-            setValue(`items.${index}.transporteIntermunicipal`, rates.transporte || 0);
+            setValue(`items.${index}.transporteIntermunicipal`, (rates.transporte || 0) / 2);
             const tarifaUrbano = transporteUrbanoData.find(t => t.ciudad.toUpperCase() === item.destino.toUpperCase())?.valorDiario || 10000;
             setValue(`items.${index}.transporteUrbano`, tarifaUrbano * (dias + 1));
         }
@@ -537,6 +537,4 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
         </FormProvider>
     );
 }
-
-
 
