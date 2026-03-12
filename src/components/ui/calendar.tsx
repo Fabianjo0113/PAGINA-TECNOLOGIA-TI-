@@ -1,4 +1,3 @@
-
 "use client"
 
 import * as React from "react"
@@ -10,17 +9,47 @@ import { cn } from "@/lib/utils"
 import { buttonVariants } from "@/components/ui/button"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "./tooltip";
 import { format } from "date-fns"
+import { Button } from "./button";
 
 export type CalendarProps = React.ComponentProps<typeof DayPicker> & {
   holidays?: { date: Date; name: string }[];
 };
 
+const months_es_short = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"];
+
+function CalendarFooter({ currentMonth, onMonthChange }: { currentMonth: Date, onMonthChange: (date: Date) => void }) {
+    const year = currentMonth.getFullYear();
+
+    return (
+        <div className="flex justify-between items-center pt-2 mt-2 border-t px-1 gap-1">
+            {months_es_short.map((month, index) => {
+                const isSelected = currentMonth.getMonth() === index;
+                return (
+                    <Button
+                        key={month}
+                        variant={isSelected ? "default" : "ghost"}
+                        size="sm"
+                        className={cn("text-xs h-7 px-1.5 flex-1", isSelected && "font-bold")}
+                        onClick={() => {
+                            const newMonth = new Date(year, index, 1);
+                            onMonthChange(newMonth);
+                        }}
+                    >
+                        {month}
+                    </Button>
+                )
+            })}
+        </div>
+    );
+}
 
 function Calendar({
   className,
   classNames,
   showOutsideDays = true,
   holidays = [],
+  month,
+  onMonthChange,
   ...props
 }: CalendarProps) {
   
@@ -32,12 +61,13 @@ function Calendar({
       <DayPicker
         locale={es}
         showOutsideDays={showOutsideDays}
+        weekStartsOn={0}
         className={cn("p-3", className)}
         classNames={{
           months: "flex flex-col sm:flex-row space-y-4 sm:space-x-4 sm:space-y-0",
           month: "space-y-4",
           caption: "flex justify-center pt-1 relative items-center",
-          caption_label: "text-sm font-medium",
+          caption_label: "text-base font-semibold",
           caption_dropdowns: "flex justify-center gap-1",
           nav: "space-x-1 flex items-center",
           nav_button: cn(
@@ -46,7 +76,7 @@ function Calendar({
           ),
           nav_button_previous: "absolute left-1",
           nav_button_next: "absolute right-1",
-          table: cn("border-collapse space-y-1 min-w-0"),
+          table: "border-collapse space-y-1",
           head_row: "flex w-full mt-2",
           head_cell:
             "text-muted-foreground rounded-md w-9 font-normal text-[0.8rem]",
@@ -54,11 +84,11 @@ function Calendar({
           cell: "h-9 w-9 text-center text-sm p-0 relative [&:has([aria-selected])]:bg-accent first:[&:has([aria-selected])]:rounded-l-md last:[&:has([aria-selected])]:rounded-r-md focus-within:relative focus-within:z-20",
           day: cn(
             buttonVariants({ variant: "ghost" }),
-            "h-9 w-9 p-0 font-normal aria-selected:opacity-100 rounded-full"
+            "h-9 w-9 p-0 font-normal aria-selected:opacity-100"
           ),
           day_selected:
-            "bg-primary text-primary-foreground hover:bg-primary hover:text-primary-foreground focus:bg-primary focus:text-primary-foreground",
-          day_today: "bg-accent text-accent-foreground",
+            "bg-primary text-primary-foreground hover:bg-primary hover:text-primary-foreground focus:bg-primary focus:text-primary-foreground rounded-md",
+          day_today: "border-2 border-destructive rounded-md",
           day_outside: "text-muted-foreground opacity-50",
           day_disabled: "text-muted-foreground opacity-50",
           day_range_middle:
@@ -98,6 +128,13 @@ function Calendar({
           IconLeft: ({ ...props }) => <ChevronLeft className="h-4 w-4" />,
           IconRight: ({ ...props }) => <ChevronRight className="h-4 w-4" />,
         }}
+        month={month}
+        onMonthChange={onMonthChange}
+        footer={
+            onMonthChange && month ? (
+            <CalendarFooter currentMonth={month} onMonthChange={onMonthChange} />
+          ) : null
+        }
         {...props}
       />
     </TooltipProvider>

@@ -1,4 +1,3 @@
-
 "use client"
 
 import * as React from "react"
@@ -27,11 +26,12 @@ interface DatePickerProps {
 
 export function DatePicker({ date, setDate, disabled, isOpen: controlledIsOpen, setIsOpen: setControlledIsOpen }: DatePickerProps) {
   const [internalIsOpen, setInternalIsOpen] = React.useState(false);
+  const [month, setMonth] = React.useState(date || new Date());
 
   const isOpen = controlledIsOpen !== undefined ? controlledIsOpen : internalIsOpen;
   const setIsOpen = setControlledIsOpen !== undefined ? setControlledIsOpen : setInternalIsOpen;
   
-  const currentYear = date ? date.getFullYear() : new Date().getFullYear();
+  const currentYear = month ? month.getFullYear() : new Date().getFullYear();
   const holidays = React.useMemo(() => {
     const holidaysMap = buildFestivosCO(currentYear);
     return Object.entries(holidaysMap).map(([dateStr, names]) => ({
@@ -39,6 +39,12 @@ export function DatePicker({ date, setDate, disabled, isOpen: controlledIsOpen, 
         name: names.join(', ')
     }));
   }, [currentYear]);
+
+  React.useEffect(() => {
+    if (date && !isOpen) {
+        setMonth(date);
+    }
+  }, [date, isOpen]);
 
   return (
     <Popover open={isOpen} onOpenChange={setIsOpen}>
@@ -63,8 +69,11 @@ export function DatePicker({ date, setDate, disabled, isOpen: controlledIsOpen, 
           selected={date}
           onSelect={(selectedDate) => {
             setDate(selectedDate);
+            if(selectedDate) setMonth(selectedDate);
             setIsOpen(false);
           }}
+          month={month}
+          onMonthChange={setMonth}
           initialFocus
           locale={es}
           disabled={disabled as Matcher | Matcher[] | undefined}
