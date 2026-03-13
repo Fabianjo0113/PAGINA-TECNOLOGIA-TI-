@@ -38,27 +38,21 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 const ItemCalculator = ({ index, calculateRates }: { index: number; calculateRates: (index: number) => void; }) => {
     const { watch } = useFormContext<ViaticosData>();
     
-    // Watch specific fields to avoid re-renders from calculated values.
-    const watchedFields = [
-        watch(`items.${index}.origen`),
-        watch(`items.${index}.destino`),
-        watch(`items.${index}.fechaSalida`),
-        watch(`items.${index}.fechaRetorno`),
-    ];
-
-    // Also watch the global benefit checkboxes from the first item
-    const watchedBenefits = [
-        watch('items.0.aplicaHotel'),
-        watch('items.0.aplicaAlimentacion'),
-        watch('items.0.aplicaTransporte'),
-        watch('items.0.aplicaTransporteAereo'),
-        watch('items.0.aplicaViaticoSinPernotar'),
-    ];
+    const origen = watch(`items.${index}.origen`);
+    const destino = watch(`items.${index}.destino`);
+    const fechaSalida = watch(`items.${index}.fechaSalida`);
+    const fechaRetorno = watch(`items.${index}.fechaRetorno`);
+    
+    const aplicaHotel = watch('items.0.aplicaHotel');
+    const aplicaAlimentacion = watch('items.0.aplicaAlimentacion');
+    const aplicaTransporte = watch('items.0.aplicaTransporte');
+    const aplicaTransporteAereo = watch('items.0.aplicaTransporteAereo');
+    const aplicaViaticoSinPernotar = watch('items.0.aplicaViaticoSinPernotar');
 
     React.useEffect(() => {
         calculateRates(index);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [index, calculateRates, watchedFields, watchedBenefits]);
+    }, [index, calculateRates, origen, destino, fechaSalida, fechaRetorno, aplicaHotel, aplicaAlimentacion, aplicaTransporte, aplicaTransporteAereo, aplicaViaticoSinPernotar]);
 
     return null;
 };
@@ -328,11 +322,9 @@ const Step2 = ({ prevStep, nextStep, allViaticosData, ambito }: { prevStep: () =
         setValue(`items.${index}.transporteUrbano`, transporteUrbano);
         
         let viaticosSinPernotar = 0;
-        // If returning to home base, apply the non-overnight viatic.
         if (isReturnToHub) {
             viaticosSinPernotar = rates?.sinPernotar || 0;
         }
-        // Also apply if the user has explicitly checked the box for other same-day trips.
         else if (tripBenefits.aplicaViaticoSinPernotar && isSameDayTrip) {
             viaticosSinPernotar = rates?.sinPernotar || 0;
         }
@@ -597,3 +589,5 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
         </FormProvider>
     );
 }
+
+    
