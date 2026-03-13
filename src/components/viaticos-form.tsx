@@ -89,10 +89,9 @@ interface ViaticosFormProps {
   allViaticosData: any[];
 }
 
-const ItemCalculator = ({ index, calculateRates }: { index: number, calculateRates: (index: number) => void }) => {
+// This component isolates the calculation logic for a single item in the array.
+const ItemCalculator = ({ index, calculateRates }: { index: number; calculateRates: (index: number) => void; }) => {
     const { watch } = useFormContext<ViaticosData>();
-    
-    // This creates a stable string representation of the fields that trigger calculation.
     const watchedFieldsAsJson = JSON.stringify(watch([
         `items.${index}.origen`,
         `items.${index}.destino`,
@@ -106,12 +105,12 @@ const ItemCalculator = ({ index, calculateRates }: { index: number, calculateRat
     ]));
 
     useEffect(() => {
-        // This effect will now only re-run if the primitive values inside the JSON string change.
         calculateRates(index);
     }, [index, calculateRates, watchedFieldsAsJson]);
 
     return null;
 };
+
 
 const Step1 = ({ nextStep, allViaticosData, ambito }: { nextStep: () => void; allViaticosData: any[], ambito?: 'regional' | 'interregional' }) => {
     const { getValues, setValue, watch, trigger, control } = useFormContext<ViaticosData>();
@@ -312,40 +311,43 @@ const Step2 = ({ prevStep, nextStep, allViaticosData, ambito }: { prevStep: () =
         const diasTotales = differenceInCalendarDays(fRetorno, fSalida) + 1;
         const noches = Math.max(0, diasTotales - 1); 
         
-        // Reset all values first to avoid stale data
-        setValue(`items.${index}.viaticoPernoctado`, 0);
-        setValue(`items.${index}.alimentacion`, 0);
-        setValue(`items.${index}.viaticosSinPernotar`, 0);
-        setValue(`items.${index}.transporteIntermunicipal`, 0);
-        setValue(`items.${index}.transporteUrbano`, 0);
-    
         const isReturnToHub = homeBase && item.destino && item.destino.toUpperCase() === homeBase.toUpperCase();
-        const isSameDayLeg = noches === 0;
     
+        let viaticoPernoctado = 0;
         if (item.aplicaHotel && noches > 0) {
-            setValue(`items.${index}.viaticoPernoctado`, (rates?.pernoctado || 0) * noches);
+            viaticoPernoctado = (rates?.pernoctado || 0) * noches;
         }
+        setValue(`items.${index}.viaticoPernoctado`, viaticoPernoctado);
         
+        let alimentacion = 0;
         if (item.aplicaAlimentacion && noches > 0) {
             const tarifaAlimentacion = alimentacionData.find(t => t.ciudad.toUpperCase() === item.destino.toUpperCase())?.valorDiario || 30000;
-            setValue(`items.${index}.alimentacion`, tarifaAlimentacion * noches);
+            alimentacion = tarifaAlimentacion * noches;
         }
-    
+        setValue(`items.${index}.alimentacion`, alimentacion);
+
+        let transporteIntermunicipal = 0;
+        let transporteUrbano = 0;
         if (item.aplicaTransporte) {
             const transporteBase = rates?.transporte || 0;
-            setValue(`items.${index}.transporteIntermunicipal`, transporteBase / 2);
+            // The user mentioned this should apply on the way back as well.
+            transporteIntermunicipal = transporteBase;
             
             if (noches > 0) {
                 const tarifaUrbano = transporteUrbanoData.find(t => t.ciudad.toUpperCase() === item.destino.toUpperCase())?.valorDiario || 10000;
-                setValue(`items.${index}.transporteUrbano`, tarifaUrbano * noches);
+                transporteUrbano = tarifaUrbano * noches;
             }
         }
-        
-        if (item.aplicaViaticoSinPernotar && isReturnToHub && isSameDayLeg) {
-            setValue(`items.${index}.viaticosSinPernotar`, rates?.sinPernotar || 0);
+        setValue(`items.${index}.transporteIntermunicipal`, transporteIntermunicipal);
+        setValue(`items.${index}.transporteUrbano`, transporteUrbano);
+
+        let viaticosSinPernotar = 0;
+        if (item.aplicaViaticoSinPernotar && isReturnToHub) {
+            viaticosSinPernotar = rates?.sinPernotar || 0;
         }
+        setValue(`items.${index}.viaticosSinPernotar`, viaticosSinPernotar);
     
-    }, [getValues, setValue, allViaticosData, ambito]);
+    }, [getValues, setValue, allViaticosData]);
 
     const handleAddEscala = useCallback(() => {
         const currentItems = getValues('items');
