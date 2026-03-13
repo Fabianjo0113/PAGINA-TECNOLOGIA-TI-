@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import React, { useRef, useEffect, useState, useMemo, useCallback } from 'react';
@@ -35,6 +34,35 @@ import { Checkbox } from './ui/checkbox';
 import StepsTop from '@/components/ui/StepsTop';
 import { z } from 'zod';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from './ui/card';
+
+const ItemCalculator = ({ index, calculateRates }: { index: number; calculateRates: (index: number) => void; }) => {
+    const { watch } = useFormContext<ViaticosData>();
+    
+    // Watch specific fields to avoid re-renders from calculated values.
+    const watchedFields = [
+        watch(`items.${index}.origen`),
+        watch(`items.${index}.destino`),
+        watch(`items.${index}.fechaSalida`),
+        watch(`items.${index}.fechaRetorno`),
+    ];
+
+    // Also watch the global benefit checkboxes from the first item
+    const watchedBenefits = [
+        watch('items.0.aplicaHotel'),
+        watch('items.0.aplicaAlimentacion'),
+        watch('items.0.aplicaTransporte'),
+        watch('items.0.aplicaTransporteAereo'),
+        watch('items.0.aplicaViaticoSinPernotar'),
+    ];
+
+    React.useEffect(() => {
+        calculateRates(index);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [index, calculateRates, ...watchedFields, ...watchedBenefits]);
+
+    return null;
+};
+
 
 const ViaticosFormSchema = ViaticosDataSchema.refine(data => {
     if (data.items.some(item => item.aplicaHotel)) {
@@ -93,29 +121,17 @@ interface ViaticosFormProps {
 const Step1 = ({ nextStep, allViaticosData, ambito }: { nextStep: () => void; allViaticosData: any[], ambito?: 'regional' | 'interregional' }) => {
     const { getValues, setValue, watch, trigger, control } = useFormContext<ViaticosData>();
     
-    const [dateValidationMessage, setDateValidationMessage] = useState<React.ReactNode>('');
-    const [isDateError, setIsDateError] = useState(false);
-    const [isCalendarPanelOpen, setIsCalendarPanelOpen] = useState(false);
     const [isAlertOpen, setIsAlertOpen] = useState(false);
     const [alertInfo, setAlertInfo] = useState({ title: '', description: '' });
 
-    const watchedBenefits = watch('items.0');
-
     const toggleBenefit = (benefit: keyof ViaticoItem) => {
         const items = getValues('items');
-        // Toggle the benefit for all items in the itinerary to keep them consistent
         const firstItemValue = getValues(`items.0.${benefit}`);
         items.forEach((_, index) => {
             const key = `items.${index}.${benefit}` as const;
             setValue(key, !firstItemValue, { shouldDirty: true, shouldValidate: true });
         });
     };
-
-    useEffect(() => {
-        if (!watchedBenefits) return;
-        const anyBenefitSelected = watchedBenefits.aplicaHotel || watchedBenefits.aplicaAlimentacion || watchedBenefits.aplicaTransporte || watchedBenefits.aplicaTransporteAereo || watchedBenefits.aplicaViaticoSinPernotar;
-        setIsCalendarPanelOpen(!!anyBenefitSelected);
-    }, [watchedBenefits]);
 
     const municipioOptions = useMemo(() => {
         if (ambito === 'interregional') {
@@ -128,30 +144,14 @@ const Step1 = ({ nextStep, allViaticosData, ambito }: { nextStep: () => void; al
     }, [allViaticosData, ambito]);
 
     const validateStep = useCallback(async () => {
-        const fInicio = getValues('items.0.fechaSalida');
-        const fRegreso = getValues('items.0.fechaRetorno');
-        const destino = getValues('items.0.destino');
-
-        if (!destino) {
-            setAlertInfo({ title: 'Campo Requerido', description: 'Por favor, selecciona un municipio de destino antes de continuar.' });
+        const isValid = await trigger(['items.0.destino', 'items.0.fechaSalida', 'items.0.fechaRetorno', 'descripcion']);
+        if (!isValid) {
+            setAlertInfo({ title: 'Campos Requeridos', description: 'Por favor, completa la actividad, destino y fechas antes de continuar.' });
             setIsAlertOpen(true);
             return false;
         }
-
-        if (fInicio && fRegreso && isValid(new Date(fInicio)) && isValid(new Date(fRegreso))) {
-            if (new Date(fRegreso) < new Date(fInicio) && !isSameDay(new Date(fRegreso), new Date(fInicio))) {
-                 setIsDateError(true);
-                 setDateValidationMessage(<span className="text-red-500 font-bold">La fecha de regreso no puede ser anterior a la de llegada.</span>);
-                 return false;
-            }
-            setIsDateError(false);
-            const diasTotales = differenceInCalendarDays(new Date(fRegreso), new Date(fInicio)) + 1;
-            const diasLiquidar = Math.max(0, diasTotales - 1);
-            setDateValidationMessage(<>✅ Días Totales: {diasTotales} | <strong>A Liquidar (N-1): {diasLiquidar}</strong></>);
-            return true;
-        }
-        return true; 
-    }, [getValues]);
+        return true;
+    }, [trigger]);
 
     const handleNext = async () => {
         const isValid = await validateStep();
@@ -160,7 +160,7 @@ const Step1 = ({ nextStep, allViaticosData, ambito }: { nextStep: () => void; al
         }
     }
     
-    const isButtonDisabled = isCalendarPanelOpen && (isDateError || !getValues('items.0.fechaSalida') || !getValues('items.0.fechaRetorno'));
+    const isButtonDisabled = false;
 
     const benefitKeys: (keyof ViaticoItem)[] = ['aplicaHotel', 'aplicaAlimentacion', 'aplicaTransporte', 'aplicaTransporteAereo', 'aplicaViaticoSinPernotar'];
     const icons: Record<string, React.ElementType> = { aplicaHotel: Hotel, aplicaAlimentacion: Utensils, aplicaTransporte: Bus, aplicaTransporteAereo: PlaneIcon, aplicaViaticoSinPernotar: CheckCircle };
@@ -202,7 +202,7 @@ const Step1 = ({ nextStep, allViaticosData, ambito }: { nextStep: () => void; al
                 <label>Municipio de Destino</label>
                 <div className="input-wrapper">
                     <FormField control={control} name="items.0.destino" render={({ field }) => (
-                         <Select onValueChange={(v) => { field.onChange(v); validateStep(); }} value={field.value}>
+                         <Select onValueChange={field.onChange} value={field.value}>
                             <FormControl>
                               <SelectTrigger>
                                 <SelectValue placeholder="Seleccionar municipio..." />
@@ -221,11 +221,11 @@ const Step1 = ({ nextStep, allViaticosData, ambito }: { nextStep: () => void; al
             </div>
             <div className="grupo-input">
                 <label>Llegada al Destino</label>
-                <FormField control={control} name="items.0.fechaSalida" render={({ field }) => ( <DatePicker date={field.value} setDate={(d) => {field.onChange(d); validateStep();}} disabled={{before: new Date()}} /> )} />
+                <FormField control={control} name="items.0.fechaSalida" render={({ field }) => ( <DatePicker date={field.value} setDate={field.onChange} disabled={{before: new Date()}} /> )} />
             </div>
             <div className="grupo-input">
                 <label>Salida del Destino</label>
-                <FormField control={control} name="items.0.fechaRetorno" render={({ field }) => ( <DatePicker date={field.value} setDate={(d) => {field.onChange(d); validateStep();}} disabled={{before: watch('items.0.fechaSalida') || new Date()}} /> )} />
+                <FormField control={control} name="items.0.fechaRetorno" render={({ field }) => ( <DatePicker date={field.value} setDate={field.onChange} disabled={{before: watch('items.0.fechaSalida') || new Date()}} /> )} />
             </div>
         </div>
 
@@ -272,34 +272,6 @@ const Step1 = ({ nextStep, allViaticosData, ambito }: { nextStep: () => void; al
     );
 };
 
-const ItemCalculator = ({ index, calculateRates }: { index: number; calculateRates: (index: number) => void; }) => {
-    const { watch } = useFormContext<ViaticosData>();
-    
-    // Watch specific fields to avoid re-renders from calculated values.
-    const watchedFields = [
-        watch(`items.${index}.origen`),
-        watch(`items.${index}.destino`),
-        watch(`items.${index}.fechaSalida`),
-        watch(`items.${index}.fechaRetorno`),
-    ];
-
-    // Also watch the global benefit checkboxes from the first item
-    const watchedBenefits = [
-        watch('items.0.aplicaHotel'),
-        watch('items.0.aplicaAlimentacion'),
-        watch('items.0.aplicaTransporte'),
-        watch('items.0.aplicaTransporteAereo'),
-        watch('items.0.aplicaViaticoSinPernotar'),
-    ];
-
-    React.useEffect(() => {
-        calculateRates(index);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [index, calculateRates, ...watchedFields, ...watchedBenefits]);
-
-    return null;
-};
-
 
 const Step2 = ({ prevStep, nextStep, allViaticosData, ambito }: { prevStep: () => void; nextStep: () => void; allViaticosData: any[], ambito?: 'regional' | 'interregional' }) => {
     const { control, watch, setValue, getValues } = useFormContext<ViaticosData>();
@@ -307,7 +279,7 @@ const Step2 = ({ prevStep, nextStep, allViaticosData, ambito }: { prevStep: () =
 
     const calculateAndSetRates = useCallback((index: number) => {
         const item = getValues(`items.${index}`);
-        const homeBase = getValues('ciudadMunicipio');
+        const homeBase = getValues('items.0.origen');
         const tripBenefits = getValues('items.0');
 
         if (!item || !item.origen || !item.destino || !tripBenefits) return;
@@ -355,9 +327,11 @@ const Step2 = ({ prevStep, nextStep, allViaticosData, ambito }: { prevStep: () =
         setValue(`items.${index}.transporteUrbano`, transporteUrbano);
         
         let viaticosSinPernotar = 0;
-        // Si el viaje es de regreso a la base y se completa en el mismo día, 
-        // se debe aplicar el viático "sin pernotar" automáticamente.
+        // Automatically apply if it's a same-day return trip to the starting point of the whole journey.
         if (isReturnToHub && isSameDayTrip) {
+            viaticosSinPernotar = rates?.sinPernotar || 0;
+        } else if (tripBenefits.aplicaViaticoSinPernotar && isSameDayTrip) {
+            // Also apply if manually checked for other same-day trips, but NOT for the return leg.
             viaticosSinPernotar = rates?.sinPernotar || 0;
         }
         setValue(`items.${index}.viaticosSinPernotar`, viaticosSinPernotar);
@@ -490,7 +464,6 @@ const Step3 = ({ prevStep }: { prevStep: () => void }) => {
 
 export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoading = false, plantaPersonal = [], allViaticosData = [], ambito, municipioDestino, descripcion, fechaSalida, fechaRetorno, sourceTaskId, aplicaHotel, aplicaAlimentacion, aplicaTransporte, aplicaViaticoSinPernotar }: ViaticosFormProps) {
     const [step, setStep] = useState(0);
-    const { toast } = useToast();
     const [isAlertOpen, setIsAlertOpen] = useState(false);
     const [alertInfo, setAlertInfo] = useState({ title: '', description: '' });
     
@@ -571,16 +544,7 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
 
     const handleFinalSubmit = async (data: ViaticosData) => { 
         if (!readOnly && onSubmit) {
-            const serializableData = {
-                ...data,
-                fecha: data.fecha ? data.fecha.toISOString() : new Date().toISOString(),
-                items: data.items.map(item => ({
-                    ...item,
-                    fechaSalida: item.fechaSalida ? new Date(item.fechaSalida).toISOString() : undefined,
-                    fechaRetorno: item.fechaRetorno ? new Date(item.fechaRetorno).toISOString() : undefined,
-                })),
-            };
-            await onSubmit(serializableData as ViaticosData);
+            await onSubmit(data);
         }
     };
     
