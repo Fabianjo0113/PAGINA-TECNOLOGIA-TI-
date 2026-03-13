@@ -4,7 +4,7 @@
 import React, { createContext, useContext, useState, useEffect, ReactNode, useMemo, useCallback } from 'react';
 import { onAuthStateChanged, signOut, type User } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
-import { getUserProfile, getRolesAndPermissions, ensureUserProfileExists } from '@/lib/actions/users';
+import { getUserProfile, getRolesAndPermissions, ensureUserProfileExists, defaultRoles } from '@/lib/actions/users';
 import type { UserProfileData, RoleData, Permission } from '@/lib/schema';
 import { Loader } from '@/components/loader';
 
@@ -39,9 +39,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     useEffect(() => {
         const fetchRoles = async () => {
             setRolesLoading(true);
-            const { roles } = await getRolesAndPermissions();
-            setAllRoles(roles);
-            setRolesLoading(false);
+            try {
+                const { roles } = await getRolesAndPermissions();
+                setAllRoles(roles);
+            } catch (error) {
+                console.error("Failed to fetch roles, using defaults:", error);
+                setAllRoles(defaultRoles);
+            } finally {
+                setRolesLoading(false);
+            }
         };
         fetchRoles();
     }, []);
@@ -50,24 +56,31 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     useEffect(() => {
         const unsubscribe = onAuthStateChanged(auth, async (firebaseUser: User | null) => { // The listener receives the full Firebase User
             setUserLoading(true);
-            if (firebaseUser) {
-                // Create a plain, serializable object from the Firebase User
-                const simpleUser: SimpleUser = {
-                    uid: firebaseUser.uid,
-                    email: firebaseUser.email,
-                    displayName: firebaseUser.displayName,
-                    photoURL: firebaseUser.photoURL,
-                };
-                setUser(simpleUser); // Store the simple object in state
+            try {
+                if (firebaseUser) {
+                    // Create a plain, serializable object from the Firebase User
+                    const simpleUser: SimpleUser = {
+                        uid: firebaseUser.uid,
+                        email: firebaseUser.email,
+                        displayName: firebaseUser.displayName,
+                        photoURL: firebaseUser.photoURL,
+                    };
+                    setUser(simpleUser); // Store the simple object in state
 
-                await ensureUserProfileExists(simpleUser);
-                const profile = await getUserProfile(firebaseUser.uid);
-                setUserProfile(profile);
-            } else {
-                setUser(null);
-                setUserProfile(null);
+                    await ensureUserProfileExists(simpleUser);
+                    const profile = await getUserProfile(firebaseUser.uid);
+                    setUserProfile(profile);
+                } else {
+                    setUser(null);
+                    setUserProfile(null);
+                }
+            } catch (error) {
+                 console.error("Error during auth state change:", error);
+                 setUser(null);
+                 setUserProfile(null);
+            } finally {
+                setUserLoading(false);
             }
-            setUserLoading(false);
         });
         return () => unsubscribe();
     }, []);

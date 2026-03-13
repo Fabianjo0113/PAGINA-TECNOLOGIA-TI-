@@ -39,7 +39,7 @@ const getAllPermissionsFromNav = (items: any[]): Permission[] => {
 
 
 // Hardcoded roles and permissions as a fallback/default
-const defaultRoles: RoleData[] = [
+export const defaultRoles: RoleData[] = [
     { id: 'admin', name: "Administrador", description: "Acceso total a todas las funcionalidades del sistema.", permissions: ["*"] },
     { id: 'tecnico', name: "Técnico", description: "Acceso a módulos de gestión de actas, inventario y solicitudes.", permissions: ["view:inventory", "view:actas:historial", "view:actas:consultar", "create:acta", "create:acta_entrega_retiro", "view:actas_entrega_retiro:historial", "create:informe_tecnico", "view:informes_tecnicos:historial", "view:elab", "create:order", "view:tutorials", "view:presentations", "view:knowledge_base", "view:telepresencia", "view:directorio_interno", "use:generador_nomenclatura", "view:nomenclatura", "view:profile", "create:prestamo_solicitud"] },
     { id: 'gestor_inventario', name: "Gestor de Inventario", description: "Acceso a la gestión de inventario y la tienda e-lab.", permissions: ["view:remisiones", "create:remision", "manage:remisiones", "view:elab", "manage:products", "view:orders", "manage:reports", "manage:stock_in", "manage:stock_out", "view:stock", "view:inventory_reports"] },
@@ -78,7 +78,7 @@ async function seedInitialData() {
 
 export async function getRolesAndPermissions(): Promise<{ roles: RoleData[], permissions: Permission[] }> {
     try {
-        const rolesQuery = collection(db, 'roles');
+        const rolesCollection = collection(db, 'roles');
         const permissionsQuery = collection(db, 'permissions');
 
         const [rolesSnapshot, permissionsSnapshot] = await Promise.all([
@@ -373,27 +373,34 @@ export async function findUserByCedula(cedula: string): Promise<(UserProfileData
 export async function ensureUserProfileExists(user: { uid: string; email: string | null; displayName: string | null; photoURL: string | null; }) {
     if (!user.uid) return;
     const userDocRef = doc(db, 'users', user.uid);
-    const userDocSnap = await getDoc(userDocRef);
+    try {
+        const userDocSnap = await getDoc(userDocRef);
 
-    if (!userDocSnap.exists()) {
-        const nameParts = user.displayName?.split(' ') || [];
-        const firstName = nameParts[0] || '';
-        const lastName = nameParts.slice(1).join(' ');
+        if (!userDocSnap.exists()) {
+            const nameParts = user.displayName?.split(' ') || [];
+            const firstName = nameParts[0] || '';
+            const lastName = nameParts.slice(1).join(' ');
 
-        await setDoc(userDocRef, {
-            email: user.email,
-            displayName: user.displayName || user.email?.split('@')[0] || 'Nuevo Usuario',
-            photoURL: user.photoURL || '',
-            createdAt: Timestamp.now(),
-            cargo: '',
-            location: '',
-            phoneNumber: '',
-            firstName: firstName,
-            lastName: lastName,
-            role: ['usuario'],
-        });
+            await setDoc(userDocRef, {
+                email: user.email,
+                displayName: user.displayName || user.email?.split('@')[0] || 'Nuevo Usuario',
+                photoURL: user.photoURL || '',
+                createdAt: Timestamp.now(),
+                cargo: '',
+                location: '',
+                phoneNumber: '',
+                firstName: firstName,
+                lastName: lastName,
+                role: ['usuario'],
+            });
+        }
+    } catch (error) {
+        console.error("Error in ensureUserProfileExists:", error);
+        // Re-throw the error to be caught by the calling function
+        throw error;
     }
 }
+
 
 /**
  * Sends a password reset link to the specified email address.
