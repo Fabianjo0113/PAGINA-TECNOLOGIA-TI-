@@ -58,7 +58,7 @@ const ItemCalculator = ({ index, calculateRates }: { index: number; calculateRat
     React.useEffect(() => {
         calculateRates(index);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [index, calculateRates, ...watchedFields, ...watchedBenefits]);
+    }, [index, calculateRates, watchedFields, watchedBenefits]);
 
     return null;
 };
@@ -317,6 +317,7 @@ const Step2 = ({ prevStep, nextStep, allViaticosData, ambito }: { prevStep: () =
         let transporteUrbano = 0;
         if (tripBenefits.aplicaTransporte) {
             const transporteBase = rates?.transporte || 0;
+            // The intermunicipal transport rate is for a round trip, so we divide by 2 for one way.
             transporteIntermunicipal = transporteBase / 2;
             if (noches > 0) {
                 const tarifaUrbano = transporteUrbanoData.find(t => t.ciudad.toUpperCase() === item.destino.toUpperCase())?.valorDiario || 10000;
@@ -327,11 +328,12 @@ const Step2 = ({ prevStep, nextStep, allViaticosData, ambito }: { prevStep: () =
         setValue(`items.${index}.transporteUrbano`, transporteUrbano);
         
         let viaticosSinPernotar = 0;
-        // Automatically apply if it's a same-day return trip to the starting point of the whole journey.
-        if (isReturnToHub && isSameDayTrip) {
+        // If returning to home base, apply the non-overnight viatic.
+        if (isReturnToHub) {
             viaticosSinPernotar = rates?.sinPernotar || 0;
-        } else if (tripBenefits.aplicaViaticoSinPernotar && isSameDayTrip) {
-            // Also apply if manually checked for other same-day trips, but NOT for the return leg.
+        }
+        // Also apply if the user has explicitly checked the box for other same-day trips.
+        else if (tripBenefits.aplicaViaticoSinPernotar && isSameDayTrip) {
             viaticosSinPernotar = rates?.sinPernotar || 0;
         }
         setValue(`items.${index}.viaticosSinPernotar`, viaticosSinPernotar);
@@ -571,6 +573,8 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
     return (
         <FormProvider {...form}>
             <form onSubmit={handleHookSubmit(handleFinalSubmit)} className="flex-grow flex flex-col">
+                <StepsTop paso={(step + 1) as 1 | 2 | 3} setPaso={(p) => setStep(p - 1)} />
+
                 <div className="min-h-[500px] mt-6">
                     {step === 0 && <Step1 nextStep={() => changeStep(1)} allViaticosData={allViaticosData} ambito={ambito} />}
                     {step === 1 && <Step2 allViaticosData={allViaticosData} prevStep={() => changeStep(0)} nextStep={() => changeStep(2)} ambito={ambito} />}
