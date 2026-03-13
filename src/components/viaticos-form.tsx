@@ -89,6 +89,28 @@ interface ViaticosFormProps {
   allViaticosData: any[];
 }
 
+const ItemCalculator = ({ index, calculateRates }: { index: number, calculateRates: (index: number) => void }) => {
+    const { watch } = useFormContext<ViaticosData>();
+    
+    const watchedFields = watch([
+        `items.${index}.origen`,
+        `items.${index}.destino`,
+        `items.${index}.fechaSalida`,
+        `items.${index}.fechaRetorno`,
+        `items.${index}.aplicaHotel`,
+        `items.${index}.aplicaAlimentacion`,
+        `items.${index}.aplicaTransporte`,
+        `items.${index}.aplicaTransporteAereo`,
+        `items.${index}.aplicaViaticoSinPernotar`,
+    ]);
+
+    useEffect(() => {
+        calculateRates(index);
+    }, [index, calculateRates, ...watchedFields]);
+
+    return null;
+};
+
 const Step1 = ({ nextStep, allViaticosData, ambito }: { nextStep: () => void; allViaticosData: any[], ambito?: 'regional' | 'interregional' }) => {
     const { getValues, setValue, watch, trigger, control } = useFormContext<ViaticosData>();
     
@@ -268,7 +290,7 @@ const Step1 = ({ nextStep, allViaticosData, ambito }: { nextStep: () => void; al
 const Step2 = ({ prevStep, nextStep, allViaticosData, ambito }: { prevStep: () => void; nextStep: () => void; allViaticosData: any[], ambito?: 'regional' | 'interregional' }) => {
     const { control, watch, setValue, getValues } = useFormContext<ViaticosData>();
     const { fields, append, remove } = useFieldArray({ control, name: "items" });
-    
+
     const calculateAndSetRates = useCallback((index: number) => {
         const item = getValues(`items.${index}`);
         const homeBase = getValues('ciudadMunicipio'); // User's home city
@@ -284,11 +306,14 @@ const Step2 = ({ prevStep, nextStep, allViaticosData, ambito }: { prevStep: () =
             setValue(`items.${index}.viaticoPernoctado`, 0);
             setValue(`items.${index}.alimentacion`, 0);
             setValue(`items.${index}.viaticosSinPernotar`, 0);
+            setValue(`items.${index}.transporteIntermunicipal`, 0);
+            setValue(`items.${index}.transporteUrbano`, 0);
             return;
         }
-        
-        const diasLiquidar = Math.max(0, differenceInCalendarDays(fRetorno, fSalida));
-        
+
+        const diasTotales = differenceInCalendarDays(fRetorno, fSalida) + 1;
+        const diasLiquidar = Math.max(0, diasTotales - 1); // Noches
+
         if (item.aplicaHotel) {
             setValue(`items.${index}.viaticoPernoctado`, (rates.pernoctado || 0) * diasLiquidar, { shouldDirty: true });
         } else {
@@ -304,7 +329,17 @@ const Step2 = ({ prevStep, nextStep, allViaticosData, ambito }: { prevStep: () =
 
         if (item.aplicaTransporte) {
             const transporteBase = (rates.transporte || 0);
-            const transporteFinal = ambito === 'interregional' ? transporteBase : transporteBase / 2;
+            let transporteFinal = 0;
+            const isReturnTripToHub = homeBase && item.destino.toUpperCase() === homeBase.toUpperCase();
+
+            if (isReturnTripToHub) {
+                transporteFinal = transporteBase;
+            } else if (ambito !== 'interregional') {
+                transporteFinal = transporteBase / 2;
+            } else {
+                transporteFinal = transporteBase;
+            }
+
             setValue(`items.${index}.transporteIntermunicipal`, transporteFinal, { shouldDirty: true });
             
             const tarifaUrbano = transporteUrbanoData.find(t => t.ciudad.toUpperCase() === item.destino.toUpperCase())?.valorDiario || 10000;
@@ -326,7 +361,6 @@ const Step2 = ({ prevStep, nextStep, allViaticosData, ambito }: { prevStep: () =
         } else {
             setValue(`items.${index}.viaticosSinPernotar`, 0, { shouldDirty: true });
         }
-
     }, [getValues, setValue, allViaticosData, ambito]);
 
     const handleAddEscala = useCallback(() => {
@@ -351,9 +385,7 @@ const Step2 = ({ prevStep, nextStep, allViaticosData, ambito }: { prevStep: () =
             aplicaTransporteAereo: lastItem.aplicaTransporteAereo,
         });
 
-        // Calculate rates for the new item immediately after it's added
-        setTimeout(() => calculateAndSetRates(currentItems.length), 0);
-    }, [getValues, append, calculateAndSetRates]);
+    }, [getValues, append]);
 
     const items = watch('items');
 
@@ -361,13 +393,6 @@ const Step2 = ({ prevStep, nextStep, allViaticosData, ambito }: { prevStep: () =
         const uniqueMunicipios = [...new Set(allViaticosData.map(item => item.municipio?.trim()).filter(Boolean))];
         return uniqueMunicipios.sort().map(m => ({ label: m, value: m }));
     }, [allViaticosData]);
-
-    // Recalculate all items when the component mounts or benefits change on first step
-     useEffect(() => {
-        items.forEach((_, index) => {
-            calculateAndSetRates(index);
-        });
-    }, [items, calculateAndSetRates]);
     
     return (
         <div className="main-wrapper">
@@ -378,6 +403,7 @@ const Step2 = ({ prevStep, nextStep, allViaticosData, ambito }: { prevStep: () =
                     const rowTotal = (Number(item.transporteIntermunicipal) || 0) + (Number(item.transporteUrbano) || 0) + (Number(item.viaticoPernoctado) || 0) + (Number(item.viaticosSinPernotar) || 0) + (Number(item.alimentacion) || 0);
                     return (
                         <Card key={field.id} className="bg-muted/30">
+                            <ItemCalculator index={index} calculateRates={calculateAndSetRates} />
                             <CardHeader className="flex flex-row items-center justify-between py-3 px-4">
                                 <CardTitle className="text-base">Tramo #{index + 1}</CardTitle>
                                 {index > 0 && <Button type="button" variant="ghost" size="icon" className="text-destructive h-7 w-7" onClick={() => remove(index)}><Trash2 className="h-4 w-4" /></Button>}
@@ -565,14 +591,12 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
     return (
         <FormProvider {...form}>
             <form onSubmit={handleHookSubmit(handleFinalSubmit)} className="flex-grow flex flex-col">
-                
+                <div className="min-h-[500px] mt-6">
                     {step === 0 && <Step1 nextStep={() => changeStep(1)} allViaticosData={allViaticosData} ambito={ambito} />}
                     {step === 1 && <Step2 allViaticosData={allViaticosData} prevStep={() => changeStep(0)} nextStep={() => changeStep(2)} ambito={ambito} />}
                     {step === 2 && <Step3 prevStep={() => changeStep(1)} />}
-                
+                </div>
             </form>
         </FormProvider>
     );
 }
-
-    
