@@ -91,7 +91,9 @@ interface ViaticosFormProps {
 
 const ItemCalculator = ({ index, calculateRates }: { index: number, calculateRates: (index: number) => void }) => {
     const { watch } = useFormContext<ViaticosData>();
-    const watchedFields = watch([
+    
+    // Use JSON.stringify to create a stable dependency from the watched fields
+    const watchedFieldsAsJson = JSON.stringify(watch([
         `items.${index}.origen`,
         `items.${index}.destino`,
         `items.${index}.fechaSalida`,
@@ -101,11 +103,11 @@ const ItemCalculator = ({ index, calculateRates }: { index: number, calculateRat
         `items.${index}.aplicaTransporte`,
         `items.${index}.aplicaTransporteAereo`,
         `items.${index}.aplicaViaticoSinPernotar`,
-    ]);
+    ]));
 
     useEffect(() => {
         calculateRates(index);
-    }, [index, calculateRates, ...watchedFields]);
+    }, [index, calculateRates, watchedFieldsAsJson]); // Use the stringified version
 
     return null;
 };
@@ -294,68 +296,58 @@ const Step2 = ({ prevStep, nextStep, allViaticosData, ambito }: { prevStep: () =
         const item = getValues(`items.${index}`);
         const homeBase = getValues('ciudadMunicipio'); // User's home city
         if (!item.origen || !item.destino) return;
-
+    
         const rates = getViaticoRates(item.origen, item.destino, allViaticosData);
-        if (!rates) return;
-
+        
         const fSalida = item.fechaSalida ? new Date(item.fechaSalida) : null;
         const fRetorno = item.fechaRetorno ? new Date(item.fechaRetorno) : null;
-
+    
         if (!fSalida || !fRetorno || !isValid(fSalida) || !isValid(fRetorno) || (fRetorno < fSalida && !isSameDay(fRetorno, fSalida))) {
-            // Clear values if dates are invalid
             const fieldsToClear: (keyof ViaticoItem)[] = ['viaticoPernoctado', 'alimentacion', 'viaticosSinPernotar', 'transporteIntermunicipal', 'transporteUrbano'];
             fieldsToClear.forEach(field => setValue(`items.${index}.${field}`, 0));
             return;
         }
-
+    
         const diasTotales = differenceInCalendarDays(fRetorno, fSalida) + 1;
-        const diasLiquidar = Math.max(0, diasTotales - 1); // Nights
-
-        if (item.aplicaHotel) {
-            setValue(`items.${index}.viaticoPernoctado`, (rates.pernoctado || 0) * diasLiquidar);
-        } else {
-            setValue(`items.${index}.viaticoPernoctado`, 0);
+        const noches = Math.max(0, diasTotales - 1); 
+        
+        // Reset all values first to avoid stale data
+        setValue(`items.${index}.viaticoPernoctado`, 0);
+        setValue(`items.${index}.alimentacion`, 0);
+        setValue(`items.${index}.viaticosSinPernotar`, 0);
+        setValue(`items.${index}.transporteIntermunicipal`, 0);
+        setValue(`items.${index}.transporteUrbano`, 0);
+    
+        const isReturnToHub = homeBase && item.destino && item.destino.toUpperCase() === homeBase.toUpperCase();
+    
+        if (item.aplicaHotel && noches > 0) {
+            setValue(`items.${index}.viaticoPernoctado`, (rates?.pernoctado || 0) * noches);
         }
         
-        if (item.aplicaAlimentacion) {
+        if (item.aplicaAlimentacion && noches > 0) {
             const tarifaAlimentacion = alimentacionData.find(t => t.ciudad.toUpperCase() === item.destino.toUpperCase())?.valorDiario || 30000;
-            setValue(`items.${index}.alimentacion`, tarifaAlimentacion * diasLiquidar);
-        } else {
-            setValue(`items.${index}.alimentacion`, 0);
+            setValue(`items.${index}.alimentacion`, tarifaAlimentacion * noches);
         }
-
-        const isReturnTripToHub = homeBase && item.destino && item.destino.toUpperCase() === homeBase.toUpperCase();
-
+    
         if (item.aplicaTransporte) {
-            const transporteBase = (rates.transporte || 0);
-            let transporteFinal = 0;
-
-            if (isReturnTripToHub) {
+            const transporteBase = rates?.transporte || 0;
+            
+            let transporteFinal;
+            if (ambito === 'interregional') {
                 transporteFinal = transporteBase;
-            } else if (ambito !== 'interregional') {
-                transporteFinal = transporteBase / 2;
             } else {
-                transporteFinal = transporteBase;
+                transporteFinal = isReturnToHub ? transporteBase : transporteBase / 2;
             }
             setValue(`items.${index}.transporteIntermunicipal`, transporteFinal);
             
             const tarifaUrbano = transporteUrbanoData.find(t => t.ciudad.toUpperCase() === item.destino.toUpperCase())?.valorDiario || 10000;
-            setValue(`items.${index}.transporteUrbano`, tarifaUrbano * diasLiquidar);
-        } else {
-            setValue(`items.${index}.transporteIntermunicipal`, 0);
-            setValue(`items.${index}.transporteUrbano`, 0);
+            setValue(`items.${index}.transporteUrbano`, tarifaUrbano * noches);
         }
         
-        if (item.aplicaViaticoSinPernotar) {
-            if (isReturnTripToHub) {
-                setValue(`items.${index}.viaticosSinPernotar`, rates.sinPernotar || 0);
-            } else {
-                setValue(`items.${index}.viaticosSinPernotar`, 0);
-            }
-        } else {
-            setValue(`items.${index}.viaticosSinPernotar`, 0);
+        if (item.aplicaViaticoSinPernotar && isReturnToHub) {
+            setValue(`items.${index}.viaticosSinPernotar`, rates?.sinPernotar || 0);
         }
-
+    
     }, [getValues, setValue, allViaticosData, ambito]);
 
     const handleAddEscala = useCallback(() => {
