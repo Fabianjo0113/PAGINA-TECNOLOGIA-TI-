@@ -279,19 +279,21 @@ const Step2 = ({ prevStep, nextStep, allViaticosData, ambito }: { prevStep: () =
 
         if (!fSalida || !fRetorno || !isValid(fSalida) || !isValid(fRetorno) || fRetorno < fSalida) return;
         
-        const dias = differenceInCalendarDays(fRetorno, fSalida);
-        const diasViaticos = Math.max(0, dias);
+        const diasLiquidar = Math.max(0, differenceInCalendarDays(fRetorno, fSalida));
 
         if (item.aplicaHotel) {
-            setValue(`items.${index}.viaticoPernoctado`, (rates.pernoctado || 0) * diasViaticos, { shouldDirty: true });
+            setValue(`items.${index}.viaticoPernoctado`, (rates.pernoctado || 0) * diasLiquidar, { shouldDirty: true });
         } else {
             setValue(`items.${index}.viaticoPernoctado`, 0, { shouldDirty: true });
         }
         
+        const transporteBase = (rates.transporte || 0);
+        const transporteFinal = ambito === 'interregional' ? transporteBase : transporteBase / 2;
+
         if (item.aplicaTransporte) {
-            setValue(`items.${index}.transporteIntermunicipal`, (rates.transporte || 0) / (ambito === 'interregional' ? 1 : 2), { shouldDirty: true });
+            setValue(`items.${index}.transporteIntermunicipal`, transporteFinal, { shouldDirty: true });
             const tarifaUrbano = transporteUrbanoData.find(t => t.ciudad.toUpperCase() === item.destino.toUpperCase())?.valorDiario || 10000;
-            setValue(`items.${index}.transporteUrbano`, tarifaUrbano * diasViaticos, { shouldDirty: true });
+            setValue(`items.${index}.transporteUrbano`, tarifaUrbano * diasLiquidar, { shouldDirty: true });
         } else {
             setValue(`items.${index}.transporteIntermunicipal`, 0, { shouldDirty: true });
             setValue(`items.${index}.transporteUrbano`, 0, { shouldDirty: true });
@@ -299,13 +301,13 @@ const Step2 = ({ prevStep, nextStep, allViaticosData, ambito }: { prevStep: () =
         
         if (item.aplicaAlimentacion) {
             const tarifaAlimentacion = alimentacionData.find(t => t.ciudad.toUpperCase() === item.destino.toUpperCase())?.valorDiario || 30000;
-            setValue(`items.${index}.alimentacion`, tarifaAlimentacion * diasViaticos, { shouldDirty: true });
+            setValue(`items.${index}.alimentacion`, tarifaAlimentacion * diasLiquidar, { shouldDirty: true });
         } else {
              setValue(`items.${index}.alimentacion`, 0, { shouldDirty: true });
         }
         
         if (item.aplicaViaticoSinPernotar) {
-            if (index === 0) {
+            if (index === 0) { // No aplicar sin pernoctar al primer tramo
                  setValue(`items.${index}.viaticosSinPernotar`, 0, { shouldDirty: true });
             } else {
                 setValue(`items.${index}.viaticosSinPernotar`, rates.sinPernotar || 0, { shouldDirty: true });
@@ -316,6 +318,7 @@ const Step2 = ({ prevStep, nextStep, allViaticosData, ambito }: { prevStep: () =
 
     }, [getValues, setValue, allViaticosData, ambito]);
 
+    // This effect runs when dependencies change, including the calculation function itself.
     useEffect(() => {
         const subscription = watch((value, { name, type }) => {
             if (type === 'change' && name && name.startsWith('items.')) {
@@ -335,7 +338,7 @@ const Step2 = ({ prevStep, nextStep, allViaticosData, ambito }: { prevStep: () =
         return () => subscription.unsubscribe();
     }, [watch, calculateAndSetRates]);
 
-    // Initial calculation on mount
+    // This effect runs only once when the component mounts.
     useEffect(() => {
         getValues('items').forEach((_, index) => {
             calculateAndSetRates(index);
@@ -343,15 +346,31 @@ const Step2 = ({ prevStep, nextStep, allViaticosData, ambito }: { prevStep: () =
     // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
+    // This effect specifically handles when a new item is added to the array
+    const prevFieldsLength = useRef(fields.length);
+    useEffect(() => {
+        if (fields.length > prevFieldsLength.current) {
+            calculateAndSetRates(fields.length - 1);
+        }
+        prevFieldsLength.current = fields.length;
+    }, [fields.length, calculateAndSetRates]);
 
     const handleAddEscala = () => {
-        const lastItem = fields[fields.length - 1] as ViaticoItem;
-        const firstItem = getValues('items.0');
+        const currentItems = getValues('items');
+        if (!currentItems || currentItems.length === 0) return;
+        const lastItem = currentItems[currentItems.length - 1];
+        const firstItem = currentItems[0];
+        
         append({ 
-            ...defaultFormValues.items![0], 
             origen: lastItem.destino, 
-            fechaSalida: lastItem.fechaRetorno || new Date(), 
-            fechaRetorno: addDays(new Date(lastItem.fechaRetorno || new Date()), 1),
+            destino: '',
+            fechaSalida: lastItem.fechaRetorno ? new Date(lastItem.fechaRetorno) : new Date(), 
+            fechaRetorno: lastItem.fechaRetorno ? addDays(new Date(lastItem.fechaRetorno), 1) : addDays(new Date(), 1),
+            transporteIntermunicipal: 0,
+            transporteUrbano: 0,
+            viaticoPernoctado: 0,
+            viaticosSinPernotar: 0,
+            alimentacion: 0,
             aplicaHotel: firstItem.aplicaHotel,
             aplicaAlimentacion: firstItem.aplicaAlimentacion,
             aplicaTransporte: firstItem.aplicaTransporte,
@@ -359,14 +378,14 @@ const Step2 = ({ prevStep, nextStep, allViaticosData, ambito }: { prevStep: () =
             aplicaTransporteAereo: firstItem.aplicaTransporteAereo,
         });
     };
+    
+    const items = watch('items');
 
     const municipioOptions = useMemo(() => {
         const uniqueMunicipios = [...new Set(allViaticosData.map(item => item.municipio?.trim()).filter(Boolean))];
         return uniqueMunicipios.sort().map(m => ({ label: m, value: m }));
     }, [allViaticosData]);
     
-    const items = watch('items');
-
     return (
         <div className="main-wrapper">
             <h2 style={{marginTop:0, color:'var(--mutual-dark)'}}>Itinerario y Costos</h2>
