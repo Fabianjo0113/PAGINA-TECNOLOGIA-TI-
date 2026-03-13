@@ -41,17 +41,21 @@ const ItemCalculator = React.memo(({ index, calculateRates }: { index: number; c
     // Create a dependency array with primitive values from the watched object
     const item = watch(`items.${index}`);
     const tripBenefits = watch('items.0');
-    const dependencies = [
-        item?.origen,
-        item?.destino,
-        item?.fechaSalida?.toString(),
-        item?.fechaRetorno?.toString(),
-        tripBenefits?.aplicaHotel,
-        tripBenefits?.aplicaAlimentacion,
-        tripBenefits?.aplicaTransporte,
-        tripBenefits?.aplicaTransporteAereo,
-        tripBenefits?.aplicaViaticoSinPernotar
-    ];
+    
+    const dependencies = useMemo(() => {
+        return [
+            item?.origen,
+            item?.destino,
+            item?.fechaSalida?.toString(),
+            item?.fechaRetorno?.toString(),
+            tripBenefits?.aplicaHotel,
+            tripBenefits?.aplicaAlimentacion,
+            tripBenefits?.aplicaTransporte,
+            tripBenefits?.aplicaTransporteAereo,
+            tripBenefits?.aplicaViaticoSinPernotar
+        ];
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [item, tripBenefits]);
 
     useEffect(() => {
         calculateRates(index);
@@ -327,13 +331,10 @@ const Step2 = ({ prevStep, nextStep, allViaticosData, ambito }: { prevStep: () =
         let viaticosSinPernotar = 0;
         const esViajeDeUnDia = diasTotales === 1;
 
-        if (esViajeDeUnDia) {
-            if (isReturnToHub) {
-                // User explicitly states this should be 30000 on return.
-                viaticosSinPernotar = 30000;
-            } else if (tripBenefits.aplicaViaticoSinPernotar) {
-                viaticosSinPernotar = rates?.sinPernotar || 0;
-            }
+        if (esViajeDeUnDia && isReturnToHub) {
+            viaticosSinPernotar = 30000;
+        } else if (esViajeDeUnDia && tripBenefits.aplicaViaticoSinPernotar) {
+            viaticosSinPernotar = rates?.sinPernotar || 0;
         }
         setValue(`items.${index}.viaticosSinPernotar`, viaticosSinPernotar);
     
@@ -428,22 +429,26 @@ const Step2 = ({ prevStep, nextStep, allViaticosData, ambito }: { prevStep: () =
     );
 };
 
-const Step3 = ({ prevStep }: { prevStep: () => void }) => {
+const Step3 = ({ prevStep, isLoading }: { prevStep: () => void, isLoading: boolean }) => {
     const { control, watch, setValue } = useFormContext<ViaticosData>();
-    const { toast } = useToast();
     const items = watch('items');
-    const totalGeneral = useMemo(() => items.reduce((acc, item) => acc + ((Number(item.transporteIntermunicipal) || 0) + (Number(item.transporteUrbano) || 0) + (Number(item.viaticoPernoctado) || 0) + (Number(item.viaticosSinPernotar) || 0) + (Number(item.alimentacion) || 0)), 0), [items]);
 
-    const handleSetValorEnLetras = () => {
-        const totalEnLetras = numberToWords(totalGeneral) + ' PESOS M/CTE';
-        setValue('valorEnLetras', totalEnLetras.toUpperCase());
-        toast({ title: 'Copiado', description: 'El valor total en letras ha sido copiado.' });
-    };
-    
+    const totalGeneral = useMemo(() => {
+        if (!items) return 0;
+        return items.reduce((acc, item) => acc + ((Number(item.transporteIntermunicipal) || 0) + (Number(item.transporteUrbano) || 0) + (Number(item.viaticoPernoctado) || 0) + (Number(item.viaticosSinPernotar) || 0) + (Number(item.alimentacion) || 0)), 0);
+    }, [items]);
+
+    useEffect(() => {
+        if (totalGeneral >= 0) {
+            const totalEnLetras = numberToWords(totalGeneral) + ' PESOS M/CTE';
+            setValue('valorEnLetras', totalEnLetras.toUpperCase(), { shouldValidate: true });
+        }
+    }, [totalGeneral, setValue]);
+
     return (
         <div className="main-wrapper">
-            <h2 style={{marginTop:0, color:'var(--mutual-dark)'}}>Resumen y Firmas</h2>
-             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mt-6">
+            <h2 style={{ marginTop: 0, color: 'var(--mutual-dark)' }}>Resumen y Firmas</h2>
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mt-6">
                 <div className="space-y-4">
                     <div className="total-section justify-start">
                         <div className="total-box">
@@ -451,24 +456,44 @@ const Step3 = ({ prevStep }: { prevStep: () => void }) => {
                             <h2>{formatCurrency(totalGeneral)}</h2>
                         </div>
                     </div>
-                     <FormField control={control} name="valorEnLetras" render={({ field }) => (
-                         <FormItem>
-                             <FormLabel>Valor en Letras</FormLabel>
-                             <div className="flex items-center gap-2">
-                                <FormControl><Textarea {...field} rows={2} /></FormControl>
-                                <Button type="button" variant="outline" size="icon" onClick={handleSetValorEnLetras}><Calculator className="h-4 w-4" /></Button>
-                             </div>
-                             <FormMessage />
-                         </FormItem>
-                     )}/>
+                    <FormField control={control} name="valorEnLetras" render={({ field }) => (
+                        <FormItem>
+                            <FormLabel>Valor en Letras</FormLabel>
+                            <FormControl>
+                                <Textarea {...field} rows={2} readOnly className="bg-muted" />
+                            </FormControl>
+                            <FormMessage />
+                        </FormItem>
+                    )} />
                 </div>
                 <div className="space-y-4">
-                   <SignatureField label="Firma del Solicitante" nameFieldName="firmaSolicitanteNombre" signatureFieldName="firmaSolicitanteFirma" control={control} isRequired/>
+                    <SignatureField label="Firma del Solicitante" nameFieldName="firmaSolicitanteNombre" signatureFieldName="firmaSolicitanteFirma" control={control} isRequired />
                 </div>
             </div>
             <div className="footer-nav">
                 <button type="button" className="btn-back" onClick={prevStep}>Volver</button>
-                <Button type="submit" className="btn-submit"><Save className="mr-2 h-4 w-4" /> Finalizar y Guardar</Button>
+                <AlertDialog>
+                    <AlertDialogTrigger asChild>
+                        <Button type="button" className="btn-submit" disabled={isLoading}>
+                            <Save className="mr-2 h-4 w-4" /> Finalizar y Guardar
+                        </Button>
+                    </AlertDialogTrigger>
+                    <AlertDialogContent>
+                        <AlertDialogHeader>
+                            <AlertDialogTitle>¿Confirmar y Guardar Solicitud?</AlertDialogTitle>
+                            <AlertDialogDescription>
+                                Una vez guardada, la solicitud será enviada para su aprobación. ¿Deseas continuar?
+                            </AlertDialogDescription>
+                        </AlertDialogHeader>
+                        <AlertDialogFooter>
+                            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                            <AlertDialogAction type="submit" form="viaticos-form" disabled={isLoading}>
+                                {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin"/>}
+                                Confirmar y Enviar
+                            </AlertDialogAction>
+                        </AlertDialogFooter>
+                    </AlertDialogContent>
+                </AlertDialog>
             </div>
         </div>
     );
@@ -587,13 +612,13 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
     
     return (
         <FormProvider {...form}>
-            <form onSubmit={handleHookSubmit(handleFinalSubmit)} className="flex-grow flex flex-col">
+            <form id="viaticos-form" onSubmit={handleHookSubmit(handleFinalSubmit)} className="flex-grow flex flex-col">
                 <StepsTop paso={(step + 1) as 1 | 2 | 3} setPaso={(p) => setStep(p - 1)} />
 
                 <div className="min-h-[500px] mt-6">
                     {step === 0 && <Step1 nextStep={() => changeStep(1)} allViaticosData={allViaticosData} ambito={ambito} />}
                     {step === 1 && <Step2 allViaticosData={allViaticosData} prevStep={() => changeStep(0)} nextStep={() => changeStep(2)} ambito={ambito} />}
-                    {step === 2 && <Step3 prevStep={() => changeStep(1)} />}
+                    {step === 2 && <Step3 prevStep={() => changeStep(1)} isLoading={isLoading || false} />}
                 </div>
                  <AlertDialog open={isAlertOpen} onOpenChange={setIsAlertOpen}>
                     <AlertDialogContent>
@@ -612,4 +637,3 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
         </FormProvider>
     );
 }
-
