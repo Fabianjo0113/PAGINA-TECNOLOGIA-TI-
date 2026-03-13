@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { Suspense } from 'react';
@@ -49,7 +48,19 @@ function CreateViaticoPageContent() {
 
     const handleSubmit = async (data: ViaticosData) => {
         setIsLoading(true);
-        const result = await saveViatico(data);
+
+        // Serialize date objects to strings before sending to the server action
+        const serializableData = {
+            ...data,
+            fecha: data.fecha ? new Date(data.fecha).toISOString() : new Date().toISOString(),
+            items: data.items.map(item => ({
+                ...item,
+                fechaSalida: item.fechaSalida ? new Date(item.fechaSalida).toISOString() : undefined,
+                fechaRetorno: item.fechaRetorno ? new Date(item.fechaRetorno).toISOString() : undefined,
+            })),
+        };
+
+        const result = await saveViatico(serializableData as ViaticosData);
         setIsLoading(false);
 
         if (result.id) {
