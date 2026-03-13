@@ -4,9 +4,10 @@
 import React, { createContext, useContext, useState, useEffect, ReactNode, useMemo, useCallback } from 'react';
 import { onAuthStateChanged, signOut, type User } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
-import { getUserProfile, getRolesAndPermissions, ensureUserProfileExists, defaultRoles } from '@/lib/actions/users';
+import { getUserProfile, getRolesAndPermissions, ensureUserProfileExists } from '@/lib/actions/users';
 import type { UserProfileData, RoleData, Permission } from '@/lib/schema';
 import { Loader } from '@/components/loader';
+import { defaultRoles } from '@/lib/data';
 
 const ADMIN_EMAIL = 'soporteti.mutualser@gmail.com';
 

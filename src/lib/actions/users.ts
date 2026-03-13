@@ -11,6 +11,7 @@ import { navConfig } from '../nav-config';
 import type { Extension } from '@/lib/data';
 import { toISOStringOrNull } from './utils';
 import { FirestorePermissionError } from '@/firebase/errors';
+import { defaultRoles } from '../data';
 
 const getAllPermissionsFromNav = (items: any[]): Permission[] => {
     const permissions: Permission[] = [];
@@ -37,16 +38,6 @@ const getAllPermissionsFromNav = (items: any[]): Permission[] => {
     return permissions;
 };
 
-
-// Hardcoded roles and permissions as a fallback/default
-export const defaultRoles: RoleData[] = [
-    { id: 'admin', name: "Administrador", description: "Acceso total a todas las funcionalidades del sistema.", permissions: ["*"] },
-    { id: 'tecnico', name: "Técnico", description: "Acceso a módulos de gestión de actas, inventario y solicitudes.", permissions: ["view:inventory", "view:actas:historial", "view:actas:consultar", "create:acta", "create:acta_entrega_retiro", "view:actas_entrega_retiro:historial", "create:informe_tecnico", "view:informes_tecnicos:historial", "view:elab", "create:order", "view:tutorials", "view:presentations", "view:knowledge_base", "view:telepresencia", "view:directorio_interno", "use:generador_nomenclatura", "view:nomenclatura", "view:profile", "create:prestamo_solicitud"] },
-    { id: 'gestor_inventario', name: "Gestor de Inventario", description: "Acceso a la gestión de inventario y la tienda e-lab.", permissions: ["view:remisiones", "create:remision", "manage:remisiones", "view:elab", "manage:products", "view:orders", "manage:reports", "manage:stock_in", "manage:stock_out", "view:stock", "view:inventory_reports"] },
-    { id: 'financiero', name: "Financiero", description: "Acceso a la gestión y aprobación de viáticos.", permissions: ["create:viatico", "manage:viaticos", "view:viaticos:historial", "manage:viaticos_table"] },
-    { id: 'lider_proceso', name: "Líder de Proceso", description: "Puede aprobar solicitudes de su equipo.", permissions: ["view:portal-regional", "manage:viaticos", "approve:prestamos", "create:prestamo_solicitud", "view:prestamos:historial", "create:viatico", "view:viaticos:historial", "view:operaciones:programador"] },
-    { id: 'usuario', name: "Usuario Estándar", description: "Acceso limitado a solicitudes y consultas personales.", permissions: ["view:dashboard", "view:profile", "create:prestamo_solicitud"] }
-];
 
 const defaultPermissions: Permission[] = getAllPermissionsFromNav(navConfig);
 
@@ -82,7 +73,7 @@ export async function getRolesAndPermissions(): Promise<{ roles: RoleData[], per
         const permissionsQuery = collection(db, 'permissions');
 
         const [rolesSnapshot, permissionsSnapshot] = await Promise.all([
-            getDocs(rolesQuery),
+            getDocs(rolesCollection),
             getDocs(permissionsQuery)
         ]);
 
@@ -93,7 +84,7 @@ export async function getRolesAndPermissions(): Promise<{ roles: RoleData[], per
         if (roles.length === 0 || permissions.length === 0) {
             await seedInitialData();
             const [refetchedRoles, refetchedPermissions] = await Promise.all([
-                getDocs(rolesQuery),
+                getDocs(rolesCollection),
                 getDocs(permissionsQuery)
             ]);
             roles = refetchedRoles.docs.map(doc => ({ id: doc.id, ...doc.data() } as RoleData));
