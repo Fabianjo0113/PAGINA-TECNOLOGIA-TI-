@@ -49,31 +49,6 @@ const ViaticosFormSchema = ViaticosDataSchema.refine(data => {
     path: ["items"],
 });
 
-const ItemCalculator = ({ index, calculateRates }: { index: number; calculateRates: (index: number) => void; }) => {
-    const { watch } = useFormContext<ViaticosData>();
-    
-    // Create a dependency array from the watched fields.
-    const watchedFields = [
-        watch(`items.${index}.origen`),
-        watch(`items.${index}.destino`),
-        watch(`items.${index}.fechaSalida`),
-        watch(`items.${index}.fechaRetorno`),
-        watch(`items.${index}.aplicaHotel`),
-        watch(`items.${index}.aplicaAlimentacion`),
-        watch(`items.${index}.aplicaTransporte`),
-        watch(`items.${index}.aplicaTransporteAereo`),
-        watch(`items.${index}.aplicaViaticoSinPernotar`),
-    ];
-
-    useEffect(() => {
-        calculateRates(index);
-    }, 
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [index, calculateRates, ...watchedFields]);
-
-    return null;
-};
-
 const defaultFormValues: ViaticosData = {
     fecha: new Date(),
     nombreTrabajador: '',
@@ -122,13 +97,18 @@ const Step1 = ({ nextStep, allViaticosData, ambito }: { nextStep: () => void; al
     const [isDateError, setIsDateError] = useState(false);
     const [isCalendarPanelOpen, setIsCalendarPanelOpen] = useState(false);
     const [isAlertOpen, setIsAlertOpen] = useState(false);
+    const [alertInfo, setAlertInfo] = useState({ title: '', description: '' });
 
     const watchedBenefits = watch('items.0');
 
     const toggleBenefit = (benefit: keyof ViaticoItem) => {
-        const key = `items.0.${benefit}` as const;
-        const currentVal = getValues(key);
-        setValue(key, !currentVal, { shouldDirty: true, shouldValidate: true });
+        const items = getValues('items');
+        // Toggle the benefit for all items in the itinerary to keep them consistent
+        const firstItemValue = getValues(`items.0.${benefit}`);
+        items.forEach((_, index) => {
+            const key = `items.${index}.${benefit}` as const;
+            setValue(key, !firstItemValue, { shouldDirty: true, shouldValidate: true });
+        });
     };
 
     useEffect(() => {
@@ -153,6 +133,7 @@ const Step1 = ({ nextStep, allViaticosData, ambito }: { nextStep: () => void; al
         const destino = getValues('items.0.destino');
 
         if (!destino) {
+            setAlertInfo({ title: 'Campo Requerido', description: 'Por favor, selecciona un municipio de destino antes de continuar.' });
             setIsAlertOpen(true);
             return false;
         }
@@ -270,9 +251,9 @@ const Step1 = ({ nextStep, allViaticosData, ambito }: { nextStep: () => void; al
         <AlertDialog open={isAlertOpen} onOpenChange={setIsAlertOpen}>
             <AlertDialogContent>
                 <AlertDialogHeader>
-                    <AlertDialogTitle>Campo Requerido</AlertDialogTitle>
+                    <AlertDialogTitle>{alertInfo.title}</AlertDialogTitle>
                     <AlertDialogDescription>
-                        Por favor, selecciona un municipio de destino antes de continuar.
+                        {alertInfo.description}
                     </AlertDialogDescription>
                 </AlertDialogHeader>
                 <ShadcnAlertDialogFooter>
@@ -291,20 +272,51 @@ const Step1 = ({ nextStep, allViaticosData, ambito }: { nextStep: () => void; al
     );
 };
 
+const ItemCalculator = ({ index, calculateRates }: { index: number; calculateRates: (index: number) => void; }) => {
+    const { watch } = useFormContext<ViaticosData>();
+    
+    // Watch specific fields to avoid re-renders from calculated values.
+    const watchedFields = [
+        watch(`items.${index}.origen`),
+        watch(`items.${index}.destino`),
+        watch(`items.${index}.fechaSalida`),
+        watch(`items.${index}.fechaRetorno`),
+    ];
+
+    // Also watch the global benefit checkboxes from the first item
+    const watchedBenefits = [
+        watch('items.0.aplicaHotel'),
+        watch('items.0.aplicaAlimentacion'),
+        watch('items.0.aplicaTransporte'),
+        watch('items.0.aplicaTransporteAereo'),
+        watch('items.0.aplicaViaticoSinPernotar'),
+    ];
+
+    React.useEffect(() => {
+        calculateRates(index);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [index, calculateRates, ...watchedFields, ...watchedBenefits]);
+
+    return null;
+};
+
+
 const Step2 = ({ prevStep, nextStep, allViaticosData, ambito }: { prevStep: () => void; nextStep: () => void; allViaticosData: any[], ambito?: 'regional' | 'interregional' }) => {
     const { control, watch, setValue, getValues } = useFormContext<ViaticosData>();
     const { fields, append, remove } = useFieldArray({ control, name: "items" });
 
     const calculateAndSetRates = useCallback((index: number) => {
         const item = getValues(`items.${index}`);
-        const homeBase = getValues('ciudadMunicipio'); // User's home city
-        if (!item || !item.origen || !item.destino) return;
-    
+        const homeBase = getValues('ciudadMunicipio');
+        const tripBenefits = getValues('items.0');
+
+        if (!item || !item.origen || !item.destino || !tripBenefits) return;
+
         const rates = getViaticoRates(item.origen, item.destino, allViaticosData);
         
         const fSalida = item.fechaSalida ? new Date(item.fechaSalida) : null;
         const fRetorno = item.fechaRetorno ? new Date(item.fechaRetorno) : null;
-    
+
         if (!fSalida || !fRetorno || !isValid(fSalida) || !isValid(fRetorno)) {
             const fieldsToClear: (keyof ViaticoItem)[] = ['viaticoPernoctado', 'alimentacion', 'viaticosSinPernotar', 'transporteIntermunicipal', 'transporteUrbano'];
             fieldsToClear.forEach(field => setValue(`items.${index}.${field}`, 0));
@@ -313,18 +325,17 @@ const Step2 = ({ prevStep, nextStep, allViaticosData, ambito }: { prevStep: () =
 
         const diasTotales = differenceInCalendarDays(fRetorno, fSalida) + 1;
         const noches = Math.max(0, diasTotales - 1); 
-        
         const isSameDayTrip = isSameDay(fSalida, fRetorno);
         const isReturnToHub = homeBase && item.destino && item.destino.toUpperCase() === homeBase.toUpperCase();
-    
+
         let viaticoPernoctado = 0;
-        if (item.aplicaHotel && noches > 0) {
+        if (tripBenefits.aplicaHotel && noches > 0) {
             viaticoPernoctado = (rates?.pernoctado || 0) * noches;
         }
         setValue(`items.${index}.viaticoPernoctado`, viaticoPernoctado);
         
         let alimentacion = 0;
-        if (item.aplicaAlimentacion && noches > 0) {
+        if (tripBenefits.aplicaAlimentacion && noches > 0) {
             const tarifaAlimentacion = alimentacionData.find(t => t.ciudad.toUpperCase() === item.destino.toUpperCase())?.valorDiario || 30000;
             alimentacion = tarifaAlimentacion * noches;
         }
@@ -332,10 +343,9 @@ const Step2 = ({ prevStep, nextStep, allViaticosData, ambito }: { prevStep: () =
 
         let transporteIntermunicipal = 0;
         let transporteUrbano = 0;
-        if (item.aplicaTransporte) {
+        if (tripBenefits.aplicaTransporte) {
             const transporteBase = rates?.transporte || 0;
-            transporteIntermunicipal = transporteBase / 2; // Each leg is one way
-            
+            transporteIntermunicipal = transporteBase / 2;
             if (noches > 0) {
                 const tarifaUrbano = transporteUrbanoData.find(t => t.ciudad.toUpperCase() === item.destino.toUpperCase())?.valorDiario || 10000;
                 transporteUrbano = tarifaUrbano * noches;
@@ -343,9 +353,11 @@ const Step2 = ({ prevStep, nextStep, allViaticosData, ambito }: { prevStep: () =
         }
         setValue(`items.${index}.transporteIntermunicipal`, transporteIntermunicipal);
         setValue(`items.${index}.transporteUrbano`, transporteUrbano);
-
+        
         let viaticosSinPernotar = 0;
-        if (item.aplicaViaticoSinPernotar && isReturnToHub && isSameDayTrip) {
+        // Si el viaje es de regreso a la base y se completa en el mismo día, 
+        // se debe aplicar el viático "sin pernotar" automáticamente.
+        if (isReturnToHub && isSameDayTrip) {
             viaticosSinPernotar = rates?.sinPernotar || 0;
         }
         setValue(`items.${index}.viaticosSinPernotar`, viaticosSinPernotar);
@@ -373,7 +385,6 @@ const Step2 = ({ prevStep, nextStep, allViaticosData, ambito }: { prevStep: () =
             aplicaViaticoSinPernotar: lastItem.aplicaViaticoSinPernotar,
             aplicaTransporteAereo: lastItem.aplicaTransporteAereo,
         });
-
     }, [getValues, append]);
 
     const items = watch('items');
@@ -562,7 +573,7 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
         if (!readOnly && onSubmit) {
             const serializableData = {
                 ...data,
-                fecha: data.fecha ? new Date(data.fecha).toISOString() : new Date().toISOString(),
+                fecha: data.fecha ? data.fecha.toISOString() : new Date().toISOString(),
                 items: data.items.map(item => ({
                     ...item,
                     fechaSalida: item.fechaSalida ? new Date(item.fechaSalida).toISOString() : undefined,
