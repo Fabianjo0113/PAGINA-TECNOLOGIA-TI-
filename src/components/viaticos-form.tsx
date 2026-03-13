@@ -38,22 +38,12 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 const ItemCalculator = React.memo(({ index, calculateRates }: { index: number; calculateRates: (index: number) => void; }) => {
     const { watch } = useFormContext<ViaticosData>();
     
-    // Watch individual primitive values to avoid re-renders from object changes
-    const origen = watch(`items.${index}.origen`);
-    const destino = watch(`items.${index}.destino`);
-    const fechaSalida = watch(`items.${index}.fechaSalida`);
-    const fechaRetorno = watch(`items.${index}.fechaRetorno`);
-    
-    const aplicaHotel = watch('items.0.aplicaHotel');
-    const aplicaAlimentacion = watch('items.0.aplicaAlimentacion');
-    const aplicaTransporte = watch('items.0.aplicaTransporte');
-    const aplicaTransporteAereo = watch('items.0.aplicaTransporteAereo');
-    const aplicaViaticoSinPernotar = watch('items.0.aplicaViaticoSinPernotar');
+    const itemValues = watch(`items.${index}`);
+    const tripBenefits = watch('items.0');
 
     useEffect(() => {
         calculateRates(index);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [index, origen, destino, fechaSalida, fechaRetorno, aplicaHotel, aplicaAlimentacion, aplicaTransporte, aplicaTransporteAereo, aplicaViaticoSinPernotar]);
+    }, [index, calculateRates, itemValues.origen, itemValues.destino, itemValues.fechaSalida, itemValues.fechaRetorno, tripBenefits.aplicaHotel, tripBenefits.aplicaAlimentacion, tripBenefits.aplicaTransporte, tripBenefits.aplicaTransporteAereo, tripBenefits.aplicaViaticoSinPernotar]);
 
     return null;
 });
@@ -142,7 +132,7 @@ const Step1 = ({ nextStep, allViaticosData, ambito }: { nextStep: () => void; al
     const validateStep = useCallback(async () => {
         const isValid = await trigger(['items.0.destino', 'items.0.fechaSalida', 'items.0.fechaRetorno', 'descripcion']);
         if (!isValid) {
-            setAlertInfo({ title: 'Campos Requeridos', description: 'Por favor, completa la actividad, destino y fechas antes de continuar.' });
+            setAlertInfo({ title: 'Formulario Incompleto', description: 'Por favor, completa la actividad, destino y fechas antes de continuar.' });
             setIsAlertOpen(true);
             return false;
         }
@@ -312,7 +302,7 @@ const Step2 = ({ prevStep, nextStep, allViaticosData, ambito }: { prevStep: () =
         let transporteUrbano = 0;
         if (tripBenefits.aplicaTransporte) {
             const transporteBase = rates?.transporte || 0;
-            transporteIntermunicipal = transporteBase / 2;
+            transporteIntermunicipal = transporteBase / 2; // Each leg is one way
             if (noches > 0) {
                 const tarifaUrbano = transporteUrbanoData.find(t => t.ciudad.toUpperCase() === item.destino.toUpperCase())?.valorDiario || 10000;
                 transporteUrbano = tarifaUrbano * noches;
@@ -322,7 +312,7 @@ const Step2 = ({ prevStep, nextStep, allViaticosData, ambito }: { prevStep: () =
         setValue(`items.${index}.transporteUrbano`, transporteUrbano);
         
         let viaticosSinPernotar = 0;
-        if (tripBenefits.aplicaViaticoSinPernotar && isReturnToHub) {
+        if (tripBenefits.aplicaViaticoSinPernotar && diasTotales === 1 && isReturnToHub) {
             viaticosSinPernotar = rates?.sinPernotar || 0;
         }
         setValue(`items.${index}.viaticosSinPernotar`, viaticosSinPernotar);
@@ -552,8 +542,8 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
     
     const stepsFields: (keyof ViaticosData)[][] = [
         ['descripcion', 'items.0.destino', 'items.0.fechaSalida', 'items.0.fechaRetorno'],
-        ['items', 'valorEnLetras'],
-        ['firmaSolicitanteNombre', 'firmaSolicitanteFirma']
+        ['items'],
+        ['firmaSolicitanteNombre', 'firmaSolicitanteFirma', 'valorEnLetras']
     ];
   
     const changeStep = async (newStep: number) => {
@@ -562,8 +552,8 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
             const isValid = await trigger(fieldsToValidate as any, { shouldFocus: true });
             
             if (!isValid) {
-                setAlertInfo({ title: 'Formulario Incompleto', description: 'Completa todos los campos requeridos antes de continuar.' });
                 setIsAlertOpen(true);
+                setAlertInfo({ title: 'Formulario Incompleto', description: 'Completa todos los campos requeridos antes de continuar.' });
                 return;
             }
         }
@@ -599,5 +589,3 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
 }
 
     
-
-```
