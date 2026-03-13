@@ -92,7 +92,7 @@ interface ViaticosFormProps {
 const ItemCalculator = ({ index, calculateRates }: { index: number, calculateRates: (index: number) => void }) => {
     const { watch } = useFormContext<ViaticosData>();
     
-    // Use JSON.stringify to create a stable dependency from the watched fields
+    // This creates a stable string representation of the fields that trigger calculation.
     const watchedFieldsAsJson = JSON.stringify(watch([
         `items.${index}.origen`,
         `items.${index}.destino`,
@@ -106,8 +106,9 @@ const ItemCalculator = ({ index, calculateRates }: { index: number, calculateRat
     ]));
 
     useEffect(() => {
+        // This effect will now only re-run if the primitive values inside the JSON string change.
         calculateRates(index);
-    }, [index, calculateRates, watchedFieldsAsJson]); // Use the stringified version
+    }, [index, calculateRates, watchedFieldsAsJson]);
 
     return null;
 };
@@ -295,7 +296,7 @@ const Step2 = ({ prevStep, nextStep, allViaticosData, ambito }: { prevStep: () =
     const calculateAndSetRates = useCallback((index: number) => {
         const item = getValues(`items.${index}`);
         const homeBase = getValues('ciudadMunicipio'); // User's home city
-        if (!item.origen || !item.destino) return;
+        if (!item || !item.origen || !item.destino) return;
     
         const rates = getViaticoRates(item.origen, item.destino, allViaticosData);
         
@@ -319,6 +320,7 @@ const Step2 = ({ prevStep, nextStep, allViaticosData, ambito }: { prevStep: () =
         setValue(`items.${index}.transporteUrbano`, 0);
     
         const isReturnToHub = homeBase && item.destino && item.destino.toUpperCase() === homeBase.toUpperCase();
+        const isSameDayLeg = noches === 0;
     
         if (item.aplicaHotel && noches > 0) {
             setValue(`items.${index}.viaticoPernoctado`, (rates?.pernoctado || 0) * noches);
@@ -331,20 +333,15 @@ const Step2 = ({ prevStep, nextStep, allViaticosData, ambito }: { prevStep: () =
     
         if (item.aplicaTransporte) {
             const transporteBase = rates?.transporte || 0;
+            setValue(`items.${index}.transporteIntermunicipal`, transporteBase / 2);
             
-            let transporteFinal;
-            if (ambito === 'interregional') {
-                transporteFinal = transporteBase;
-            } else {
-                transporteFinal = isReturnToHub ? transporteBase : transporteBase / 2;
+            if (noches > 0) {
+                const tarifaUrbano = transporteUrbanoData.find(t => t.ciudad.toUpperCase() === item.destino.toUpperCase())?.valorDiario || 10000;
+                setValue(`items.${index}.transporteUrbano`, tarifaUrbano * noches);
             }
-            setValue(`items.${index}.transporteIntermunicipal`, transporteFinal);
-            
-            const tarifaUrbano = transporteUrbanoData.find(t => t.ciudad.toUpperCase() === item.destino.toUpperCase())?.valorDiario || 10000;
-            setValue(`items.${index}.transporteUrbano`, tarifaUrbano * noches);
         }
         
-        if (item.aplicaViaticoSinPernotar && isReturnToHub) {
+        if (item.aplicaViaticoSinPernotar && isReturnToHub && isSameDayLeg) {
             setValue(`items.${index}.viaticosSinPernotar`, rates?.sinPernotar || 0);
         }
     
