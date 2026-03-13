@@ -37,30 +37,34 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 
 const ItemCalculator = React.memo(({ index, calculateRates }: { index: number; calculateRates: (index: number) => void; }) => {
     const { watch } = useFormContext<ViaticosData>();
-    
-    // Create a dependency array with primitive values from the watched object
-    const item = watch(`items.${index}`);
-    const tripBenefits = watch('items.0');
-    
-    const dependencies = useMemo(() => {
-        return [
-            item?.origen,
-            item?.destino,
-            item?.fechaSalida?.toString(),
-            item?.fechaRetorno?.toString(),
-            tripBenefits?.aplicaHotel,
-            tripBenefits?.aplicaAlimentacion,
-            tripBenefits?.aplicaTransporte,
-            tripBenefits?.aplicaTransporteAereo,
-            tripBenefits?.aplicaViaticoSinPernotar
-        ];
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [item, tripBenefits]);
+
+    const origen = watch(`items.${index}.origen`);
+    const destino = watch(`items.${index}.destino`);
+    const fechaSalida = watch(`items.${index}.fechaSalida`);
+    const fechaRetorno = watch(`items.${index}.fechaRetorno`);
+    const aplicaHotel = watch('items.0.aplicaHotel');
+    const aplicaAlimentacion = watch('items.0.aplicaAlimentacion');
+    const aplicaTransporte = watch('items.0.aplicaTransporte');
+    const aplicaTransporteAereo = watch('items.0.aplicaTransporteAereo');
+    const aplicaViaticoSinPernotar = watch('items.0.aplicaViaticoSinPernotar');
 
     useEffect(() => {
         calculateRates(index);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, dependencies);
+    }, [
+        origen,
+        destino,
+        fechaSalida,
+        fechaRetorno,
+        aplicaHotel,
+        aplicaAlimentacion,
+        aplicaTransporte,
+        aplicaTransporteAereo,
+        aplicaViaticoSinPernotar,
+        index,
+        // calculateRates is stable due to useCallback, but let's add it for correctness
+        calculateRates
+    ]);
 
     return null;
 });
@@ -149,7 +153,6 @@ const Step1 = ({ nextStep, allViaticosData, ambito }: { nextStep: () => void; al
     const validateStep = useCallback(async () => {
         const isValid = await trigger(['items.0.destino', 'items.0.fechaSalida', 'items.0.fechaRetorno', 'descripcion']);
         if (!isValid) {
-            setAlertInfo({ title: 'Formulario Incompleto', description: 'Por favor, completa la actividad, destino y fechas antes de continuar.' });
             setIsAlertOpen(true);
             return false;
         }
@@ -251,7 +254,7 @@ const Step1 = ({ nextStep, allViaticosData, ambito }: { nextStep: () => void; al
             </div>
         </div>
         
-        <AlertDialog open={isAlertOpen} onOpenChange={setIsAlertOpen}>
+         <AlertDialog open={isAlertOpen} onOpenChange={setIsAlertOpen}>
             <AlertDialogContent>
                 <AlertDialogHeader>
                     <AlertDialogTitle>{alertInfo.title}</AlertDialogTitle>
@@ -277,8 +280,9 @@ const Step1 = ({ nextStep, allViaticosData, ambito }: { nextStep: () => void; al
 
 
 const Step2 = ({ prevStep, nextStep, allViaticosData, ambito }: { prevStep: () => void; nextStep: () => void; allViaticosData: any[], ambito?: 'regional' | 'interregional' }) => {
-    const { control, watch, setValue, getValues } = useFormContext<ViaticosData>();
+    const { control, watch, setValue, getValues, trigger } = useFormContext<ViaticosData>();
     const { fields, append, remove } = useFieldArray({ control, name: "items" });
+    const { toast } = useToast();
 
     const calculateAndSetRates = useCallback((index: number) => {
         const item = getValues(`items.${index}`);
@@ -298,28 +302,39 @@ const Step2 = ({ prevStep, nextStep, allViaticosData, ambito }: { prevStep: () =
             return;
         };
 
-        const diasTotales = differenceInCalendarDays(fRetorno, fSalida) + 1;
-        const noches = Math.max(0, diasTotales - 1); 
+        const noches = Math.max(0, differenceInCalendarDays(fRetorno, fSalida));
+        const esViajeDeUnDia = isSameDay(fSalida, fRetorno);
         const isReturnToHub = homeBase && item.destino && item.destino.trim().toUpperCase() === homeBase.trim().toUpperCase();
         
         let viaticoPernoctado = 0;
-        if (tripBenefits.aplicaHotel && noches > 0) {
-             viaticoPernoctado = (rates?.pernoctado || 0) * noches;
-        }
-        setValue(`items.${index}.viaticoPernoctado`, viaticoPernoctado);
-        
+        let viaticosSinPernotar = 0;
         let alimentacion = 0;
-        if (tripBenefits.aplicaAlimentacion && noches > 0) {
-            const tarifaAlimentacion = alimentacionData.find(t => t.ciudad.toUpperCase() === item.destino.toUpperCase())?.valorDiario || 30000;
-            alimentacion = tarifaAlimentacion * noches;
+        
+        if (noches > 0) { // Overnight trip
+            if (tripBenefits.aplicaHotel) {
+                viaticoPernoctado = (rates?.pernoctado || 0) * noches;
+            }
+            if (tripBenefits.aplicaAlimentacion) {
+                const tarifaAlimentacion = alimentacionData.find(t => t.ciudad.toUpperCase() === item.destino.toUpperCase())?.valorDiario || 30000;
+                alimentacion = tarifaAlimentacion * noches;
+            }
+        } else { // Same-day trip
+             if (isReturnToHub) {
+                viaticosSinPernotar = 30000; // Fixed value for same-day return to base
+            } else if (tripBenefits.aplicaViaticoSinPernotar) {
+                viaticosSinPernotar = rates?.sinPernotar || 0;
+            }
         }
+        
+        setValue(`items.${index}.viaticoPernoctado`, viaticoPernoctado);
         setValue(`items.${index}.alimentacion`, alimentacion);
+        setValue(`items.${index}.viaticosSinPernotar`, viaticosSinPernotar);
 
         let transporteIntermunicipal = 0;
         let transporteUrbano = 0;
         if (tripBenefits.aplicaTransporte) {
             const transporteBase = rates?.transporte || 0;
-            transporteIntermunicipal = transporteBase / 2; // Each leg is one way
+            transporteIntermunicipal = transporteBase / 2;
             if (noches > 0) {
                 const tarifaUrbano = transporteUrbanoData.find(t => t.ciudad.toUpperCase() === item.destino.toUpperCase())?.valorDiario || 10000;
                 transporteUrbano = tarifaUrbano * noches;
@@ -327,16 +342,6 @@ const Step2 = ({ prevStep, nextStep, allViaticosData, ambito }: { prevStep: () =
         }
         setValue(`items.${index}.transporteIntermunicipal`, transporteIntermunicipal);
         setValue(`items.${index}.transporteUrbano`, transporteUrbano);
-        
-        let viaticosSinPernotar = 0;
-        const esViajeDeUnDia = diasTotales === 1;
-
-        if (esViajeDeUnDia && isReturnToHub) {
-            viaticosSinPernotar = 30000;
-        } else if (esViajeDeUnDia && tripBenefits.aplicaViaticoSinPernotar) {
-            viaticosSinPernotar = rates?.sinPernotar || 0;
-        }
-        setValue(`items.${index}.viaticosSinPernotar`, viaticosSinPernotar);
     
     }, [getValues, setValue, allViaticosData]);
 
@@ -416,7 +421,7 @@ const Step2 = ({ prevStep, nextStep, allViaticosData, ambito }: { prevStep: () =
             </div>
             <div className="mt-4 flex justify-between items-center">
                 <Button type="button" variant="outline" onClick={handleAddEscala}><PlusCircle className="mr-2 h-4 w-4" /> Agregar Tramo</Button>
-                <div className="text-right">
+                 <div className="text-right">
                     <p className="text-sm text-muted-foreground">Total Acumulado</p>
                     <p className="text-2xl font-bold">{formatCurrency(totalGeneral)}</p>
                 </div>
@@ -485,13 +490,13 @@ const Step3 = ({ prevStep, isLoading }: { prevStep: () => void, isLoading: boole
                                 Una vez guardada, la solicitud será enviada para su aprobación. ¿Deseas continuar?
                             </AlertDialogDescription>
                         </AlertDialogHeader>
-                        <AlertDialogFooter>
+                        <ShadcnAlertDialogFooter>
                             <AlertDialogCancel>Cancelar</AlertDialogCancel>
                             <AlertDialogAction type="submit" form="viaticos-form" disabled={isLoading}>
                                 {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin"/>}
                                 Confirmar y Enviar
                             </AlertDialogAction>
-                        </AlertDialogFooter>
+                        </ShadcnAlertDialogFooter>
                     </AlertDialogContent>
                 </AlertDialog>
             </div>
@@ -602,8 +607,8 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
         if (newStep > step) {
             const isValid = await trigger(stepsFields);
             if (!isValid) {
+                setAlertInfo({ title: 'Formulario Incompleto', description: 'Por favor, completa los campos requeridos en el Paso 1 antes de continuar.' });
                 setIsAlertOpen(true);
-                setAlertInfo({ title: 'Formulario Incompleto', description: 'Completa todos los campos requeridos antes de continuar.' });
                 return;
             }
         }
