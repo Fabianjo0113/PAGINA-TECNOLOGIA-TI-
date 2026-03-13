@@ -38,12 +38,25 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 const ItemCalculator = React.memo(({ index, calculateRates }: { index: number; calculateRates: (index: number) => void; }) => {
     const { watch } = useFormContext<ViaticosData>();
     
-    const itemValues = watch(`items.${index}`);
+    // Create a dependency array with primitive values from the watched object
+    const item = watch(`items.${index}`);
     const tripBenefits = watch('items.0');
+    const dependencies = [
+        item?.origen,
+        item?.destino,
+        item?.fechaSalida?.toString(),
+        item?.fechaRetorno?.toString(),
+        tripBenefits?.aplicaHotel,
+        tripBenefits?.aplicaAlimentacion,
+        tripBenefits?.aplicaTransporte,
+        tripBenefits?.aplicaTransporteAereo,
+        tripBenefits?.aplicaViaticoSinPernotar
+    ];
 
     useEffect(() => {
         calculateRates(index);
-    }, [index, calculateRates, itemValues.origen, itemValues.destino, itemValues.fechaSalida, itemValues.fechaRetorno, tripBenefits.aplicaHotel, tripBenefits.aplicaAlimentacion, tripBenefits.aplicaTransporte, tripBenefits.aplicaTransporteAereo, tripBenefits.aplicaViaticoSinPernotar]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, dependencies);
 
     return null;
 });
@@ -279,15 +292,15 @@ const Step2 = ({ prevStep, nextStep, allViaticosData, ambito }: { prevStep: () =
             const fieldsToClear: (keyof ViaticoItem)[] = ['viaticoPernoctado', 'alimentacion', 'viaticosSinPernotar', 'transporteIntermunicipal', 'transporteUrbano'];
             fieldsToClear.forEach(field => setValue(`items.${index}.${field}`, 0));
             return;
-        }
+        };
 
         const diasTotales = differenceInCalendarDays(fRetorno, fSalida) + 1;
         const noches = Math.max(0, diasTotales - 1); 
-        const isReturnToHub = homeBase && item.destino && item.destino.toUpperCase() === homeBase.toUpperCase();
+        const isReturnToHub = homeBase && item.destino && item.destino.trim().toUpperCase() === homeBase.trim().toUpperCase();
         
         let viaticoPernoctado = 0;
         if (tripBenefits.aplicaHotel && noches > 0) {
-            viaticoPernoctado = (rates?.pernoctado || 0) * noches;
+             viaticoPernoctado = (rates?.pernoctado || 0) * noches;
         }
         setValue(`items.${index}.viaticoPernoctado`, viaticoPernoctado);
         
@@ -312,8 +325,15 @@ const Step2 = ({ prevStep, nextStep, allViaticosData, ambito }: { prevStep: () =
         setValue(`items.${index}.transporteUrbano`, transporteUrbano);
         
         let viaticosSinPernotar = 0;
-        if (tripBenefits.aplicaViaticoSinPernotar && diasTotales === 1 && isReturnToHub) {
-            viaticosSinPernotar = rates?.sinPernotar || 0;
+        const esViajeDeUnDia = diasTotales === 1;
+
+        if (esViajeDeUnDia) {
+            if (isReturnToHub) {
+                // User explicitly states this should be 30000 on return.
+                viaticosSinPernotar = 30000;
+            } else if (tripBenefits.aplicaViaticoSinPernotar) {
+                viaticosSinPernotar = rates?.sinPernotar || 0;
+            }
         }
         setValue(`items.${index}.viaticosSinPernotar`, viaticosSinPernotar);
     
@@ -536,21 +556,26 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
 
     const handleFinalSubmit = async (data: ViaticosData) => { 
         if (!readOnly && onSubmit) {
-            await onSubmit(data);
+            const dataToSubmit = {
+                ...data,
+                fecha: data.fecha instanceof Date ? data.fecha.toISOString() : data.fecha,
+                items: data.items.map(item => ({
+                    ...item,
+                    fechaSalida: item.fechaSalida instanceof Date ? item.fechaSalida.toISOString() : item.fechaSalida,
+                    fechaRetorno: item.fechaRetorno instanceof Date ? item.fechaRetorno.toISOString() : item.fechaRetorno,
+                }))
+            };
+            await onSubmit(dataToSubmit as unknown as ViaticosData);
         }
     };
     
-    const stepsFields: (keyof ViaticosData)[][] = [
-        ['descripcion', 'items.0.destino', 'items.0.fechaSalida', 'items.0.fechaRetorno'],
-        ['items'],
-        ['firmaSolicitanteNombre', 'firmaSolicitanteFirma', 'valorEnLetras']
+    const stepsFields: (keyof ViaticosData | `items.0.${keyof ViaticoItem}`)[] = [
+        'descripcion', 'items.0.destino', 'items.0.fechaSalida', 'items.0.fechaRetorno'
     ];
   
     const changeStep = async (newStep: number) => {
         if (newStep > step) {
-            const fieldsToValidate = stepsFields[step];
-            const isValid = await trigger(fieldsToValidate as any, { shouldFocus: true });
-            
+            const isValid = await trigger(stepsFields);
             if (!isValid) {
                 setIsAlertOpen(true);
                 setAlertInfo({ title: 'Formulario Incompleto', description: 'Completa todos los campos requeridos antes de continuar.' });
@@ -588,4 +613,3 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
     );
 }
 
-    
