@@ -1,4 +1,5 @@
 
+      
 "use client";
 
 import React, { useRef, useEffect, useState, useMemo, useCallback } from 'react';
@@ -328,7 +329,7 @@ const Step2 = ({ prevStep, nextStep, allViaticosData, ambito }: { prevStep: () =
             }
         }
         
-        const alimentacion = (tripBenefits.aplicaAlimentacion && diasDeViaje > 0) 
+        const alimentacion = (tripBenefits.aplicaAlimentacion && diasDeViaje > 0 && !isReturnToHub)
             ? (alimentacionData.find(t => t.ciudad.toUpperCase() === item.destino?.toUpperCase())?.valorDiario || 30000) * diasDeViaje
             : 0;
 
@@ -673,3 +674,5 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
         </FormProvider>
     );
 }
+
+    
