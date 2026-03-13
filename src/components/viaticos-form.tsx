@@ -298,7 +298,7 @@ const Step2 = ({ prevStep, nextStep, allViaticosData, ambito }: { prevStep: () =
             return;
         };
     
-        const noches = Math.max(0, differenceInDays(fRetorno, fSalida));
+        const noches = Math.max(0, differenceInCalendarDays(fRetorno, fSalida));
         const esViajeDeUnDia = isSameDay(fSalida, fRetorno);
         const isReturnToHub = homeBase && item.destino && item.destino.trim().toUpperCase() === homeBase.trim().toUpperCase();
         
@@ -310,11 +310,11 @@ const Step2 = ({ prevStep, nextStep, allViaticosData, ambito }: { prevStep: () =
         let viaticosSinPernotar = 0;
         let alimentacion = 0;
         let transporteUrbano = 0;
-    
+
+        // Same-day return to hub specific logic
         if (esViajeDeUnDia && isReturnToHub) {
-            // Special case for same-day return trip to base
             viaticosSinPernotar = 30000;
-        } else {
+        } else { // All other cases (multi-day trips, or same-day trips not returning to hub)
             if (noches > 0) { // Overnight trip
                 if (tripBenefits.aplicaHotel) {
                     viaticoPernoctado = (rates?.pernoctado || 0) * noches;
@@ -329,14 +329,14 @@ const Step2 = ({ prevStep, nextStep, allViaticosData, ambito }: { prevStep: () =
                 }
             }
         }
-    
+
         if (tripBenefits.aplicaTransporte) {
              if (noches > 0) {
                 const tarifaUrbano = transporteUrbanoData.find(t => t.ciudad.toUpperCase() === item.destino?.toUpperCase())?.valorDiario || 10000;
                 transporteUrbano = tarifaUrbano * (noches + 1);
             }
         }
-    
+
         // Set values
         setValue(`items.${index}.transporteIntermunicipal`, transporteIntermunicipal, { shouldDirty: true });
         setValue(`items.${index}.transporteUrbano`, transporteUrbano, { shouldDirty: true });
@@ -643,3 +643,4 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
         </FormProvider>
     );
 }
+
