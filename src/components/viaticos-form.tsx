@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import React, { useRef, useEffect, useState, useMemo, useCallback } from 'react';
@@ -333,7 +334,7 @@ const Step2 = ({ prevStep, nextStep, allViaticosData, ambito }: { prevStep: () =
         let transporteUrbano = 0;
         if (item.aplicaTransporte) {
             const transporteBase = rates?.transporte || 0;
-            transporteIntermunicipal = transporteBase / 2;
+            transporteIntermunicipal = transporteBase / 2; // Each leg is one way
             
             if (noches > 0) {
                 const tarifaUrbano = transporteUrbanoData.find(t => t.ciudad.toUpperCase() === item.destino.toUpperCase())?.valorDiario || 10000;
@@ -344,8 +345,7 @@ const Step2 = ({ prevStep, nextStep, allViaticosData, ambito }: { prevStep: () =
         setValue(`items.${index}.transporteUrbano`, transporteUrbano);
 
         let viaticosSinPernotar = 0;
-        // Apply "sin pernotar" only on same-day return trips to home base
-        if (item.aplicaViaticoSinPernotar && isSameDayTrip && isReturnToHub) {
+        if (item.aplicaViaticoSinPernotar && isReturnToHub && isSameDayTrip) {
             viaticosSinPernotar = rates?.sinPernotar || 0;
         }
         setValue(`items.${index}.viaticosSinPernotar`, viaticosSinPernotar);
@@ -480,6 +480,8 @@ const Step3 = ({ prevStep }: { prevStep: () => void }) => {
 export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoading = false, plantaPersonal = [], allViaticosData = [], ambito, municipioDestino, descripcion, fechaSalida, fechaRetorno, sourceTaskId, aplicaHotel, aplicaAlimentacion, aplicaTransporte, aplicaViaticoSinPernotar }: ViaticosFormProps) {
     const [step, setStep] = useState(0);
     const { toast } = useToast();
+    const [isAlertOpen, setIsAlertOpen] = useState(false);
+    const [alertInfo, setAlertInfo] = useState({ title: '', description: '' });
     
     const form = useForm<ViaticosData>({ resolver: zodResolver(ViaticosFormSchema), defaultValues: defaultFormValues, mode: 'onChange' });
     const { trigger, handleSubmit: handleHookSubmit, getValues, setValue, reset, control, watch } = form;
@@ -583,7 +585,8 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
             const isValid = await trigger(fieldsToValidate as any, { shouldFocus: true });
             
             if (!isValid) {
-                toast({ title: "Formulario Incompleto", description: "Completa todos los campos requeridos antes de continuar.", variant: "destructive" });
+                setAlertInfo({ title: 'Formulario Incompleto', description: 'Completa todos los campos requeridos antes de continuar.' });
+                setIsAlertOpen(true);
                 return;
             }
         }
@@ -598,6 +601,19 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
                     {step === 1 && <Step2 allViaticosData={allViaticosData} prevStep={() => changeStep(0)} nextStep={() => changeStep(2)} ambito={ambito} />}
                     {step === 2 && <Step3 prevStep={() => changeStep(1)} />}
                 </div>
+                 <AlertDialog open={isAlertOpen} onOpenChange={setIsAlertOpen}>
+                    <AlertDialogContent>
+                        <AlertDialogHeader>
+                            <AlertDialogTitle>{alertInfo.title}</AlertDialogTitle>
+                            <AlertDialogDescription>
+                                {alertInfo.description}
+                            </AlertDialogDescription>
+                        </AlertDialogHeader>
+                        <ShadcnAlertDialogFooter>
+                            <AlertDialogAction onClick={() => setIsAlertOpen(false)}>Entendido</AlertDialogAction>
+                        </ShadcnAlertDialogFooter>
+                    </AlertDialogContent>
+                </AlertDialog>
             </form>
         </FormProvider>
     );
