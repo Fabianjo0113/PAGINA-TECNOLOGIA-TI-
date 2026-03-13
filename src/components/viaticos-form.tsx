@@ -307,10 +307,13 @@ const Step2 = ({ prevStep, nextStep, allViaticosData, ambito }: { prevStep: () =
         }
         
         if (item.aplicaViaticoSinPernotar) {
-            if (index === 0) { // No aplicar sin pernoctar al primer tramo
-                 setValue(`items.${index}.viaticosSinPernotar`, 0, { shouldDirty: true });
-            } else {
+            const initialOrigin = getValues('items.0.origen');
+            const isReturnToOrigin = item.destino && initialOrigin && item.destino === initialOrigin;
+            
+            if (isReturnToOrigin) {
                 setValue(`items.${index}.viaticosSinPernotar`, rates.sinPernotar || 0, { shouldDirty: true });
+            } else {
+                setValue(`items.${index}.viaticosSinPernotar`, 0, { shouldDirty: true });
             }
         } else {
              setValue(`items.${index}.viaticosSinPernotar`, 0, { shouldDirty: true });
@@ -318,7 +321,6 @@ const Step2 = ({ prevStep, nextStep, allViaticosData, ambito }: { prevStep: () =
 
     }, [getValues, setValue, allViaticosData, ambito]);
 
-    // This effect runs when dependencies change, including the calculation function itself.
     useEffect(() => {
         const subscription = watch((value, { name, type }) => {
             if (type === 'change' && name && name.startsWith('items.')) {
@@ -338,7 +340,6 @@ const Step2 = ({ prevStep, nextStep, allViaticosData, ambito }: { prevStep: () =
         return () => subscription.unsubscribe();
     }, [watch, calculateAndSetRates]);
 
-    // This effect runs only once when the component mounts.
     useEffect(() => {
         getValues('items').forEach((_, index) => {
             calculateAndSetRates(index);
@@ -346,7 +347,6 @@ const Step2 = ({ prevStep, nextStep, allViaticosData, ambito }: { prevStep: () =
     // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
-    // This effect specifically handles when a new item is added to the array
     const prevFieldsLength = useRef(fields.length);
     useEffect(() => {
         if (fields.length > prevFieldsLength.current) {
@@ -591,3 +591,4 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
         </FormProvider>
     );
 }
+
