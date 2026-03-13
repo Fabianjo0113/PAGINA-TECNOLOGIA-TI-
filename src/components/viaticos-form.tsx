@@ -48,6 +48,30 @@ const ViaticosFormSchema = ViaticosDataSchema.refine(data => {
     path: ["items"],
 });
 
+const ItemCalculator = ({ index, calculateRates }: { index: number; calculateRates: (index: number) => void; }) => {
+    const { watch } = useFormContext<ViaticosData>();
+    
+    // Create a dependency array from the watched fields.
+    const watchedFields = [
+        watch(`items.${index}.origen`),
+        watch(`items.${index}.destino`),
+        watch(`items.${index}.fechaSalida`),
+        watch(`items.${index}.fechaRetorno`),
+        watch(`items.${index}.aplicaHotel`),
+        watch(`items.${index}.aplicaAlimentacion`),
+        watch(`items.${index}.aplicaTransporte`),
+        watch(`items.${index}.aplicaTransporteAereo`),
+        watch(`items.${index}.aplicaViaticoSinPernotar`),
+    ];
+
+    useEffect(() => {
+        calculateRates(index);
+    }, 
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [index, calculateRates, ...watchedFields]);
+
+    return null;
+};
 
 const defaultFormValues: ViaticosData = {
     fecha: new Date(),
@@ -88,28 +112,6 @@ interface ViaticosFormProps {
   plantaPersonal: (PlantaPersonalData & { id: string })[];
   allViaticosData: any[];
 }
-
-// This component isolates the calculation logic for a single item in the array.
-const ItemCalculator = ({ index, calculateRates }: { index: number; calculateRates: (index: number) => void; }) => {
-    const { watch } = useFormContext<ViaticosData>();
-    const watchedFieldsAsJson = JSON.stringify(watch([
-        `items.${index}.origen`,
-        `items.${index}.destino`,
-        `items.${index}.fechaSalida`,
-        `items.${index}.fechaRetorno`,
-        `items.${index}.aplicaHotel`,
-        `items.${index}.aplicaAlimentacion`,
-        `items.${index}.aplicaTransporte`,
-        `items.${index}.aplicaTransporteAereo`,
-        `items.${index}.aplicaViaticoSinPernotar`,
-    ]));
-
-    useEffect(() => {
-        calculateRates(index);
-    }, [index, calculateRates, watchedFieldsAsJson]);
-
-    return null;
-};
 
 
 const Step1 = ({ nextStep, allViaticosData, ambito }: { nextStep: () => void; allViaticosData: any[], ambito?: 'regional' | 'interregional' }) => {
@@ -302,15 +304,16 @@ const Step2 = ({ prevStep, nextStep, allViaticosData, ambito }: { prevStep: () =
         const fSalida = item.fechaSalida ? new Date(item.fechaSalida) : null;
         const fRetorno = item.fechaRetorno ? new Date(item.fechaRetorno) : null;
     
-        if (!fSalida || !fRetorno || !isValid(fSalida) || !isValid(fRetorno) || (fRetorno < fSalida && !isSameDay(fRetorno, fSalida))) {
+        if (!fSalida || !fRetorno || !isValid(fSalida) || !isValid(fRetorno)) {
             const fieldsToClear: (keyof ViaticoItem)[] = ['viaticoPernoctado', 'alimentacion', 'viaticosSinPernotar', 'transporteIntermunicipal', 'transporteUrbano'];
             fieldsToClear.forEach(field => setValue(`items.${index}.${field}`, 0));
             return;
         }
-    
+
         const diasTotales = differenceInCalendarDays(fRetorno, fSalida) + 1;
         const noches = Math.max(0, diasTotales - 1); 
         
+        const isSameDayTrip = isSameDay(fSalida, fRetorno);
         const isReturnToHub = homeBase && item.destino && item.destino.toUpperCase() === homeBase.toUpperCase();
     
         let viaticoPernoctado = 0;
@@ -330,8 +333,7 @@ const Step2 = ({ prevStep, nextStep, allViaticosData, ambito }: { prevStep: () =
         let transporteUrbano = 0;
         if (item.aplicaTransporte) {
             const transporteBase = rates?.transporte || 0;
-            // The user mentioned this should apply on the way back as well.
-            transporteIntermunicipal = transporteBase;
+            transporteIntermunicipal = transporteBase / 2;
             
             if (noches > 0) {
                 const tarifaUrbano = transporteUrbanoData.find(t => t.ciudad.toUpperCase() === item.destino.toUpperCase())?.valorDiario || 10000;
@@ -342,7 +344,8 @@ const Step2 = ({ prevStep, nextStep, allViaticosData, ambito }: { prevStep: () =
         setValue(`items.${index}.transporteUrbano`, transporteUrbano);
 
         let viaticosSinPernotar = 0;
-        if (item.aplicaViaticoSinPernotar && isReturnToHub) {
+        // Apply "sin pernotar" only on same-day return trips to home base
+        if (item.aplicaViaticoSinPernotar && isSameDayTrip && isReturnToHub) {
             viaticosSinPernotar = rates?.sinPernotar || 0;
         }
         setValue(`items.${index}.viaticosSinPernotar`, viaticosSinPernotar);
@@ -553,7 +556,20 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
       loadInitialData();
     }, [initialData, reset, plantaPersonal, currentUser, municipioDestino, descripcion, fechaSalida, fechaRetorno, sourceTaskId, aplicaHotel, aplicaAlimentacion, aplicaTransporte, aplicaViaticoSinPernotar]);
 
-    const handleFinalSubmit = async (data: ViaticosData) => { if (!readOnly && onSubmit) await onSubmit(data); };
+    const handleFinalSubmit = async (data: ViaticosData) => { 
+        if (!readOnly && onSubmit) {
+            const serializableData = {
+                ...data,
+                fecha: data.fecha ? new Date(data.fecha).toISOString() : new Date().toISOString(),
+                items: data.items.map(item => ({
+                    ...item,
+                    fechaSalida: item.fechaSalida ? new Date(item.fechaSalida).toISOString() : undefined,
+                    fechaRetorno: item.fechaRetorno ? new Date(item.fechaRetorno).toISOString() : undefined,
+                })),
+            };
+            await onSubmit(serializableData as ViaticosData);
+        }
+    };
     
     const stepsFields: (keyof ViaticosData)[][] = [
         ['descripcion', 'items.0.destino', 'items.0.fechaSalida', 'items.0.fechaRetorno'],
