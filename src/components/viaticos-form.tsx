@@ -41,11 +41,8 @@ const ItemCalculator = React.memo(({ index, calculateRates }: { index: number; c
 
     const itemValues = watch(`items.${index}`);
     const tripBenefits = watch('items.0');
-
-    useEffect(() => {
-        calculateRates(index);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [
+    
+    const stableDependencies = [
         itemValues?.origen,
         itemValues?.destino,
         itemValues?.fechaSalida,
@@ -56,8 +53,12 @@ const ItemCalculator = React.memo(({ index, calculateRates }: { index: number; c
         tripBenefits?.aplicaTransporteAereo,
         tripBenefits?.aplicaViaticoSinPernotar,
         index,
-        calculateRates
-    ]);
+    ];
+
+    useEffect(() => {
+        calculateRates(index);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, stableDependencies);
 
     return null;
 });
@@ -302,28 +303,25 @@ const Step2 = ({ prevStep, nextStep, allViaticosData, ambito }: { prevStep: () =
         const esViajeDeUnDia = isSameDay(fSalida, fRetorno);
         const isReturnToHub = homeBase && item.destino && item.destino.trim().toUpperCase() === homeBase.trim().toUpperCase();
         
-        // --- Transporte Calculation (always calculate intermunicipal) ---
-        const transporteIntermunicipal = rates?.transporte || 0;
+        const transporteIntermunicipal = (rates?.transporte || 0) / 2;
         
-        // --- Other benefits calculation (depends on checkboxes) ---
         let viaticoPernoctado = 0;
         let viaticosSinPernotar = 0;
         let alimentacion = 0;
         let transporteUrbano = 0;
 
-        // Same-day return to hub specific logic
         if (esViajeDeUnDia && isReturnToHub) {
             viaticosSinPernotar = 30000;
-        } else { // All other cases (multi-day trips, or same-day trips not returning to hub)
-            if (noches > 0) { // Overnight trip
+        } else {
+            if (noches > 0) {
                 if (tripBenefits.aplicaHotel) {
                     viaticoPernoctado = (rates?.pernoctado || 0) * noches;
                 }
                 if (tripBenefits.aplicaAlimentacion) {
                     const tarifaAlimentacion = alimentacionData.find(t => t.ciudad.toUpperCase() === item.destino?.toUpperCase())?.valorDiario || 30000;
-                    alimentacion = tarifaAlimentacion * (noches + 1); // For days, not nights
+                    alimentacion = tarifaAlimentacion * (noches + 1);
                 }
-            } else { // Same-day trip but not return to hub
+            } else {
                 if (tripBenefits.aplicaViaticoSinPernotar) {
                     viaticosSinPernotar = rates?.sinPernotar || 0;
                 }
@@ -337,7 +335,6 @@ const Step2 = ({ prevStep, nextStep, allViaticosData, ambito }: { prevStep: () =
             }
         }
 
-        // Set values
         setValue(`items.${index}.transporteIntermunicipal`, transporteIntermunicipal, { shouldDirty: true });
         setValue(`items.${index}.transporteUrbano`, transporteUrbano, { shouldDirty: true });
         setValue(`items.${index}.viaticoPernoctado`, viaticoPernoctado, { shouldDirty: true });
@@ -436,7 +433,7 @@ const Step2 = ({ prevStep, nextStep, allViaticosData, ambito }: { prevStep: () =
 };
 
 const Step3 = ({ prevStep, isLoading }: { prevStep: () => void, isLoading: boolean }) => {
-    const { control, watch, setValue } = useFormContext<ViaticosData>();
+    const { control, watch, setValue, formState } = useFormContext<ViaticosData>();
     const items = watch('items');
 
     const totalGeneral = useMemo(() => {
@@ -450,7 +447,7 @@ const Step3 = ({ prevStep, isLoading }: { prevStep: () => void, isLoading: boole
             setValue('valorEnLetras', totalEnLetras.toUpperCase(), { shouldValidate: true });
         }
     }, [totalGeneral, setValue]);
-
+    
     return (
         <div className="main-wrapper">
             <h2 style={{ marginTop: 0, color: 'var(--mutual-dark)' }}>Resumen y Firmas</h2>
