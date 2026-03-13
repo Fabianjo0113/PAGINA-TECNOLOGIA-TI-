@@ -15,9 +15,9 @@ import { LogIn, AlertCircle, Eye, EyeOff, Loader2 } from 'lucide-react';
 import { useAuth } from '@/hooks/use-auth';
 import Image from 'next/image';
 import { AnimatedParticles } from '@/components/ui/animated-particles';
-import { initiateEmailSignIn, onAuthUIError } from '@/firebase/non-blocking-login';
 import { AnimatedBackground } from '@/components/ui/animated-background';
 import { auth } from '@/lib/firebase';
+import { signInWithEmailAndPassword } from 'firebase/auth';
 
 const loginSchema = z.object({
   email: z.string().email("Por favor, introduce un correo válido."),
@@ -43,26 +43,26 @@ export default function LoginPage() {
       router.replace('/');
     }
   }, [user, loading, router]);
-  
-  useEffect(() => {
-    const unsubscribe = onAuthUIError((message) => {
-        setAuthError(message);
-        setIsLoading(false);
-    });
-    return () => unsubscribe();
-  }, []);
 
   const handleLoginSubmit = async (data: LoginFormValues) => {
     setIsLoading(true);
     setAuthError(null);
-    if (!auth) {
-        setAuthError("La configuración de autenticación no está disponible.");
-        setIsLoading(false);
-        return;
+    try {
+        if (!auth) {
+            throw new Error("La configuración de autenticación no está disponible.");
+        }
+        await signInWithEmailAndPassword(auth, data.email, data.password);
+        // On success, onAuthStateChanged in useAuth will handle loading state and redirection.
+    } catch (error: any) {
+        let errorMessage = "Ocurrió un error al iniciar sesión.";
+        if (error.code === 'auth/user-not-found' || error.code === 'auth/wrong-password' || error.code === 'auth/invalid-credential') {
+            errorMessage = "Usuario o contraseña incorrectos.";
+        } else if (error.code === 'auth/invalid-email') {
+            errorMessage = "El formato del correo electrónico no es válido.";
+        }
+        setAuthError(errorMessage);
+        setIsLoading(false); // Ensure loading is stopped on error.
     }
-    initiateEmailSignIn(auth, data.email, data.password);
-    // onAuthStateChanged in useAuth hook will handle the redirect on successful login
-    // and onAuthUIError will handle errors. The loading state will be managed by the auth context's loading state.
   };
 
   return (
@@ -124,8 +124,8 @@ export default function LoginPage() {
                           </Link>
                         </div>
 
-                        <Button type="submit" className="w-full p-3 bg-[#0ef] text-black font-bold rounded-md cursor-pointer transition-colors hover:bg-[#00c0cc]" disabled={isLoading}>
-                             {isLoading ? <><Loader2 className="mr-2 h-4 w-4 animate-spin"/> Ingresando...</> : "INGRESAR"}
+                        <Button type="submit" className="w-full p-3 bg-[#0ef] text-black font-bold rounded-md cursor-pointer transition-colors hover:bg-[#00c0cc]" disabled={isLoading || loading}>
+                             {isLoading || loading ? <><Loader2 className="mr-2 h-4 w-4 animate-spin"/> Ingresando...</> : "INGRESAR"}
                         </Button>
                     </form>
                 </Form>
