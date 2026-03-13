@@ -35,9 +35,10 @@ import StepsTop from '@/components/ui/StepsTop';
 import { z } from 'zod';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from './ui/card';
 
-const ItemCalculator = ({ index, calculateRates }: { index: number; calculateRates: (index: number) => void; }) => {
+const ItemCalculator = React.memo(({ index, calculateRates }: { index: number; calculateRates: (index: number) => void; }) => {
     const { watch } = useFormContext<ViaticosData>();
     
+    // Watch individual primitive values to avoid re-renders from object changes
     const origen = watch(`items.${index}.origen`);
     const destino = watch(`items.${index}.destino`);
     const fechaSalida = watch(`items.${index}.fechaSalida`);
@@ -49,13 +50,14 @@ const ItemCalculator = ({ index, calculateRates }: { index: number; calculateRat
     const aplicaTransporteAereo = watch('items.0.aplicaTransporteAereo');
     const aplicaViaticoSinPernotar = watch('items.0.aplicaViaticoSinPernotar');
 
-    React.useEffect(() => {
+    useEffect(() => {
         calculateRates(index);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [index, calculateRates, origen, destino, fechaSalida, fechaRetorno, aplicaHotel, aplicaAlimentacion, aplicaTransporte, aplicaTransporteAereo, aplicaViaticoSinPernotar]);
+    }, [index, origen, destino, fechaSalida, fechaRetorno, aplicaHotel, aplicaAlimentacion, aplicaTransporte, aplicaTransporteAereo, aplicaViaticoSinPernotar]);
 
     return null;
-};
+});
+ItemCalculator.displayName = 'ItemCalculator';
 
 
 const ViaticosFormSchema = ViaticosDataSchema.refine(data => {
@@ -291,9 +293,8 @@ const Step2 = ({ prevStep, nextStep, allViaticosData, ambito }: { prevStep: () =
 
         const diasTotales = differenceInCalendarDays(fRetorno, fSalida) + 1;
         const noches = Math.max(0, diasTotales - 1); 
-        const isSameDayTrip = isSameDay(fSalida, fRetorno);
         const isReturnToHub = homeBase && item.destino && item.destino.toUpperCase() === homeBase.toUpperCase();
-
+        
         let viaticoPernoctado = 0;
         if (tripBenefits.aplicaHotel && noches > 0) {
             viaticoPernoctado = (rates?.pernoctado || 0) * noches;
@@ -311,7 +312,6 @@ const Step2 = ({ prevStep, nextStep, allViaticosData, ambito }: { prevStep: () =
         let transporteUrbano = 0;
         if (tripBenefits.aplicaTransporte) {
             const transporteBase = rates?.transporte || 0;
-            // The intermunicipal transport rate is for a round trip, so we divide by 2 for one way.
             transporteIntermunicipal = transporteBase / 2;
             if (noches > 0) {
                 const tarifaUrbano = transporteUrbanoData.find(t => t.ciudad.toUpperCase() === item.destino.toUpperCase())?.valorDiario || 10000;
@@ -322,10 +322,7 @@ const Step2 = ({ prevStep, nextStep, allViaticosData, ambito }: { prevStep: () =
         setValue(`items.${index}.transporteUrbano`, transporteUrbano);
         
         let viaticosSinPernotar = 0;
-        if (isReturnToHub) {
-            viaticosSinPernotar = rates?.sinPernotar || 0;
-        }
-        else if (tripBenefits.aplicaViaticoSinPernotar && isSameDayTrip) {
+        if (tripBenefits.aplicaViaticoSinPernotar && isReturnToHub) {
             viaticosSinPernotar = rates?.sinPernotar || 0;
         }
         setValue(`items.${index}.viaticosSinPernotar`, viaticosSinPernotar);
@@ -356,6 +353,11 @@ const Step2 = ({ prevStep, nextStep, allViaticosData, ambito }: { prevStep: () =
     }, [getValues, append]);
 
     const items = watch('items');
+
+    const totalGeneral = React.useMemo(() => {
+        if (!items) return 0;
+        return items.reduce((acc, item) => acc + ((Number(item.transporteIntermunicipal) || 0) + (Number(item.transporteUrbano) || 0) + (Number(item.viaticoPernoctado) || 0) + (Number(item.viaticosSinPernotar) || 0) + (Number(item.alimentacion) || 0)), 0);
+    }, [items]);
 
     const municipioOptions = useMemo(() => {
         const uniqueMunicipios = [...new Set(allViaticosData.map(item => item.municipio?.trim()).filter(Boolean))];
@@ -401,7 +403,13 @@ const Step2 = ({ prevStep, nextStep, allViaticosData, ambito }: { prevStep: () =
                     )
                 })}
             </div>
-            <div className="mt-4"><Button type="button" variant="outline" onClick={handleAddEscala}><PlusCircle className="mr-2 h-4 w-4" /> Agregar Tramo</Button></div>
+            <div className="mt-4 flex justify-between items-center">
+                <Button type="button" variant="outline" onClick={handleAddEscala}><PlusCircle className="mr-2 h-4 w-4" /> Agregar Tramo</Button>
+                <div className="text-right">
+                    <p className="text-sm text-muted-foreground">Total Acumulado</p>
+                    <p className="text-2xl font-bold">{formatCurrency(totalGeneral)}</p>
+                </div>
+            </div>
             <div className="footer-nav">
                 <button type="button" className="btn-back" onClick={prevStep}>Volver</button>
                 <button type="button" className="btn-next" onClick={nextStep}>Ir a Firmas</button>
@@ -591,3 +599,5 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
 }
 
     
+
+```
