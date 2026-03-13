@@ -97,18 +97,19 @@ const Step1 = ({ nextStep, allViaticosData, ambito }: { nextStep: () => void; al
     const [isCalendarPanelOpen, setIsCalendarPanelOpen] = useState(false);
     const [isAlertOpen, setIsAlertOpen] = useState(false);
 
-    const benefits = watch('items.0');
+    const watchedBenefits = watch('items.0');
 
     const toggleBenefit = (benefit: keyof ViaticoItem) => {
-        const key = `items.0.${benefit}` as `items.0.${keyof ViaticoItem}`;
+        const key = `items.0.${benefit}` as const;
         const currentVal = getValues(key);
         setValue(key, !currentVal, { shouldDirty: true, shouldValidate: true });
     };
 
     useEffect(() => {
-        const anyBenefitSelected = benefits?.aplicaHotel || benefits?.aplicaAlimentacion || benefits?.aplicaTransporte || benefits?.aplicaTransporteAereo || benefits?.aplicaViaticoSinPernotar;
+        if (!watchedBenefits) return;
+        const anyBenefitSelected = watchedBenefits.aplicaHotel || watchedBenefits.aplicaAlimentacion || watchedBenefits.aplicaTransporte || watchedBenefits.aplicaTransporteAereo || watchedBenefits.aplicaViaticoSinPernotar;
         setIsCalendarPanelOpen(!!anyBenefitSelected);
-    }, [benefits]);
+    }, [watchedBenefits]);
 
     const municipioOptions = useMemo(() => {
         if (ambito === 'interregional') {
@@ -270,96 +271,68 @@ const Step2 = ({ prevStep, nextStep, allViaticosData, ambito }: { prevStep: () =
     
     const calculateAndSetRates = useCallback((index: number) => {
         const item = getValues(`items.${index}`);
+        const homeBase = getValues('ciudadMunicipio'); // User's home city
         if (!item.origen || !item.destino) return;
+
         const rates = getViaticoRates(item.origen, item.destino, allViaticosData);
         if (!rates) return;
 
         const fSalida = item.fechaSalida ? new Date(item.fechaSalida) : null;
         const fRetorno = item.fechaRetorno ? new Date(item.fechaRetorno) : null;
 
-        if (!fSalida || !fRetorno || !isValid(fSalida) || !isValid(fRetorno) || fRetorno < fSalida) return;
+        if (!fSalida || !fRetorno || !isValid(fSalida) || !isValid(fRetorno) || (fRetorno < fSalida && !isSameDay(fRetorno, fSalida))) {
+            setValue(`items.${index}.viaticoPernoctado`, 0);
+            setValue(`items.${index}.alimentacion`, 0);
+            setValue(`items.${index}.viaticosSinPernotar`, 0);
+            return;
+        }
         
         const diasLiquidar = Math.max(0, differenceInCalendarDays(fRetorno, fSalida));
-
+        
         if (item.aplicaHotel) {
             setValue(`items.${index}.viaticoPernoctado`, (rates.pernoctado || 0) * diasLiquidar, { shouldDirty: true });
         } else {
             setValue(`items.${index}.viaticoPernoctado`, 0, { shouldDirty: true });
         }
         
-        const transporteBase = (rates.transporte || 0);
-        const transporteFinal = ambito === 'interregional' ? transporteBase : transporteBase / 2;
+        if (item.aplicaAlimentacion) {
+            const tarifaAlimentacion = alimentacionData.find(t => t.ciudad.toUpperCase() === item.destino.toUpperCase())?.valorDiario || 30000;
+            setValue(`items.${index}.alimentacion`, tarifaAlimentacion * diasLiquidar, { shouldDirty: true });
+        } else {
+            setValue(`items.${index}.alimentacion`, 0, { shouldDirty: true });
+        }
 
         if (item.aplicaTransporte) {
+            const transporteBase = (rates.transporte || 0);
+            const transporteFinal = ambito === 'interregional' ? transporteBase : transporteBase / 2;
             setValue(`items.${index}.transporteIntermunicipal`, transporteFinal, { shouldDirty: true });
+            
             const tarifaUrbano = transporteUrbanoData.find(t => t.ciudad.toUpperCase() === item.destino.toUpperCase())?.valorDiario || 10000;
-            setValue(`items.${index}.transporteUrbano`, tarifaUrbano * diasLiquidar, { shouldDirty: true });
+            const diasTransporteUrbano = diasLiquidar;
+            setValue(`items.${index}.transporteUrbano`, tarifaUrbano * diasTransporteUrbano, { shouldDirty: true });
         } else {
             setValue(`items.${index}.transporteIntermunicipal`, 0, { shouldDirty: true });
             setValue(`items.${index}.transporteUrbano`, 0, { shouldDirty: true });
         }
         
-        if (item.aplicaAlimentacion) {
-            const tarifaAlimentacion = alimentacionData.find(t => t.ciudad.toUpperCase() === item.destino.toUpperCase())?.valorDiario || 30000;
-            setValue(`items.${index}.alimentacion`, tarifaAlimentacion * diasLiquidar, { shouldDirty: true });
-        } else {
-             setValue(`items.${index}.alimentacion`, 0, { shouldDirty: true });
-        }
+        const isReturnTrip = item.destino && homeBase && item.destino.toUpperCase() === homeBase.toUpperCase();
         
         if (item.aplicaViaticoSinPernotar) {
-            const initialOrigin = getValues('items.0.origen');
-            const isReturnToOrigin = item.destino && initialOrigin && item.destino === initialOrigin;
-            
-            if (isReturnToOrigin) {
-                setValue(`items.${index}.viaticosSinPernotar`, rates.sinPernotar || 0, { shouldDirty: true });
+            if (isReturnTrip) {
+                 setValue(`items.${index}.viaticosSinPernotar`, rates.sinPernotar || 0, { shouldDirty: true });
             } else {
                 setValue(`items.${index}.viaticosSinPernotar`, 0, { shouldDirty: true });
             }
         } else {
-             setValue(`items.${index}.viaticosSinPernotar`, 0, { shouldDirty: true });
+            setValue(`items.${index}.viaticosSinPernotar`, 0, { shouldDirty: true });
         }
 
     }, [getValues, setValue, allViaticosData, ambito]);
 
-    useEffect(() => {
-        const subscription = watch((value, { name, type }) => {
-            if (type === 'change' && name && name.startsWith('items.')) {
-                const parts = name.split('.');
-                if (parts.length >= 3) {
-                    const index = parseInt(parts[1], 10);
-                    const fieldName = parts[2];
-                    
-                    const triggerFields = ['origen', 'destino', 'fechaSalida', 'fechaRetorno', 'aplicaHotel', 'aplicaAlimentacion', 'aplicaTransporte', 'aplicaViaticoSinPernotar', 'aplicaTransporteAereo'];
-                    
-                    if (!isNaN(index) && triggerFields.includes(fieldName)) {
-                        calculateAndSetRates(index);
-                    }
-                }
-            }
-        });
-        return () => subscription.unsubscribe();
-    }, [watch, calculateAndSetRates]);
-
-    useEffect(() => {
-        getValues('items').forEach((_, index) => {
-            calculateAndSetRates(index);
-        });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, []);
-
-    const prevFieldsLength = useRef(fields.length);
-    useEffect(() => {
-        if (fields.length > prevFieldsLength.current) {
-            calculateAndSetRates(fields.length - 1);
-        }
-        prevFieldsLength.current = fields.length;
-    }, [fields.length, calculateAndSetRates]);
-
-    const handleAddEscala = () => {
+    const handleAddEscala = useCallback(() => {
         const currentItems = getValues('items');
         if (!currentItems || currentItems.length === 0) return;
         const lastItem = currentItems[currentItems.length - 1];
-        const firstItem = currentItems[0];
         
         append({ 
             origen: lastItem.destino, 
@@ -371,20 +344,30 @@ const Step2 = ({ prevStep, nextStep, allViaticosData, ambito }: { prevStep: () =
             viaticoPernoctado: 0,
             viaticosSinPernotar: 0,
             alimentacion: 0,
-            aplicaHotel: firstItem.aplicaHotel,
-            aplicaAlimentacion: firstItem.aplicaAlimentacion,
-            aplicaTransporte: firstItem.aplicaTransporte,
-            aplicaViaticoSinPernotar: firstItem.aplicaViaticoSinPernotar,
-            aplicaTransporteAereo: firstItem.aplicaTransporteAereo,
+            aplicaHotel: lastItem.aplicaHotel,
+            aplicaAlimentacion: lastItem.aplicaAlimentacion,
+            aplicaTransporte: lastItem.aplicaTransporte,
+            aplicaViaticoSinPernotar: lastItem.aplicaViaticoSinPernotar,
+            aplicaTransporteAereo: lastItem.aplicaTransporteAereo,
         });
-    };
-    
+
+        // Calculate rates for the new item immediately after it's added
+        setTimeout(() => calculateAndSetRates(currentItems.length), 0);
+    }, [getValues, append, calculateAndSetRates]);
+
     const items = watch('items');
 
     const municipioOptions = useMemo(() => {
         const uniqueMunicipios = [...new Set(allViaticosData.map(item => item.municipio?.trim()).filter(Boolean))];
         return uniqueMunicipios.sort().map(m => ({ label: m, value: m }));
     }, [allViaticosData]);
+
+    // Recalculate all items when the component mounts or benefits change on first step
+     useEffect(() => {
+        items.forEach((_, index) => {
+            calculateAndSetRates(index);
+        });
+    }, [items, calculateAndSetRates]);
     
     return (
         <div className="main-wrapper">
@@ -592,3 +575,4 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
     );
 }
 
+    
