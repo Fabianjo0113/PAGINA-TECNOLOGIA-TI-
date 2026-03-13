@@ -42,7 +42,8 @@ const ItemCalculator = React.memo(({ index, calculateRates }: { index: number; c
     const itemValues = watch(`items.${index}`);
     const tripBenefits = watch('items.0');
     
-    const stableDependencies = [
+    // Stable dependencies for the effect
+    const dependencies = useMemo(() => [
         itemValues?.origen,
         itemValues?.destino,
         itemValues?.fechaSalida,
@@ -53,12 +54,24 @@ const ItemCalculator = React.memo(({ index, calculateRates }: { index: number; c
         tripBenefits?.aplicaTransporteAereo,
         tripBenefits?.aplicaViaticoSinPernotar,
         index,
-    ];
+    ], [
+        itemValues?.origen,
+        itemValues?.destino,
+        itemValues?.fechaSalida,
+        itemValues?.fechaRetorno,
+        tripBenefits?.aplicaHotel,
+        tripBenefits?.aplicaAlimentacion,
+        tripBenefits?.aplicaTransporte,
+        tripBenefits?.aplicaTransporteAereo,
+        tripBenefits?.aplicaViaticoSinPernotar,
+        index
+    ]);
+
 
     useEffect(() => {
         calculateRates(index);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, stableDependencies);
+    }, dependencies);
 
     return null;
 });
@@ -321,18 +334,14 @@ const Step2 = ({ prevStep, nextStep, allViaticosData, ambito }: { prevStep: () =
                     const tarifaAlimentacion = alimentacionData.find(t => t.ciudad.toUpperCase() === item.destino?.toUpperCase())?.valorDiario || 30000;
                     alimentacion = tarifaAlimentacion * (noches + 1);
                 }
-            } else {
-                if (tripBenefits.aplicaViaticoSinPernotar) {
-                    viaticosSinPernotar = rates?.sinPernotar || 0;
-                }
+            } else if (tripBenefits.aplicaViaticoSinPernotar) {
+                viaticosSinPernotar = rates?.sinPernotar || 0;
             }
         }
 
-        if (tripBenefits.aplicaTransporte) {
-             if (noches > 0) {
-                const tarifaUrbano = transporteUrbanoData.find(t => t.ciudad.toUpperCase() === item.destino?.toUpperCase())?.valorDiario || 10000;
-                transporteUrbano = tarifaUrbano * (noches + 1);
-            }
+        if (tripBenefits.aplicaTransporte && noches > 0) {
+            const tarifaUrbano = transporteUrbanoData.find(t => t.ciudad.toUpperCase() === item.destino?.toUpperCase())?.valorDiario || 10000;
+            transporteUrbano = tarifaUrbano * (noches + 1);
         }
 
         setValue(`items.${index}.transporteIntermunicipal`, transporteIntermunicipal, { shouldDirty: true });
@@ -342,6 +351,26 @@ const Step2 = ({ prevStep, nextStep, allViaticosData, ambito }: { prevStep: () =
         setValue(`items.${index}.viaticosSinPernotar`, viaticosSinPernotar, { shouldDirty: true });
     
     }, [getValues, setValue, allViaticosData, ambito]);
+    
+    const handleDestinoChange = (newDestino: string, index: number) => {
+        setValue(`items.${index}.destino`, newDestino, { shouldValidate: true });
+
+        const firstLegOrigin = getValues('items.0.origen');
+        
+        if (firstLegOrigin && newDestino && newDestino.trim().toUpperCase() === firstLegOrigin.trim().toUpperCase()) {
+            const currentDepartureDate = getValues(`items.${index}.fechaSalida`);
+            if (currentDepartureDate) {
+                const newReturnDate = new Date(currentDepartureDate);
+                setValue(`items.${index}.fechaRetorno`, newReturnDate, { shouldValidate: true });
+                
+                toast({
+                    title: "Viaje de regreso detectado",
+                    description: "La fecha de retorno se ha ajustado para el mismo día.",
+                });
+            }
+        }
+    };
+
 
     const handleAddEscala = useCallback(() => {
         const currentItems = getValues('items');
@@ -395,7 +424,19 @@ const Step2 = ({ prevStep, nextStep, allViaticosData, ambito }: { prevStep: () =
                             <CardContent className="p-4 pt-0">
                                 <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-4">
                                     <FormField control={control} name={`items.${index}.origen`} render={({ field: formField }) => (<FormItem><FormLabel className="text-xs">Origen</FormLabel><FormControl><Input {...formField} /></FormControl></FormItem> )} />
-                                    <FormField control={control} name={`items.${index}.destino`} render={({ field: formField }) => (<FormItem><FormLabel className="text-xs">Destino</FormLabel><Select onValueChange={formField.onChange} value={formField.value}> <FormControl><SelectTrigger><SelectValue /></SelectTrigger></FormControl><SelectContent>{municipioOptions.map(m => <SelectItem key={m.value} value={m.value}>{m.label}</SelectItem>)}</SelectContent></Select></FormItem>)} />
+                                    <FormField control={control} name={`items.${index}.destino`} render={({ field: formField }) => (
+                                        <FormItem>
+                                            <FormLabel className="text-xs">Destino</FormLabel>
+                                            <Select onValueChange={(value) => handleDestinoChange(value, index)} value={formField.value || ''}>
+                                                <FormControl><SelectTrigger><SelectValue placeholder="Seleccionar municipio..." /></SelectTrigger></FormControl>
+                                                <SelectContent>
+                                                    <ScrollArea className="h-[200px]">
+                                                    {municipioOptions.map(m => <SelectItem key={m.value} value={m.value}>{m.label}</SelectItem>)}
+                                                    </ScrollArea>
+                                                </SelectContent>
+                                            </Select>
+                                        </FormItem>
+                                    )} />
                                     <FormField control={control} name={`items.${index}.fechaSalida`} render={({ field: formField }) => ( <FormItem className="flex flex-col"><FormLabel className="text-xs">Fecha Salida</FormLabel><DatePicker date={formField.value} setDate={formField.onChange} /></FormItem> )} />
                                     <FormField control={control} name={`items.${index}.fechaRetorno`} render={({ field: formField }) => ( <FormItem className="flex flex-col"><FormLabel className="text-xs">Fecha Retorno</FormLabel><DatePicker date={formField.value} setDate={formField.onChange} disabled={{ before: watch(`items.${index}.fechaSalida`) || new Date() }} /></FormItem> )} />
                                 </div>
@@ -640,4 +681,5 @@ export function ViaticosForm({ initialData, onSubmit, readOnly = false, isLoadin
         </FormProvider>
     );
 }
+
 
