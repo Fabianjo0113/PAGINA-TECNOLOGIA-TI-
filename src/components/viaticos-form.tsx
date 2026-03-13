@@ -35,7 +35,7 @@ import StepsTop from '@/components/ui/StepsTop';
 import { z } from 'zod';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from './ui/card';
 
-const ItemCalculator = React.memo(({ index, calculateRates }: { index: number; calculateRates: (index: number) => void; }) => {
+const ItemCalculator = React.memo(({ index, calculateRates, isLastLeg }: { index: number; calculateRates: (index: number, isLastLeg: boolean) => void; isLastLeg: boolean; }) => {
     const { watch } = useFormContext<ViaticosData>();
 
     const itemValues = watch(`items.${index}`);
@@ -50,9 +50,10 @@ const ItemCalculator = React.memo(({ index, calculateRates }: { index: number; c
         tripBenefits?.aplicaHotel,
         tripBenefits?.aplicaAlimentacion,
         tripBenefits?.aplicaTransporte,
-        tripBenefits?.aplicaTransporteAereo,
         tripBenefits?.aplicaViaticoSinPernotar,
+        tripBenefits?.aplicaTransporteAereo,
         index,
+        isLastLeg,
     ], [
         itemValues?.origen,
         itemValues?.destino,
@@ -61,14 +62,15 @@ const ItemCalculator = React.memo(({ index, calculateRates }: { index: number; c
         tripBenefits?.aplicaHotel,
         tripBenefits?.aplicaAlimentacion,
         tripBenefits?.aplicaTransporte,
-        tripBenefits?.aplicaTransporteAereo,
         tripBenefits?.aplicaViaticoSinPernotar,
-        index
+        tripBenefits?.aplicaTransporteAereo,
+        index,
+        isLastLeg
     ]);
 
 
     useEffect(() => {
-        calculateRates(index);
+        calculateRates(index, isLastLeg);
     // eslint-disable-next-line react-hooks/exhaustive-deps
     }, dependencies);
 
@@ -291,66 +293,56 @@ const Step2 = ({ prevStep, nextStep, allViaticosData, ambito }: { prevStep: () =
     const { fields, append, remove } = useFieldArray({ control, name: "items" });
     const { toast } = useToast();
 
-    const calculateAndSetRates = useCallback((index: number) => {
+    const calculateAndSetRates = useCallback((index: number, isLastLeg: boolean) => {
         const item = getValues(`items.${index}`);
         const tripBenefits = getValues('items.0');
         const homeBase = getValues('items.0.origen');
-    
+
         if (!item || !item.origen || !item.destino || !item.fechaSalida || !item.fechaRetorno || !tripBenefits) {
             return;
         }
-    
+
         const fSalida = new Date(item.fechaSalida);
         const fRetorno = new Date(item.fechaRetorno);
-        if (!isValid(fSalida) || !isValid(fRetorno)) {
+
+        if (!isValid(fSalida) || !isValid(fRetorno) || fRetorno < fSalida) {
             return;
         }
-        
+
         const rates = getViaticoRates(item.origen, item.destino, allViaticosData);
-    
-        const noches = Math.max(0, differenceInCalendarDays(fRetorno, fSalida));
+        const noches = differenceInCalendarDays(fRetorno, fSalida);
         const diasDeViaje = noches + 1;
         const esViajeDeUnDia = isSameDay(fSalida, fRetorno);
         const isReturnToHub = homeBase && item.destino && item.destino.trim().toUpperCase() === homeBase.trim().toUpperCase();
-    
-        // 1. Transporte Intermunicipal
-        const transporteIntermunicipal = (rates?.transporte || 0) / 2;
-    
-        // 2. Viático sin Pernotar
+
+        const transporteIntermunicipal = (tripBenefits.aplicaTransporte) ? (rates?.transporte || 0) / 2 : 0;
+        
         let viaticosSinPernotar = 0;
         if (esViajeDeUnDia && isReturnToHub) {
             viaticosSinPernotar = 30000;
         } else if (tripBenefits.aplicaViaticoSinPernotar && esViajeDeUnDia) {
             viaticosSinPernotar = rates?.sinPernotar || 0;
         }
-    
-        // 3. Viático Pernoctado
-        let viaticoPernoctado = 0;
-        if (tripBenefits.aplicaHotel && noches > 0) {
-            viaticoPernoctado = (rates?.pernoctado || 0) * noches;
-        }
-    
-        // 4. Alimentación
+        
+        const viaticoPernoctado = (tripBenefits.aplicaHotel && noches > 0) ? (rates?.pernoctado || 0) * noches : 0;
+        
         let alimentacion = 0;
         if (tripBenefits.aplicaAlimentacion && diasDeViaje > 0) {
             const tarifaAlimentacion = alimentacionData.find(t => t.ciudad.toUpperCase() === item.destino?.toUpperCase())?.valorDiario || 30000;
             alimentacion = tarifaAlimentacion * diasDeViaje;
         }
-    
-        // 5. Transporte Urbano
+
         let transporteUrbano = 0;
-        if (tripBenefits.aplicaTransporte && diasDeViaje > 0) {
+        if (tripBenefits.aplicaTransporte && diasDeViaje > 0 && !isLastLeg) {
             const tarifaUrbano = transporteUrbanoData.find(t => t.ciudad.toUpperCase() === item.destino?.toUpperCase())?.valorDiario || 10000;
             transporteUrbano = tarifaUrbano * diasDeViaje;
         }
         
-        // Batch update to avoid multiple re-renders
         setValue(`items.${index}.transporteIntermunicipal`, transporteIntermunicipal, { shouldDirty: true });
         setValue(`items.${index}.transporteUrbano`, transporteUrbano, { shouldDirty: true });
         setValue(`items.${index}.viaticoPernoctado`, viaticoPernoctado, { shouldDirty: true });
-        setValue(`items.${index}.alimentacion`, alimentacion, { shouldDirty: true });
         setValue(`items.${index}.viaticosSinPernotar`, viaticosSinPernotar, { shouldDirty: true });
-    
+        setValue(`items.${index}.alimentacion`, alimentacion, { shouldDirty: true });
     }, [getValues, setValue, allViaticosData]);
     
     const handleDestinoChange = (newDestino: string, index: number) => {
@@ -417,7 +409,7 @@ const Step2 = ({ prevStep, nextStep, allViaticosData, ambito }: { prevStep: () =
                     const rowTotal = (Number(item.transporteIntermunicipal) || 0) + (Number(item.transporteUrbano) || 0) + (Number(item.viaticoPernoctado) || 0) + (Number(item.viaticosSinPernotar) || 0) + (Number(item.alimentacion) || 0);
                     return (
                         <Card key={field.id} className="bg-muted/30">
-                            <ItemCalculator index={index} calculateRates={calculateAndSetRates} />
+                            <ItemCalculator index={index} calculateRates={calculateAndSetRates} isLastLeg={index === fields.length -1} />
                             <CardHeader className="flex flex-row items-center justify-between py-3 px-4">
                                 <CardTitle className="text-base">Tramo #{index + 1}</CardTitle>
                                 {index > 0 && <Button type="button" variant="ghost" size="icon" className="text-destructive h-7 w-7" onClick={() => remove(index)}><Trash2 className="h-4 w-4" /></Button>}
