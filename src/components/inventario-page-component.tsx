@@ -47,7 +47,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Input } from '@/components/ui/input';
 import { Progress } from "@/components/ui/progress";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogTrigger } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { ViewModeDisplay } from '@/components/inventario/view-mode-display';
 import { ActaForm } from '@/components/acta-form';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -244,14 +244,14 @@ const MaintenanceSchedule = ({ equipos, onSedeClick, onVisitClick, panicMode, ov
                         {days.map(day => {
                             const isCurrentMonth = isSameMonth(day, currentDate);
                             const isTodayFlag = isSameDay(day, new Date());
-                             const dayVisits = scheduledVisits.filter(v => {
+                            const dayVisits = scheduledVisits.filter(v => {
                                 if (!v.startDate) return false;
                                 const start = new Date(v.startDate as string);
                                 const end = v.endDate ? new Date(v.endDate as string) : start;
                                 return isWithinInterval(day, { start: startOfDay(start), end: startOfDay(end) });
                             });
                             const hasVisits = dayVisits.length > 0;
-
+  
                             return (
                                 <div key={day.toString()} className={cn("h-24 border-b border-r p-1 flex flex-col gap-1 overflow-y-auto text-xs", !isCurrentMonth && "bg-gray-50 text-muted-foreground", hasVisits && "bg-blue-50 dark:bg-blue-900/30")}>
                                      <span className={cn("font-medium", isTodayFlag && "bg-primary text-primary-foreground rounded-full w-5 h-5 flex items-center justify-center")}>
@@ -377,7 +377,6 @@ function ScheduleVisitForm({ onSuccess }: { onSuccess: () => void }) {
         const municipioMap = new Map<string, string>();
         sedes.forEach(sede => {
             if (sede.municipio && sede.regional) {
-                // To avoid duplicates if a municipio appears in multiple regionals (should not happen but defensive)
                 if (!municipioMap.has(sede.municipio)) {
                     municipioMap.set(sede.municipio, `${sede.regional} - ${sede.municipio}`);
                 }
@@ -496,7 +495,7 @@ const VisitDetailView = ({
   visit,
   onEdit,
   onDelete,
-  onClose
+  onClose,
 }: {
   visit: MantenimientoProgramadoData & { id: string };
   onEdit: () => void;
@@ -997,10 +996,14 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     if (search) {
         setGlobalFilter(search);
     }
+    const view = searchParams.get('view');
+    if (view === 'schedule' && viewMode !== 'schedule') {
+        setViewMode('schedule');
+    }
     refreshProducts();
     fetchOverdue();
     fetchSchedule();
-  }, [searchParams, refreshProducts, fetchOverdue, fetchSchedule]);
+  }, [searchParams, refreshProducts, fetchOverdue, fetchSchedule, viewMode]);
 
   const uniqueEstados = useMemo(() => ['Todos', ...Array.from(new Set((inventario || []).map(item => item.estado).filter(Boolean))).sort()], [inventario]);
 
@@ -1811,3 +1814,5 @@ export default function InventarioPage() {
 
 
     
+
+  
