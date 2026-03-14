@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
@@ -18,12 +17,14 @@ import {
     getMantenimientosProgramados,
     updateMantenimientoProgramado,
     saveMantenimientosBatch,
-    checkOverdueMaintenance
+    checkOverdueMaintenance,
+    saveMaintenanceVisit
 } from '@/lib/actions/maintenance-schedule';
 import { findActas, saveActa } from '@/lib/actions/actas';
 import { analyzeEquipment } from '@/ai/flows/analyze-equipment-flow';
 import { redactarSolicitudSoporte } from '@/ai/flows/redactar-solicitud-flow';
-import type { InventarioEquipoData, MantenimientoProgramadoData, DispositivoAdicionalData, ActaData } from '@/lib/schema';
+import type { InventarioEquipoData, MantenimientoProgramadoData, DispositivoAdicionalData, ActaData, SaveMantenimientoProgramadoData } from '@/lib/schema';
+import { SaveMantenimientoProgramadoSchema } from '@/lib/schema';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -44,7 +45,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Input } from '@/components/ui/input';
 import { Progress } from "@/components/ui/progress";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogTrigger } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogTrigger, DialogFooter } from "@/components/ui/dialog";
 import { ViewModeDisplay } from '@/components/inventario/view-mode-display';
 import { ActaForm } from '@/components/acta-form';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -102,6 +103,11 @@ import { db } from '@/lib/firebase';
 import { saveAs } from 'file-saver';
 import { es } from 'date-fns/locale';
 import { Skeleton } from '@/components/ui/skeleton';
+import { z } from 'zod';
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
+import { Textarea } from '@/components/ui/textarea';
+import { Label } from '@/components/ui/label';
+import { DatePicker } from '@/components/ui/date-picker';
 
 
 interface jsPDFWithAutoTable extends jsPDF {
@@ -173,23 +179,13 @@ interface MaintenanceScheduleProps {
   onSedeClick: (sede: string) => void;
   panicMode: boolean;
   overdueItems: string[];
+  scheduledVisits: (MantenimientoProgramadoData & { id: string })[];
+  loadingSchedule: boolean;
 }
 
-const MaintenanceSchedule = ({ equipos, onSedeClick, panicMode, overdueItems }: MaintenanceScheduleProps) => {
+const MaintenanceSchedule = ({ equipos, onSedeClick, panicMode, overdueItems, scheduledVisits, loadingSchedule }: MaintenanceScheduleProps) => {
   const [currentDate, setCurrentDate] = useState(new Date());
-  const [scheduledVisits, setScheduledVisits] = useState<(MantenimientoProgramadoData & { id: string })[]>([]);
-  const [loadingSchedule, setLoadingSchedule] = useState(true);
-
-  useEffect(() => {
-    const fetchSchedule = async () => {
-      setLoadingSchedule(true);
-      const visits = await getMantenimientosProgramados();
-      setScheduledVisits(visits);
-      setLoadingSchedule(false);
-    };
-    fetchSchedule();
-  }, []);
-
+  
   const start = startOfWeek(startOfMonth(currentDate), { weekStartsOn: 1 });
   const end = endOfWeek(endOfMonth(currentDate), { weekStartsOn: 1 });
   const days = eachDayOfInterval({ start, end });
@@ -244,7 +240,7 @@ const MaintenanceSchedule = ({ equipos, onSedeClick, panicMode, overdueItems }: 
                         {days.map(day => {
                             const isCurrentMonth = isSameMonth(day, currentDate);
                             const isTodayFlag = isSameDay(day, new Date());
-                            const dayVisits = scheduledVisits.filter(v => isSameDay(new Date(v.startDate), day));
+                            const dayVisits = scheduledVisits.filter(v => isSameDay(new Date(v.startDate as string), day));
                             
                             return (
                                 <div key={day.toString()} className={cn("h-24 border-b border-r p-1 flex flex-col gap-1 overflow-y-auto text-xs", !isCurrentMonth && "bg-gray-50 text-muted-foreground")}>
@@ -323,6 +319,88 @@ const DraggableColumnHeader = ({ header }: { header: Header<InventarioEquipoData
 
 const TABLE_STATE_KEY = 'inventario-table-state-v1';
 
+const ScheduleVisitFormSchema = SaveMantenimientoProgramadoSchema;
+
+function ScheduleVisitForm({ onSuccess }: { onSuccess: () => void }) {
+  const { toast } = useToast();
+  const [isSaving, setIsSaving] = useState(false);
+  const { sedes } = useInventory();
+  
+  const form = useForm<z.infer<typeof ScheduleVisitFormSchema>>({
+    resolver: zodResolver(ScheduleVisitFormSchema),
+    defaultValues: {
+      title: '',
+      status: 'Pendiente',
+      observaciones: '',
+      municipio: '',
+      regional: '',
+      startDate: new Date(),
+      endDate: new Date(),
+    }
+  });
+
+  const onSubmit = async (data: z.infer<typeof ScheduleVisitFormSchema>) => {
+    setIsSaving(true);
+    const result = await saveMaintenanceVisit(data);
+    if (result.success) {
+      toast({ title: "Visita programada", description: "La nueva visita ha sido añadida al cronograma."});
+      onSuccess();
+    } else {
+      toast({ title: "Error", description: result.error, variant: 'destructive'});
+    }
+    setIsSaving(false);
+  };
+
+  const municipioOptions = useMemo(() => {
+    if (!sedes) return [];
+    return [...new Set(sedes.map(s => s.municipio).filter(Boolean))].sort().map(m => ({ value: m, label: m }));
+  }, [sedes]);
+
+  const handleMunicipioChange = (municipio: string) => {
+    form.setValue('municipio', municipio);
+    const sedeInfo = sedes.find(s => s.municipio === municipio);
+    if (sedeInfo) {
+      form.setValue('regional', sedeInfo.regional);
+      form.setValue('title', `Mantenimiento General - ${municipio}`);
+    }
+  };
+
+  return (
+    <Form {...form}>
+      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4 py-4">
+        <FormField
+          control={form.control}
+          name="municipio"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Municipio</FormLabel>
+              <Select onValueChange={(value) => handleMunicipioChange(value)} value={field.value}>
+                <FormControl><SelectTrigger><SelectValue placeholder="Seleccionar municipio..." /></SelectTrigger></FormControl>
+                <SelectContent><ScrollArea className="h-60">{municipioOptions.map(o => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}</ScrollArea></SelectContent>
+              </Select>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+        <FormField control={form.control} name="title" render={({ field }) => (<FormItem><FormLabel>Título</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)} />
+        <FormField control={form.control} name="regional" render={({ field }) => (<FormItem><FormLabel>Regional (Automático)</FormLabel><FormControl><Input {...field} readOnly className="bg-muted" /></FormControl><FormMessage /></FormItem>)} />
+        <div className="grid grid-cols-2 gap-4">
+          <FormField control={form.control} name="startDate" render={({ field }) => ( <FormItem><FormLabel>Fecha Inicio</FormLabel><DatePicker date={field.value as Date} setDate={field.onChange} /></FormItem> )} />
+          <FormField control={form.control} name="endDate" render={({ field }) => ( <FormItem><FormLabel>Fecha Fin</FormLabel><DatePicker date={field.value as Date} setDate={field.onChange} /></FormItem> )} />
+        </div>
+        <FormField control={form.control} name="observaciones" render={({ field }) => (<FormItem><FormLabel>Observaciones</FormLabel><FormControl><Textarea {...field} /></FormControl><FormMessage /></FormItem>)} />
+        <DialogFooter>
+          <Button type="button" variant="ghost" onClick={onSuccess}>Cancelar</Button>
+          <Button type="submit" disabled={isSaving}>
+            {isSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+            Guardar Visita
+          </Button>
+        </DialogFooter>
+      </form>
+    </Form>
+  );
+}
+
 export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescription, customColumns }: InventarioPageComponentProps) {
   const { 
     equipos: inventario, 
@@ -370,6 +448,17 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
   const [sedeGestion, setSedeGestion] = useState<string | null>(null);
   const [panicMode, setPanicMode] = useState(false);
   const [isPrintModalOpen, setIsPrintModalOpen] = useState(false);
+
+  const [scheduledVisits, setScheduledVisits] = useState<(MantenimientoProgramadoData & { id: string })[]>([]);
+  const [loadingSchedule, setLoadingSchedule] = useState(true);
+  const [isScheduleModalOpen, setIsScheduleModalOpen] = useState(false);
+
+  const fetchSchedule = useCallback(async () => {
+    setLoadingSchedule(true);
+    const visits = await getMantenimientosProgramados();
+    setScheduledVisits(visits);
+    setLoadingSchedule(false);
+  }, []);
 
   useEffect(() => {
     const view = searchParams.get('view');
@@ -544,7 +633,8 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     }
     refreshProducts();
     fetchOverdue();
-  }, [searchParams, refreshProducts, fetchOverdue]);
+    fetchSchedule();
+  }, [searchParams, refreshProducts, fetchOverdue, fetchSchedule]);
 
   const uniqueEstados = useMemo(() => ['Todos', ...Array.from(new Set((inventario || []).map(item => item.estado).filter(Boolean))).sort()], [inventario]);
   
@@ -1294,7 +1384,30 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                   </Card>
               </TabsContent>
                <TabsContent value="schedule" className="mt-4">
-                  <MaintenanceSchedule equipos={inventario || []} onSedeClick={handleSedeClick} panicMode={panicMode} overdueItems={overdueMaintenance.map(item => item.id)} />
+                  <MaintenanceSchedule 
+                    equipos={inventario || []} 
+                    onSedeClick={handleSedeClick} 
+                    panicMode={panicMode} 
+                    overdueItems={overdueMaintenance.map(item => item.id)}
+                    scheduledVisits={scheduledVisits}
+                    loadingSchedule={loadingSchedule}
+                  />
+                   <Dialog open={isScheduleModalOpen} onOpenChange={setIsScheduleModalOpen}>
+                    <DialogTrigger asChild>
+                        <Button className="mt-4">
+                            <PlusCircle className="mr-2 h-4 w-4" /> Programar Nueva Visita
+                        </Button>
+                    </DialogTrigger>
+                    <DialogContent>
+                        <DialogHeader>
+                            <DialogTitle>Programar Visita de Mantenimiento</DialogTitle>
+                            <DialogDescription>
+                                Agenda una nueva visita para un municipio específico. Esto aparecerá en el calendario para todos.
+                            </DialogDescription>
+                        </DialogHeader>
+                        <ScheduleVisitForm onSuccess={() => { setIsScheduleModalOpen(false); fetchSchedule(); }} />
+                    </DialogContent>
+                  </Dialog>
               </TabsContent>
           </Tabs>
         </div>
@@ -1310,3 +1423,5 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
       </div>
   );
 }
+
+    
