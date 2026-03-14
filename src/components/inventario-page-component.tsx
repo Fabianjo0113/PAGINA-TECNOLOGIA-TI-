@@ -47,7 +47,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Input } from '@/components/ui/input';
 import { Progress } from "@/components/ui/progress";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogTrigger } from "@/components/ui/dialog";
 import { ViewModeDisplay } from '@/components/inventario/view-mode-display';
 import { ActaForm } from '@/components/acta-form';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -376,10 +376,19 @@ function ScheduleVisitForm({ onSuccess }: { onSuccess: () => void }) {
 
   const municipioOptions = useMemo(() => {
     if (!watchedRegional || !sedes) return [];
-    return sedes
+    const municipiosForRegional = sedes
         .filter(s => s.regional === watchedRegional && s.municipio)
-        .map(s => ({ label: s.municipio, value: s.municipio }))
-        .sort((a, b) => a.label.localeCompare(b.label));
+        .map(s => ({ 
+            label: `${s.regional} - ${s.municipio}`, 
+            value: s.municipio 
+        }));
+    // Now create a Set from the labels to get unique "Regional - Municipio" pairs
+    const uniqueLabels = new Set(municipiosForRegional.map(m => m.label));
+    // Then map back to the desired format
+    return Array.from(uniqueLabels).sort().map(label => {
+        const [regional, municipio] = label.split(' - ');
+        return { label, value: municipio };
+    });
   }, [watchedRegional, sedes]);
 
 
@@ -1917,3 +1926,4 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
   );
 }
 
+    
