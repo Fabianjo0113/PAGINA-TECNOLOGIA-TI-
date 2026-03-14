@@ -252,22 +252,39 @@ const MaintenanceSchedule = ({ equipos, onSedeClick, onVisitClick, panicMode, ov
                             const hasVisits = dayVisits.length > 0;
   
                             return (
-                                <div key={day.toString()} className={cn("h-24 border-b border-r p-1 flex flex-col gap-1 overflow-y-auto text-xs", !isCurrentMonth && "bg-gray-50 text-muted-foreground", hasVisits && "bg-blue-50 dark:bg-blue-900/30")}>
+                                <div key={day.toString()} className={cn("h-24 border-b border-r p-1 flex flex-col gap-1 overflow-y-auto text-xs", !isCurrentMonth && "bg-gray-50 text-muted-foreground")}>
                                      <span className={cn("font-medium", isTodayFlag && "bg-primary text-primary-foreground rounded-full w-5 h-5 flex items-center justify-center")}>
                                         {format(day, 'd')}
                                     </span>
                                     <div className="space-y-1">
-                                        {dayVisits.map(visit => (
-                                            <div key={visit.id} className="p-1 rounded-md bg-blue-200 text-blue-900 text-[10px] truncate cursor-pointer hover:bg-blue-300" onClick={() => onVisitClick(visit)}>
-                                                {visit.title}
-                                            </div>
-                                        ))}
+                                        {dayVisits.map(visit => {
+                                            const visitStatusStyle = {
+                                                'Pendiente': 'bg-yellow-100 text-yellow-800 hover:bg-yellow-200 border border-yellow-200',
+                                                'En Curso': 'bg-blue-100 text-blue-800 hover:bg-blue-200 border border-blue-200',
+                                                'Completado': 'bg-green-100 text-green-800 hover:bg-green-200 border border-green-200',
+                                                'Cancelado': 'bg-red-100 text-red-800 hover:bg-red-200 border border-red-200',
+                                            }[visit.status] || 'bg-gray-100 text-gray-800 hover:bg-gray-200 border border-gray-200';
+
+                                            return (
+                                                <div key={visit.id} className={cn("p-1 rounded-md text-[10px] truncate cursor-pointer", visitStatusStyle)} onClick={() => onVisitClick(visit)}>
+                                                    {visit.title}
+                                                </div>
+                                            )
+                                        })}
                                     </div>
                                 </div>
                             );
                         })}
                     </div>
                 </CardContent>
+                <CardFooter className="p-4 border-t">
+                    <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs">
+                        <div className="flex items-center gap-2"><span className="h-3 w-3 rounded-full bg-yellow-100 border border-yellow-300"></span>Pendiente</div>
+                        <div className="flex items-center gap-2"><span className="h-3 w-3 rounded-full bg-blue-100 border border-blue-300"></span>En Curso</div>
+                        <div className="flex items-center gap-2"><span className="h-3 w-3 rounded-full bg-green-100 border border-green-300"></span>Completado</div>
+                        <div className="flex items-center gap-2"><span className="h-3 w-3 rounded-full bg-red-100 border border-red-300"></span>Cancelado</div>
+                    </div>
+                </CardFooter>
             </Card>
         </div>
         <div className="md:col-span-1">
@@ -292,7 +309,7 @@ const MaintenanceSchedule = ({ equipos, onSedeClick, onVisitClick, panicMode, ov
   );
 };
   
-const DraggableColumnHeader = ({ header }: { header: Header<InventarioEquipoData & { id: string }, unknown> }) => {
+  const DraggableColumnHeader = ({ header }: { header: Header<InventarioEquipoData & { id: string }, unknown> }) => {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: header.column.id,
   });
@@ -326,508 +343,507 @@ const DraggableColumnHeader = ({ header }: { header: Header<InventarioEquipoData
   );
 };
   
-const TABLE_STATE_KEY = 'inventario-table-state-v1';
+  const TABLE_STATE_KEY = 'inventario-table-state-v1';
   
-const ScheduleVisitFormSchema = SaveMantenimientoProgramadoSchema;
+  const ScheduleVisitFormSchema = SaveMantenimientoProgramadoSchema;
   
-function ScheduleVisitForm({ onSuccess }: { onSuccess: () => void }) {
-  const { toast } = useToast();
-  const [isSaving, setIsSaving] = useState(false);
-  const { sedes, equipos } = useInventory();
-
-  const form = useForm<z.infer<typeof ScheduleVisitFormSchema>>({
-    resolver: zodResolver(ScheduleVisitFormSchema),
-    defaultValues: {
-      title: '',
-      status: 'Pendiente',
-      observaciones: '',
-      municipio: '',
-      regional: '',
-      startDate: new Date(),
-      endDate: new Date(),
-      equipmentIds: [],
-    }
-  });
-
-  const { watch, control, setValue } = form;
-  const watchedRegional = watch('regional');
-  const watchedMunicipio = watch('municipio');
-  const prevRegional = useRef(watchedRegional);
+  function ScheduleVisitForm({ onSuccess }: { onSuccess: () => void }) {
+    const { toast } = useToast();
+    const [isSaving, setIsSaving] = useState(false);
+    const { sedes, equipos } = useInventory();
   
-  const equipmentInMunicipio = useMemo(() => {
-    if (!watchedMunicipio) return [];
-    const lowerCaseMunicipio = watchedMunicipio.toLowerCase();
-    return equipos.filter(e => e.ubicacion?.toLowerCase() === lowerCaseMunicipio);
-  }, [watchedMunicipio, equipos]);
-
-  const regionalOptions = useMemo(() => {
-    if (!sedes) return [];
-    const uniqueRegionales = [...new Set(sedes.map(s => s.regional).filter(Boolean))];
-    return uniqueRegionales.sort().map(r => ({ label: r, value: r }));
-  }, [sedes]);
+    const form = useForm<z.infer<typeof ScheduleVisitFormSchema>>({
+      resolver: zodResolver(ScheduleVisitFormSchema),
+      defaultValues: {
+        title: '',
+        status: 'Pendiente',
+        observaciones: '',
+        municipio: '',
+        regional: '',
+        startDate: new Date(),
+        endDate: new Date(),
+        equipmentIds: [],
+      }
+    });
   
-  useEffect(() => {
-    if (prevRegional.current !== watchedRegional) {
-      setValue('municipio', '');
-    }
-    prevRegional.current = watchedRegional;
-  }, [watchedRegional, setValue]);
-
-  const municipioOptions = useMemo(() => {
-    if (!watchedRegional || !sedes) return [];
-    return sedes
-        .filter(s => s.regional === watchedRegional && s.municipio)
-        .map(s => ({ 
-            label: `${s.regional} - ${s.municipio}`, 
-            value: s.municipio 
-        }))
-        .sort((a, b) => a.label.localeCompare(b.label));
-  }, [watchedRegional, sedes]);
-
-
-  const onSubmit = async (data: z.infer<typeof ScheduleVisitFormSchema>) => {
-    setIsSaving(true);
-    const result = await saveMaintenanceVisit(data);
-    if (result.success) {
-      toast({ title: "Visita programada", description: "La nueva visita ha sido añadida al cronograma."});
-      onSuccess();
-    } else {
-      toast({ title: "Error", description: result.error, variant: 'destructive'});
-    }
-    setIsSaving(false);
-  };
-
-  const handleMunicipioChange = (municipio: string) => {
-    form.setValue('municipio', municipio);
-    form.setValue('equipmentIds', []); // Reset selected equipment when municipality changes
-    const sedeInfo = sedes.find(s => s.municipio === municipio);
-    if (sedeInfo) {
-      form.setValue('title', `Mantenimiento General - ${municipio}`);
-    }
-  };
+    const { watch, control, setValue } = form;
+    const watchedRegional = watch('regional');
+    const watchedMunicipio = watch('municipio');
+    const prevRegional = useRef(watchedRegional);
   
-  return (
-    <Form {...form}>
-      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4 py-4">
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <FormField
-            control={form.control}
-            name="regional"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Regional</FormLabel>
-                <Select onValueChange={field.onChange} value={field.value || ''}>
-                  <FormControl><SelectTrigger><SelectValue placeholder="Seleccionar regional..." /></SelectTrigger></FormControl>
-                  <SelectContent><ScrollArea className="h-60">{regionalOptions.map(o => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}</ScrollArea></SelectContent>
-                </Select>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-          <FormField
-            control={form.control}
-            name="municipio"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Municipio</FormLabel>
-                <Select onValueChange={(value) => handleMunicipioChange(value)} value={field.value || ''} disabled={!watchedRegional}>
-                  <FormControl><SelectTrigger><SelectValue placeholder={!watchedRegional ? "Seleccione una regional primero" : "Seleccionar municipio..."} /></SelectTrigger></FormControl>
-                  <SelectContent><ScrollArea className="h-60">{municipioOptions.map(o => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}</ScrollArea></SelectContent>
-                </Select>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-        </div>
-
-        <FormField control={form.control} name="title" render={({ field }) => (<FormItem><FormLabel>Título</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)} />
-        
-        <FormField
-          control={form.control}
-          name="equipmentIds"
-          render={() => (
-            <FormItem>
-              <FormLabel>Equipos para la Visita</FormLabel>
-              <p className="text-xs text-muted-foreground">
-                Selecciona los equipos a los que se les realizará mantenimiento en esta visita.
-              </p>
-              <ScrollArea className="h-40 rounded-md border p-4">
-                {equipmentInMunicipio.length > 0 ? (
-                  equipmentInMunicipio.map((item) => (
-                    <FormField
-                      key={item.id}
-                      control={form.control}
-                      name="equipmentIds"
-                      render={({ field }) => {
-                        return (
-                          <FormItem
-                            key={item.id}
-                            className="flex flex-row items-start space-x-3 space-y-0 py-2"
-                          >
-                            <FormControl>
-                              <Checkbox
-                                checked={field.value?.includes(item.id)}
-                                onCheckedChange={(checked) => {
-                                  return checked
-                                    ? field.onChange([
-                                        ...(field.value || []),
-                                        item.id,
-                                      ])
-                                    : field.onChange(
-                                        (field.value || []).filter(
-                                          (value) => value !== item.id
-                                        )
-                                      )
-                                }}
-                              />
-                            </FormControl>
-                            <FormLabel className="text-sm font-normal">
-                              {item.nombreEquipo} <span className="text-muted-foreground">({item.serial || item.placa})</span>
-                            </FormLabel>
-                          </FormItem>
-                        )
-                      }}
-                    />
-                  ))
-                ) : <p className="text-sm text-center text-muted-foreground py-4">{watchedMunicipio ? 'No hay equipos en esta sede.' : 'Selecciona un municipio para ver los equipos.'}</p>}
-              </ScrollArea>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-
-
-        <div className="grid grid-cols-2 gap-4">
-          <FormField control={form.control} name="startDate" render={({ field }) => ( <FormItem><FormLabel>Fecha Inicio</FormLabel><DatePicker date={field.value} setDate={field.onChange} /></FormItem> )} />
-          <FormField control={form.control} name="endDate" render={({ field }) => ( <FormItem><FormLabel>Fecha Fin</FormLabel><DatePicker date={field.value} setDate={field.onChange} /></FormItem> )} />
-        </div>
-        <FormField control={form.control} name="observaciones" render={({ field }) => (<FormItem><FormLabel>Observaciones</FormLabel><FormControl><Textarea {...field} /></FormControl><FormMessage /></FormItem>)} />
-        <DialogFooter>
-          <Button type="button" variant="ghost" onClick={onSuccess}>Cancelar</Button>
-          <Button type="submit" disabled={isSaving}>
-            {isSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-            Guardar Visita
-          </Button>
-        </DialogFooter>
-      </form>
-    </Form>
-  );
-}
-
-const VisitDetailView = ({
-  visit,
-  onEdit,
-  onDelete,
-  onClose,
-  onCreateActa,
-}: {
-  visit: MantenimientoProgramadoData & { id: string };
-  onEdit: () => void;
-  onDelete: () => void;
-  onClose: () => void;
-  onCreateActa: () => void;
-}) => {
-    const { equipos } = useInventory();
-    const equipmentForVisit = useMemo(() => {
-        if (!visit.equipmentIds || visit.equipmentIds.length === 0) return [];
-        return visit.equipmentIds.map(id => equipos.find(e => e.id === id)).filter(Boolean) as (InventarioEquipoData & { id: string })[];
-    }, [visit.equipmentIds, equipos]);
-
-    return (
-        <>
-            <DialogHeader>
-                <DialogTitle>{visit.title}</DialogTitle>
-                <DialogDescription>
-                    Visita programada para <b>{visit.municipio} ({visit.regional})</b>
-                </DialogDescription>
-            </DialogHeader>
-            <div className="py-4 space-y-4 max-h-[60vh] overflow-y-auto pr-2">
-                <div className="flex justify-between items-center">
-                    <span className="text-sm font-medium">Estado</span>
-                    <Badge>{visit.status}</Badge>
-                </div>
-                <div className="grid grid-cols-2 gap-4 text-sm">
-                    <div>
-                        <p className="font-medium">Inicio</p>
-                        <p className="text-muted-foreground">{visit.startDate ? format(new Date(visit.startDate as string), 'PPP', { locale: es }) : 'N/A'}</p>
-                    </div>
-                    <div>
-                        <p className="font-medium">Fin</p>
-                        <p className="text-muted-foreground">{visit.endDate ? format(new Date(visit.endDate as string), 'PPP', { locale: es }) : 'N/A'}</p>
-                    </div>
-                </div>
-                {visit.observaciones && (
-                    <div>
-                        <p className="font-medium text-sm">Observaciones</p>
-                        <p className="text-sm text-muted-foreground p-3 bg-muted rounded-md">{visit.observaciones}</p>
-                    </div>
-                )}
-                <div>
-                    <p className="font-medium text-sm mb-2">Equipos en esta visita ({equipmentForVisit.length})</p>
-                    {equipmentForVisit.length > 0 ? (
-                        <div className="space-y-2">
-                            {equipmentForVisit.map(eq => (
-                                <div key={eq!.id} className="flex items-center gap-3 text-sm p-2 border rounded-md">
-                                    <Laptop className="h-4 w-4 text-muted-foreground"/>
-                                    <div className="flex-grow">
-                                        <p className="font-semibold">{eq!.nombreEquipo}</p>
-                                        <p className="text-xs text-muted-foreground">S/N: {eq!.serial || 'N/A'}</p>
-                                    </div>
-                                </div>
-                            ))}
-                        </div>
-                    ) : (
-                        <p className="text-sm text-muted-foreground text-center py-4">No hay equipos específicos asignados a esta visita.</p>
-                    )}
-                </div>
-            </div>
-            <DialogFooter className="gap-2">
-                <AlertDialog>
-                    <AlertDialogTrigger asChild>
-                        <Button variant="destructive">Eliminar</Button>
-                    </AlertDialogTrigger>
-                    <AlertDialogContent>
-                        <AlertDialogHeader>
-                            <AlertDialogTitle>¿Confirmar Eliminación?</AlertDialogTitle>
-                            <AlertDialogDescription>Esta acción no se puede deshacer.</AlertDialogDescription>
-                        </AlertDialogHeader>
-                        <ShadcnAlertDialogFooter>
-                            <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                            <AlertDialogAction onClick={onDelete} className="bg-destructive hover:bg-destructive/90">Confirmar</AlertDialogAction>
-                        </ShadcnAlertDialogFooter>
-                    </AlertDialogContent>
-                </AlertDialog>
-                <div className="flex-grow">
-                    <Button variant="secondary" onClick={onCreateActa} disabled={equipmentForVisit.length === 0}>
-                        <FileText className="mr-2 h-4 w-4" /> Crear Acta
-                    </Button>
-                </div>
-                <Button variant="outline" onClick={onClose}>Cerrar</Button>
-                <Button onClick={onEdit}>Editar</Button>
-            </DialogFooter>
-        </>
-    );
-};
-
-const VisitManagerFormSchema = SaveMantenimientoProgramadoSchema;
-
-const VisitManagerForm = ({
-  visit,
-  onSave,
-  onDelete,
-  onClose,
-}: {
-  visit: MantenimientoProgramadoData & { id: string };
-  onSave: (data: Partial<MantenimientoProgramadoData>) => Promise<void>;
-  onDelete: (id: string) => Promise<void>;
-  onClose: () => void;
-}) => {
-  const { toast } = useToast();
-  const [isSaving, setIsSaving] = useState(false);
-  const [isDeleting, setIsDeleting] = useState(false);
-  const { equipos, sedes } = useInventory();
+    const equipmentInMunicipio = useMemo(() => {
+      if (!watchedMunicipio) return [];
+      const lowerCaseMunicipio = watchedMunicipio.toLowerCase();
+      return equipos.filter(e => e.ubicacion?.toLowerCase() === lowerCaseMunicipio);
+    }, [watchedMunicipio, equipos]);
   
-  const form = useForm<z.infer<typeof VisitManagerFormSchema>>({
-    resolver: zodResolver(VisitManagerFormSchema),
-    defaultValues: {
-      ...visit,
-      startDate: visit.startDate ? new Date(visit.startDate as string) : new Date(),
-      endDate: visit.endDate ? new Date(visit.endDate as string) : new Date(),
-      equipmentIds: visit.equipmentIds || [],
-    }
-  });
+    const regionalOptions = useMemo(() => {
+      if (!sedes) return [];
+      const uniqueRegionales = [...new Set(sedes.map(s => s.regional).filter(Boolean))];
+      return uniqueRegionales.sort().map(r => ({ label: r, value: r }));
+    }, [sedes]);
+    
+    useEffect(() => {
+        if (prevRegional.current !== watchedRegional) {
+            setValue('municipio', '');
+        }
+        prevRegional.current = watchedRegional;
+    }, [watchedRegional, setValue]);
 
-  const { watch, control, setValue } = form;
-  const watchedRegional = watch('regional');
-  const prevRegional = useRef(watchedRegional);
+    const municipioOptions = useMemo(() => {
+      if (!watchedRegional || !sedes) return [];
+      return sedes
+          .filter(s => s.regional === watchedRegional && s.municipio)
+          .map(s => ({ 
+              label: `${s.regional} - ${s.municipio}`, 
+              value: s.municipio 
+          }))
+          .sort((a, b) => a.label.localeCompare(b.label));
+    }, [watchedRegional, sedes]);
   
-  const equipmentInMunicipio = useMemo(() => {
-    if (!visit.municipio) return [];
-    const lowerCaseMunicipio = visit.municipio.toLowerCase();
-    return equipos.filter(e => e.ubicacion?.toLowerCase() === lowerCaseMunicipio);
-  }, [visit.municipio, equipos]);
-
-  const regionalOptions = useMemo(() => {
-    if (!sedes) return [];
-    const uniqueRegionales = [...new Set(sedes.map(s => s.regional).filter(Boolean))];
-    return uniqueRegionales.sort().map(r => ({ label: r, value: r }));
-  }, [sedes]);
-
-  useEffect(() => {
-    if (prevRegional.current !== watchedRegional) {
-      setValue('municipio', '');
-    }
-    prevRegional.current = watchedRegional;
-  }, [watchedRegional, setValue]);
-
-  const municipioOptions = useMemo(() => {
-    if (!watchedRegional || !sedes) return [];
-    return sedes
-        .filter(s => s.regional === watchedRegional && s.municipio)
-        .map(s => ({ label: `${s.regional} - ${s.municipio}`, value: s.municipio }))
-        .sort((a, b) => a.label.localeCompare(b.label));
-  }, [watchedRegional, sedes]);
-
-
-  const handleSave = async (data: z.infer<typeof VisitManagerFormSchema>) => {
+    const onSubmit = async (data: z.infer<typeof ScheduleVisitFormSchema>) => {
       setIsSaving(true);
-      await onSave(data);
+      const result = await saveMaintenanceVisit(data);
+      if (result.success) {
+        toast({ title: "Visita programada", description: "La nueva visita ha sido añadida al cronograma."});
+        onSuccess();
+      } else {
+        toast({ title: "Error", description: result.error, variant: 'destructive'});
+      }
       setIsSaving(false);
-  };
+    };
   
-  const handleDelete = async () => {
-      setIsDeleting(true);
-      await onDelete(visit.id);
-      setIsDeleting(false);
-  }
-
-  return (
-    <>
-      <DialogHeader>
-        <DialogTitle>Gestionar Visita Programada</DialogTitle>
-        <DialogDescription>
-            Edita los detalles de la visita a <b>{visit.municipio}</b>.
-        </DialogDescription>
-      </DialogHeader>
+    const handleMunicipioChange = (municipio: string) => {
+      form.setValue('municipio', municipio);
+      form.setValue('equipmentIds', []); // Reset selected equipment when municipality changes
+      const sedeInfo = sedes.find(s => s.municipio === municipio);
+      if (sedeInfo) {
+        form.setValue('title', `Mantenimiento General - ${municipio}`);
+      }
+    };
+    
+    return (
       <Form {...form}>
-        <form onSubmit={form.handleSubmit(handleSave)} className="space-y-4 py-4">
-            <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-              <div className="md:col-span-4">
-                  <FormField control={form.control} name="title" render={({ field }) => ( <FormItem><FormLabel>Título</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)} />
-              </div>
-              <div className="md:col-span-2">
-                  <FormField
-                    control={form.control}
-                    name="regional"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Regional</FormLabel>
-                        <Select onValueChange={field.onChange} value={field.value || ''}>
-                          <FormControl><SelectTrigger><SelectValue placeholder="Seleccionar regional..." /></SelectTrigger></FormControl>
-                          <SelectContent><ScrollArea className="h-60">{regionalOptions.map(o => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}</ScrollArea></SelectContent>
-                        </Select>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-              </div>
-              <div className="md:col-span-2">
-                 <FormField
-                    control={form.control}
-                    name="municipio"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Municipio</FormLabel>
-                        <Select onValueChange={field.onChange} value={field.value || ''} disabled={!watchedRegional}>
-                          <FormControl><SelectTrigger><SelectValue placeholder={!watchedRegional ? 'Selecciona una regional' : 'Seleccionar municipio...'} /></SelectTrigger></FormControl>
-                          <SelectContent><ScrollArea className="h-60">{municipioOptions.map(o => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}</ScrollArea></SelectContent>
-                        </Select>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-              </div>
-
-               <div className="md:col-span-4">
-                <FormField
-                  control={form.control}
-                  name="equipmentIds"
-                  render={() => (
-                    <FormItem>
-                      <FormLabel>Equipos para la Visita</FormLabel>
-                      <ScrollArea className="h-40 rounded-md border p-4">
-                        {equipmentInMunicipio.length > 0 ? (
-                          equipmentInMunicipio.map((item) => (
-                            <FormField
+        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4 py-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <FormField
+              control={form.control}
+              name="regional"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Regional</FormLabel>
+                  <Select onValueChange={field.onChange} value={field.value || ''}>
+                    <FormControl><SelectTrigger><SelectValue placeholder="Seleccionar regional..." /></SelectTrigger></FormControl>
+                    <SelectContent><ScrollArea className="h-60">{regionalOptions.map(o => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}</ScrollArea></SelectContent>
+                  </Select>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="municipio"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Municipio</FormLabel>
+                  <Select onValueChange={(value) => handleMunicipioChange(value)} value={field.value || ''} disabled={!watchedRegional}>
+                    <FormControl><SelectTrigger><SelectValue placeholder={!watchedRegional ? "Seleccione una regional primero" : "Seleccionar municipio..."} /></SelectTrigger></FormControl>
+                    <SelectContent><ScrollArea className="h-60">{municipioOptions.map(o => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}</ScrollArea></SelectContent>
+                  </Select>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          </div>
+  
+          <FormField control={form.control} name="title" render={({ field }) => (<FormItem><FormLabel>Título</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)} />
+          
+          <FormField
+            control={form.control}
+            name="equipmentIds"
+            render={() => (
+              <FormItem>
+                <FormLabel>Equipos para la Visita</FormLabel>
+                <p className="text-xs text-muted-foreground">
+                  Selecciona los equipos a los que se les realizará mantenimiento en esta visita.
+                </p>
+                <ScrollArea className="h-40 rounded-md border p-4">
+                  {equipmentInMunicipio.length > 0 ? (
+                    equipmentInMunicipio.map((item) => (
+                      <FormField
+                        key={item.id}
+                        control={form.control}
+                        name="equipmentIds"
+                        render={({ field }) => {
+                          return (
+                            <FormItem
                               key={item.id}
-                              control={form.control}
-                              name="equipmentIds"
-                              render={({ field }) => (
-                                <FormItem key={item.id} className="flex flex-row items-start space-x-3 space-y-0 py-2">
-                                  <FormControl>
-                                    <Checkbox
-                                      checked={field.value?.includes(item.id)}
-                                      onCheckedChange={(checked) => {
-                                        return checked
-                                          ? field.onChange([...(field.value || []), item.id])
-                                          : field.onChange((field.value || []).filter((value) => value !== item.id))
-                                      }}
-                                    />
-                                  </FormControl>
-                                  <FormLabel className="text-sm font-normal">{item.nombreEquipo} <span className="text-muted-foreground">({item.serial || item.placa})</span></FormLabel>
-                                </FormItem>
-                              )}
-                            />
-                          ))
-                        ) : <p className="text-sm text-center text-muted-foreground py-4">No hay equipos en esta sede.</p>}
-                      </ScrollArea>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-              </div>
-
-              <div className="md:col-span-2">
-                  <FormField control={form.control} name="startDate" render={({ field }) => ( <FormItem><FormLabel>Fecha Inicio</FormLabel><DatePicker date={field.value as Date} setDate={field.onChange} /></FormItem> )} />
-              </div>
-              <div className="md:col-span-2">
-                  <FormField control={form.control} name="endDate" render={({ field }) => ( <FormItem><FormLabel>Fecha Fin</FormLabel><DatePicker date={field.value as Date} setDate={field.onChange} /></FormItem> )} />
-              </div>
-              
-               <div className="md:col-span-2">
-                    <FormField control={form.control} name="status" render={({ field }) => (
-                        <FormItem>
-                            <FormLabel>Estado</FormLabel>
-                            <Select onValueChange={field.onChange} value={field.value}>
-                                <FormControl><SelectTrigger><SelectValue/></SelectTrigger></FormControl>
-                                <SelectContent>
-                                    <SelectItem value="Pendiente">Pendiente</SelectItem>
-                                    <SelectItem value="En Curso">En Curso</SelectItem>
-                                    <SelectItem value="Completado">Completado</SelectItem>
-                                    <SelectItem value="Cancelado">Cancelado</SelectItem>
-                                </SelectContent>
-                            </Select>
-                        </FormItem>
-                    )} />
-                </div>
-
-                <div className="md:col-span-4">
-                  <FormField control={form.control} name="observaciones" render={({ field }) => (<FormItem><FormLabel>Observaciones</FormLabel><FormControl><Textarea {...field} /></FormControl><FormMessage /></FormItem>)} />
-                </div>
-            </div>
-            <DialogFooter className="pt-4 gap-2">
-                <AlertDialog>
-                    <AlertDialogTrigger asChild>
-                        <Button type="button" variant="destructive" disabled={isSaving || isDeleting}>
-                            {isDeleting ? <Loader2 className="mr-2 h-4 w-4 animate-spin"/> : <Trash2 className="mr-2 h-4 w-4"/>}
-                            Eliminar
-                        </Button>
-                    </AlertDialogTrigger>
-                    <AlertDialogContent>
-                        <AlertDialogHeader>
-                            <AlertDialogTitle>¿Confirmar Eliminación?</AlertDialogTitle>
-                            <AlertDialogDescription>Esta acción no se puede deshacer.</AlertDialogDescription>
-                        </AlertDialogHeader>
-                        <ShadcnAlertDialogFooter>
-                            <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                            <AlertDialogAction onClick={handleDelete} className="bg-destructive hover:bg-destructive/90">Confirmar Eliminación</AlertDialogAction>
-                        </ShadcnAlertDialogFooter>
-                    </AlertDialogContent>
-                </AlertDialog>
-                <div className="flex-grow"></div>
-                <Button type="button" variant="ghost" onClick={onClose}>Cancelar</Button>
-                <Button type="submit" disabled={isSaving}>
-                    {isSaving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
-                    Guardar Cambios
-                </Button>
-            </DialogFooter>
+                              className="flex flex-row items-start space-x-3 space-y-0 py-2"
+                            >
+                              <FormControl>
+                                <Checkbox
+                                  checked={field.value?.includes(item.id)}
+                                  onCheckedChange={(checked) => {
+                                    return checked
+                                      ? field.onChange([
+                                          ...(field.value || []),
+                                          item.id,
+                                        ])
+                                      : field.onChange(
+                                          (field.value || []).filter(
+                                            (value) => value !== item.id
+                                          )
+                                        )
+                                  }}
+                                />
+                              </FormControl>
+                              <FormLabel className="text-sm font-normal">
+                                {item.nombreEquipo} <span className="text-muted-foreground">({item.serial || item.placa})</span>
+                              </FormLabel>
+                            </FormItem>
+                          )
+                        }}
+                      />
+                    ))
+                  ) : <p className="text-sm text-center text-muted-foreground py-4">{watchedMunicipio ? 'No hay equipos en esta sede.' : 'Selecciona un municipio para ver los equipos.'}</p>}
+                </ScrollArea>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+  
+  
+          <div className="grid grid-cols-2 gap-4">
+            <FormField control={form.control} name="startDate" render={({ field }) => ( <FormItem><FormLabel>Fecha Inicio</FormLabel><DatePicker date={field.value} setDate={field.onChange} /></FormItem> )} />
+            <FormField control={form.control} name="endDate" render={({ field }) => ( <FormItem><FormLabel>Fecha Fin</FormLabel><DatePicker date={field.value} setDate={field.onChange} /></FormItem> )} />
+          </div>
+          <FormField control={form.control} name="observaciones" render={({ field }) => (<FormItem><FormLabel>Observaciones</FormLabel><FormControl><Textarea {...field} /></FormControl><FormMessage /></FormItem>)} />
+          <DialogFooter>
+            <Button type="button" variant="ghost" onClick={onSuccess}>Cancelar</Button>
+            <Button type="submit" disabled={isSaving}>
+              {isSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              Guardar Visita
+            </Button>
+          </DialogFooter>
         </form>
       </Form>
-    </>
-  );
-}
-
-export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescription, customColumns }: InventarioPageComponentProps) {
+    );
+  }
+  
+  const VisitDetailView = ({
+    visit,
+    onEdit,
+    onDelete,
+    onClose,
+    onCreateActa,
+  }: {
+    visit: MantenimientoProgramadoData & { id: string };
+    onEdit: () => void;
+    onDelete: () => void;
+    onClose: () => void;
+    onCreateActa: () => void;
+  }) => {
+      const { equipos } = useInventory();
+      const equipmentForVisit = useMemo(() => {
+          if (!visit.equipmentIds || visit.equipmentIds.length === 0) return [];
+          return visit.equipmentIds.map(id => equipos.find(e => e.id === id)).filter(Boolean) as (InventarioEquipoData & { id: string })[];
+      }, [visit.equipmentIds, equipos]);
+  
+      return (
+          <>
+              <DialogHeader>
+                  <DialogTitle>{visit.title}</DialogTitle>
+                  <DialogDescription>
+                      Visita programada para <b>{visit.municipio} ({visit.regional})</b>
+                  </DialogDescription>
+              </DialogHeader>
+              <div className="py-4 space-y-4 max-h-[60vh] overflow-y-auto pr-2">
+                  <div className="flex justify-between items-center">
+                      <span className="text-sm font-medium">Estado</span>
+                      <Badge>{visit.status}</Badge>
+                  </div>
+                  <div className="grid grid-cols-2 gap-4 text-sm">
+                      <div>
+                          <p className="font-medium">Inicio</p>
+                          <p className="text-muted-foreground">{visit.startDate ? format(new Date(visit.startDate as string), 'PPP', { locale: es }) : 'N/A'}</p>
+                      </div>
+                      <div>
+                          <p className="font-medium">Fin</p>
+                          <p className="text-muted-foreground">{visit.endDate ? format(new Date(visit.endDate as string), 'PPP', { locale: es }) : 'N/A'}</p>
+                      </div>
+                  </div>
+                  {visit.observaciones && (
+                      <div>
+                          <p className="font-medium text-sm">Observaciones</p>
+                          <p className="text-sm text-muted-foreground p-3 bg-muted rounded-md">{visit.observaciones}</p>
+                      </div>
+                  )}
+                  <div>
+                      <p className="font-medium text-sm mb-2">Equipos en esta visita ({equipmentForVisit.length})</p>
+                      {equipmentForVisit.length > 0 ? (
+                          <div className="space-y-2">
+                              {equipmentForVisit.map(eq => (
+                                  <div key={eq!.id} className="flex items-center gap-3 text-sm p-2 border rounded-md">
+                                      <Laptop className="h-4 w-4 text-muted-foreground"/>
+                                      <div className="flex-grow">
+                                          <p className="font-semibold">{eq!.nombreEquipo}</p>
+                                          <p className="text-xs text-muted-foreground">S/N: {eq!.serial || 'N/A'}</p>
+                                      </div>
+                                  </div>
+                              ))}
+                          </div>
+                      ) : (
+                          <p className="text-sm text-muted-foreground text-center py-4">No hay equipos específicos asignados a esta visita.</p>
+                      )}
+                  </div>
+              </div>
+              <DialogFooter className="gap-2">
+                  <AlertDialog>
+                      <AlertDialogTrigger asChild>
+                          <Button variant="destructive">Eliminar</Button>
+                      </AlertDialogTrigger>
+                      <AlertDialogContent>
+                          <AlertDialogHeader>
+                              <AlertDialogTitle>¿Confirmar Eliminación?</AlertDialogTitle>
+                              <AlertDialogDescription>Esta acción no se puede deshacer.</AlertDialogDescription>
+                          </AlertDialogHeader>
+                          <ShadcnAlertDialogFooter>
+                              <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                              <AlertDialogAction onClick={onDelete} className="bg-destructive hover:bg-destructive/90">Confirmar</AlertDialogAction>
+                          </ShadcnAlertDialogFooter>
+                      </AlertDialogContent>
+                  </AlertDialog>
+                  <div className="flex-grow">
+                      <Button variant="secondary" onClick={onCreateActa} disabled={equipmentForVisit.length === 0}>
+                          <FileText className="mr-2 h-4 w-4" /> Crear Acta
+                      </Button>
+                  </div>
+                  <Button variant="outline" onClick={onClose}>Cerrar</Button>
+                  <Button onClick={onEdit}>Editar</Button>
+              </DialogFooter>
+          </>
+      );
+  };
+  
+  const VisitManagerFormSchema = SaveMantenimientoProgramadoSchema;
+  
+  const VisitManagerForm = ({
+    visit,
+    onSave,
+    onDelete,
+    onClose,
+  }: {
+    visit: MantenimientoProgramadoData & { id: string };
+    onSave: (data: Partial<MantenimientoProgramadoData>) => Promise<void>;
+    onDelete: (id: string) => Promise<void>;
+    onClose: () => void;
+  }) => {
+    const { toast } = useToast();
+    const [isSaving, setIsSaving] = useState(false);
+    const [isDeleting, setIsDeleting] = useState(false);
+    const { equipos, sedes } = useInventory();
+    
+    const form = useForm<z.infer<typeof VisitManagerFormSchema>>({
+      resolver: zodResolver(VisitManagerFormSchema),
+      defaultValues: {
+        ...visit,
+        startDate: visit.startDate ? new Date(visit.startDate as string) : new Date(),
+        endDate: visit.endDate ? new Date(visit.endDate as string) : new Date(),
+        equipmentIds: visit.equipmentIds || [],
+      }
+    });
+  
+    const { watch, control, setValue } = form;
+    const watchedRegional = watch('regional');
+    const prevRegional = useRef(watchedRegional);
+    
+    const equipmentInMunicipio = useMemo(() => {
+      if (!visit.municipio) return [];
+      const lowerCaseMunicipio = visit.municipio.toLowerCase();
+      return equipos.filter(e => e.ubicacion?.toLowerCase() === lowerCaseMunicipio);
+    }, [visit.municipio, equipos]);
+  
+    const regionalOptions = useMemo(() => {
+      if (!sedes) return [];
+      const uniqueRegionales = [...new Set(sedes.map(s => s.regional).filter(Boolean))];
+      return uniqueRegionales.sort().map(r => ({ label: r, value: r }));
+    }, [sedes]);
+  
+    useEffect(() => {
+      if (prevRegional.current !== watchedRegional) {
+        setValue('municipio', '');
+      }
+      prevRegional.current = watchedRegional;
+    }, [watchedRegional, setValue]);
+  
+    const municipioOptions = useMemo(() => {
+      if (!watchedRegional || !sedes) return [];
+      return sedes
+          .filter(s => s.regional === watchedRegional && s.municipio)
+          .map(s => ({ label: `${s.regional} - ${s.municipio}`, value: s.municipio }))
+          .sort((a, b) => a.label.localeCompare(b.label));
+    }, [watchedRegional, sedes]);
+  
+  
+    const handleSave = async (data: z.infer<typeof VisitManagerFormSchema>) => {
+        setIsSaving(true);
+        await onSave(data);
+        setIsSaving(false);
+    };
+    
+    const handleDelete = async () => {
+        setIsDeleting(true);
+        await onDelete(visit.id);
+        setIsDeleting(false);
+    }
+  
+    return (
+      <>
+        <DialogHeader>
+          <DialogTitle>Gestionar Visita Programada</DialogTitle>
+          <DialogDescription>
+              Edita los detalles de la visita a <b>{visit.municipio}</b>.
+          </DialogDescription>
+        </DialogHeader>
+        <Form {...form}>
+          <form onSubmit={form.handleSubmit(handleSave)} className="space-y-4 py-4">
+              <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+                <div className="md:col-span-4">
+                    <FormField control={form.control} name="title" render={({ field }) => ( <FormItem><FormLabel>Título</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)} />
+                </div>
+                <div className="md:col-span-2">
+                    <FormField
+                      control={form.control}
+                      name="regional"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Regional</FormLabel>
+                          <Select onValueChange={field.onChange} value={field.value || ''}>
+                            <FormControl><SelectTrigger><SelectValue placeholder="Seleccionar regional..." /></SelectTrigger></FormControl>
+                            <SelectContent><ScrollArea className="h-60">{regionalOptions.map(o => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}</ScrollArea></SelectContent>
+                          </Select>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                </div>
+                <div className="md:col-span-2">
+                   <FormField
+                      control={form.control}
+                      name="municipio"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Municipio</FormLabel>
+                          <Select onValueChange={field.onChange} value={field.value || ''} disabled={!watchedRegional}>
+                            <FormControl><SelectTrigger><SelectValue placeholder={!watchedRegional ? 'Selecciona una regional' : 'Seleccionar municipio...'} /></SelectTrigger></FormControl>
+                            <SelectContent><ScrollArea className="h-60">{municipioOptions.map(o => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}</ScrollArea></SelectContent>
+                          </Select>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                </div>
+  
+                 <div className="md:col-span-4">
+                  <FormField
+                    control={form.control}
+                    name="equipmentIds"
+                    render={() => (
+                      <FormItem>
+                        <FormLabel>Equipos para la Visita</FormLabel>
+                        <ScrollArea className="h-40 rounded-md border p-4">
+                          {equipmentInMunicipio.length > 0 ? (
+                            equipmentInMunicipio.map((item) => (
+                              <FormField
+                                key={item.id}
+                                control={form.control}
+                                name="equipmentIds"
+                                render={({ field }) => (
+                                  <FormItem key={item.id} className="flex flex-row items-start space-x-3 space-y-0 py-2">
+                                    <FormControl>
+                                      <Checkbox
+                                        checked={field.value?.includes(item.id)}
+                                        onCheckedChange={(checked) => {
+                                          return checked
+                                            ? field.onChange([...(field.value || []), item.id])
+                                            : field.onChange((field.value || []).filter((value) => value !== item.id))
+                                        }}
+                                      />
+                                    </FormControl>
+                                    <FormLabel className="text-sm font-normal">{item.nombreEquipo} <span className="text-muted-foreground">({item.serial || item.placa})</span></FormLabel>
+                                  </FormItem>
+                                )}
+                              />
+                            ))
+                          ) : <p className="text-sm text-center text-muted-foreground py-4">No hay equipos en esta sede.</p>}
+                        </ScrollArea>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
+  
+                <div className="md:col-span-2">
+                    <FormField control={form.control} name="startDate" render={({ field }) => ( <FormItem><FormLabel>Fecha Inicio</FormLabel><DatePicker date={field.value as Date} setDate={field.onChange} /></FormItem> )} />
+                </div>
+                <div className="md:col-span-2">
+                    <FormField control={form.control} name="endDate" render={({ field }) => ( <FormItem><FormLabel>Fecha Fin</FormLabel><DatePicker date={field.value as Date} setDate={field.onChange} /></FormItem> )} />
+                </div>
+                
+                 <div className="md:col-span-2">
+                      <FormField control={form.control} name="status" render={({ field }) => (
+                          <FormItem>
+                              <FormLabel>Estado</FormLabel>
+                              <Select onValueChange={field.onChange} value={field.value}>
+                                  <FormControl><SelectTrigger><SelectValue/></SelectTrigger></FormControl>
+                                  <SelectContent>
+                                      <SelectItem value="Pendiente">Pendiente</SelectItem>
+                                      <SelectItem value="En Curso">En Curso</SelectItem>
+                                      <SelectItem value="Completado">Completado</SelectItem>
+                                      <SelectItem value="Cancelado">Cancelado</SelectItem>
+                                  </SelectContent>
+                              </Select>
+                          </FormItem>
+                      )} />
+                  </div>
+  
+                  <div className="md:col-span-4">
+                    <FormField control={form.control} name="observaciones" render={({ field }) => (<FormItem><FormLabel>Observaciones</FormLabel><FormControl><Textarea {...field} /></FormControl><FormMessage /></FormItem>)} />
+                  </div>
+              </div>
+              <DialogFooter className="pt-4 gap-2">
+                  <AlertDialog>
+                      <AlertDialogTrigger asChild>
+                          <Button type="button" variant="destructive" disabled={isSaving || isDeleting}>
+                              {isDeleting ? <Loader2 className="mr-2 h-4 w-4 animate-spin"/> : <Trash2 className="mr-2 h-4 w-4"/>}
+                              Eliminar
+                          </Button>
+                      </AlertDialogTrigger>
+                      <AlertDialogContent>
+                          <AlertDialogHeader>
+                              <AlertDialogTitle>¿Confirmar Eliminación?</AlertDialogTitle>
+                              <AlertDialogDescription>Esta acción no se puede deshacer.</AlertDialogDescription>
+                          </AlertDialogHeader>
+                          <ShadcnAlertDialogFooter>
+                              <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                              <AlertDialogAction onClick={handleDelete} className="bg-destructive hover:bg-destructive/90">Confirmar Eliminación</AlertDialogAction>
+                          </ShadcnAlertDialogFooter>
+                      </AlertDialogContent>
+                  </AlertDialog>
+                  <div className="flex-grow"></div>
+                  <Button type="button" variant="ghost" onClick={onClose}>Cancelar</Button>
+                  <Button type="submit" disabled={isSaving}>
+                      {isSaving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
+                      Guardar Cambios
+                  </Button>
+              </DialogFooter>
+          </form>
+        </Form>
+      </>
+    );
+  }
+  
+  export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescription, customColumns }: InventarioPageComponentProps) {
     const {
         equipos: inventario,
         sedes,
@@ -873,7 +889,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     const [isVisitManagerOpen, setIsVisitManagerOpen] = useState(false);
     const [managingVisit, setManagingVisit] = useState<(MantenimientoProgramadoData & { id: string }) | null>(null);
     const [isEditingVisit, setIsEditingVisit] = useState(false);
-
+  
     const fetchSchedule = useCallback(async () => {
       setLoadingSchedule(true);
       const visits = await getMantenimientosProgramados();
@@ -944,7 +960,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
       setIsActaFormOpen(true);
       setIsVisitManagerOpen(false);
     };
-
+  
     const openEditModal = useCallback((item: InventarioEquipoData & { id: string }) => {
       setEditingItem(item);
       setIsFormModalOpen(true);
@@ -953,7 +969,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     const handleOpenModal = useCallback((item: any) => {
       setSelectedItem(item);
     }, []);
-
+  
     const defaultColumns: ColumnDef<InventarioEquipoData & { id: string }>[] = useMemo(() => [
       { id: 'select', header: ({ table }) => <Checkbox checked={table.getIsAllPageRowsSelected()} onCheckedChange={(value) => table.toggleAllPageRowsSelected(!!value)} aria-label="Select all" />, cell: ({ row }) => <Checkbox checked={row.getIsSelected()} onCheckedChange={(value) => row.toggleSelected(!!value)} aria-label="Select row" onClick={(e) => e.stopPropagation()} />, enableSorting: false, enableHiding: false },
       { accessorKey: 'usuarioAsignado', header: ({ column }) => <DataTableColumnHeader column={column} title={t('assigned_user')} /> },
@@ -1914,3 +1930,5 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     );
   }
   
+
+    
