@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
@@ -47,7 +46,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Input } from '@/components/ui/input';
 import { Progress } from "@/components/ui/progress";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogTrigger } from "@/components/ui/dialog";
 import { ViewModeDisplay } from '@/components/inventario/view-mode-display';
 import { ActaForm } from '@/components/acta-form';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -441,6 +440,7 @@ function ScheduleVisitForm({ onSuccess }: { onSuccess: () => void }) {
         </div>
 
         <FormField control={form.control} name="title" render={({ field }) => (<FormItem><FormLabel>Título</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)} />
+        
         <FormField
           control={form.control}
           name="equipmentIds"
@@ -494,6 +494,7 @@ function ScheduleVisitForm({ onSuccess }: { onSuccess: () => void }) {
             </FormItem>
           )}
         />
+
 
         <div className="grid grid-cols-2 gap-4">
           <FormField control={form.control} name="startDate" render={({ field }) => ( <FormItem><FormLabel>Fecha Inicio</FormLabel><DatePicker date={field.value} setDate={field.onChange} /></FormItem> )} />
@@ -663,7 +664,7 @@ const VisitManagerForm = ({
     if (!watchedRegional || !sedes) return [];
     return sedes
         .filter(s => s.regional === watchedRegional && s.municipio)
-        .map(s => ({ label: s.municipio, value: s.municipio }))
+        .map(s => ({ label: `${s.regional} - ${s.municipio}`, value: s.municipio }))
         .sort((a, b) => a.label.localeCompare(b.label));
   }, [watchedRegional, sedes]);
 
@@ -827,1098 +828,1091 @@ const VisitManagerForm = ({
 }
 
 export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescription, customColumns }: InventarioPageComponentProps) {
-  const {
-    equipos: inventario,
-    sedes,
-    loading: inventoryLoading,
-    fetchAllData: refreshProducts,
-  } = useInventory();
+    const {
+        equipos: inventario,
+        sedes,
+        loading: inventoryLoading,
+        fetchAllData: refreshProducts,
+    } = useInventory();
+    
+    // ... all the existing state and functions from the original component ...
+    const [itemToDelete, setItemToDelete] = useState<(InventarioEquipoData & { id: string }) | null>(null);
+    const [isDeleting, setIsDeleting] = useState(false);
+    const [selectedItem, setSelectedItem] = useState<(InventarioEquipoData & { id: string; dispositivosAdicionales: any[] }) | null>(null);
+    const fileInputRef = useRef<HTMLInputElement>(null);
+    const jsonFileInputRef = useRef<HTMLInputElement>(null);
+    const csvFileInputRef = useRef<HTMLInputElement>(null);
+    const [isImporting, setIsImporting] = useState(false);
+    const [importProgress, setImportProgress] = useState(0);
+    const [importFileName, setImportFileName] = useState("");
+    const [importStatusText, setImportStatusText] = useState('Esperando...');
+    const [isJsonImporting, setIsJsonImporting] = useState(false);
+    const [jsonImportProgress, setJsonImportProgress] = useState(0);
+    const [jsonImportFileName, setJsonImportFileName] = useState("");
+    const [isFormModalOpen, setIsFormModalOpen] = useState(false);
+    const [editingItem, setEditingItem] = useState<(InventarioEquipoData & { id: string }) | null>(null);
+    const [globalFilter, setGlobalFilter] = useState('');
+    const [viewMode, setViewMode] = useState<'grid' | 'table' | 'schedule'>('grid');
+    const [categoryFilterState, setCategoryFilterState] = useState('Todos');
+    const { toast } = useToast();
+    const router = useRouter();
+    const searchParams = useSearchParams();
+    const { t } = useLanguage();
+    const { user, userProfile } = useAuth();
+    const [isActaFormOpen, setIsActaFormOpen] = useState(false);
+    const [actaInitialData, setActaInitialData] = useState<Partial<ActaData> | null>(null);
+    const [isSavingActa, setIsSavingActa] = useState(false);
+    const [isScannerOpen, setIsScannerOpen] = useState(false);
+    const [overdueMaintenance, setOverdueMaintenance] = useState<(InventarioEquipoData & { id: string })[]>([]);
+    const [sedeGestion, setSedeGestion] = useState<string | null>(null);
+    const [panicMode, setPanicMode] = useState(false);
+    const [isPrintModalOpen, setIsPrintModalOpen] = useState(false);
+    const [scheduledVisits, setScheduledVisits] = useState<(MantenimientoProgramadoData & { id: string })[]>([]);
+    const [loadingSchedule, setLoadingSchedule] = useState(true);
+    const [isScheduleModalOpen, setIsScheduleModalOpen] = useState(false);
+    const [isVisitManagerOpen, setIsVisitManagerOpen] = useState(false);
+    const [managingVisit, setManagingVisit] = useState<(MantenimientoProgramadoData & { id: string }) | null>(null);
+    const [isEditingVisit, setIsEditingVisit] = useState(false);
 
-  const [itemToDelete, setItemToDelete] = useState<(InventarioEquipoData & { id: string }) | null>(null);
-  const [isDeleting, setIsDeleting] = useState(false);
-
-  const [selectedItem, setSelectedItem] = useState<(InventarioEquipoData & { id: string; dispositivosAdicionales: any[] }) | null>(null);
-  const fileInputRef = useRef<HTMLInputElement>(null);
-  const jsonFileInputRef = useRef<HTMLInputElement>(null);
-  const csvFileInputRef = useRef<HTMLInputElement>(null);
-
-  const [isImporting, setIsImporting] = useState(false);
-  const [importProgress, setImportProgress] = useState(0);
-  const [importFileName, setImportFileName] = useState("");
-  const [importStatusText, setImportStatusText] = useState('Esperando...');
-
-  const [isJsonImporting, setIsJsonImporting] = useState(false);
-  const [jsonImportProgress, setJsonImportProgress] = useState(0);
-  const [jsonImportFileName, setJsonImportFileName] = useState("");
-
-  const [isFormModalOpen, setIsFormModalOpen] = useState(false);
-  const [editingItem, setEditingItem] = useState<(InventarioEquipoData & { id: string }) | null>(null);
-
-  const [globalFilter, setGlobalFilter] = useState('');
-  const [viewMode, setViewMode] = useState<'grid' | 'table' | 'schedule'>('grid');
-  const [categoryFilterState, setCategoryFilterState] = useState('Todos');
-
-  const { toast } = useToast();
-  const router = useRouter();
-  const searchParams = useSearchParams();
-  const { t } = useLanguage();
-  const { user, userProfile } = useAuth();
-
-  const [isActaFormOpen, setIsActaFormOpen] = useState(false);
-  const [actaInitialData, setActaInitialData] = useState<Partial<ActaData> | null>(null);
-  const [isSavingActa, setIsSavingActa] = useState(false);
-  const [isScannerOpen, setIsScannerOpen] = useState(false);
-  const [overdueMaintenance, setOverdueMaintenance] = useState<(InventarioEquipoData & { id: string })[]>([]);
-
-  const [sedeGestion, setSedeGestion] = useState<string | null>(null);
-  const [panicMode, setPanicMode] = useState(false);
-  const [isPrintModalOpen, setIsPrintModalOpen] = useState(false);
-
-  const [scheduledVisits, setScheduledVisits] = useState<(MantenimientoProgramadoData & { id: string })[]>([]);
-  const [loadingSchedule, setLoadingSchedule] = useState(true);
-  const [isScheduleModalOpen, setIsScheduleModalOpen] = useState(false);
-
-  const [isVisitManagerOpen, setIsVisitManagerOpen] = useState(false);
-  const [managingVisit, setManagingVisit] = useState<(MantenimientoProgramadoData & { id: string }) | null>(null);
-  const [isEditingVisit, setIsEditingVisit] = useState(false);
-
-  const fetchSchedule = useCallback(async () => {
-    setLoadingSchedule(true);
-    const visits = await getMantenimientosProgramados();
-    setScheduledVisits(visits);
-    setLoadingSchedule(false);
-  }, []);
-
-  const handleOpenVisitManager = (visit: MantenimientoProgramadoData & { id: string }) => {
-    setManagingVisit(visit);
-    setIsEditingVisit(false);
-    setIsVisitManagerOpen(true);
-  };
-
-  const handleUpdateVisit = async (data: Partial<MantenimientoProgramadoData>) => {
-      if (!managingVisit) return;
-      const result = await updateMantenimientoProgramado(managingVisit.id, data);
-      if(result.success) {
-          toast({ title: 'Visita Actualizada', description: 'Los cambios se han guardado.' });
-          setIsEditingVisit(false);
-          fetchSchedule();
-      } else {
-          toast({ title: 'Error', description: result.error, variant: 'destructive'});
-      }
-  }
-
-  const handleDeleteVisit = async (id: string) => {
-      const result = await deleteMaintenanceVisit(id);
-      if(result.success) {
-          toast({ title: 'Visita Eliminada', description: 'La visita ha sido eliminada del cronograma.' });
-          setIsVisitManagerOpen(false);
-          fetchSchedule();
-      } else {
-          toast({ title: 'Error', description: result.error, variant: 'destructive'});
-      }
-  }
+    const fetchSchedule = useCallback(async () => {
+      setLoadingSchedule(true);
+      const visits = await getMantenimientosProgramados();
+      setScheduledVisits(visits);
+      setLoadingSchedule(false);
+    }, []);
   
-  const handleCreateActaFromVisit = (visit: MantenimientoProgramadoData) => {
-    const equipmentIds = visit.equipmentIds || [];
-    if (equipmentIds.length === 0) {
-        toast({ title: "Sin equipos", description: "Esta visita no tiene equipos asignados para crear un acta.", variant: "destructive" });
-        return;
-    }
-    
-    const equipmentForActa = inventario.filter(e => equipmentIds.includes(e.id));
-
-    if (equipmentForActa.length === 0) {
-        toast({ title: "Equipos no encontrados", description: "No se pudieron cargar los detalles de los equipos asignados.", variant: "destructive" });
-        return;
-    }
-    const firstEquipment = equipmentForActa[0];
-
-    const initialDataForActa: Partial<ActaData> = {
-        nombreUsuario: firstEquipment.usuarioAsignado || '',
-        cedula: firstEquipment.cedula || '',
-        cargo: firstEquipment.cargo || '',
-        sede: firstEquipment.ubicacion || '',
-        equipos: equipmentForActa.map(eq => ({
-            tipo: eq.tipo || '',
-            marca: eq.marca || '',
-            modelo: eq.modelo || '',
-            serial: eq.serial || '',
-            placa: eq.placa || '',
-        })),
-        sourceTaskId: visit.id,
+    const handleOpenVisitManager = (visit: MantenimientoProgramadoData & { id: string }) => {
+      setManagingVisit(visit);
+      setIsEditingVisit(false);
+      setIsVisitManagerOpen(true);
     };
-    
-    setActaInitialData(initialDataForActa);
-    setIsActaFormOpen(true);
-    setIsVisitManagerOpen(false);
-  };
-
-  const openEditModal = useCallback((item: InventarioEquipoData & { id: string }) => {
-    setEditingItem(item);
-    setIsFormModalOpen(true);
-  }, []);
-
-  const handleOpenModal = useCallback((item: any) => {
-    setSelectedItem(item);
-  }, []);
-
-  const defaultColumns: ColumnDef<InventarioEquipoData & { id: string }>[] = useMemo(() => [
-    { id: 'select', header: ({ table }) => <Checkbox checked={table.getIsAllPageRowsSelected()} onCheckedChange={(value) => table.toggleAllPageRowsSelected(!!value)} aria-label="Select all" />, cell: ({ row }) => <Checkbox checked={row.getIsSelected()} onCheckedChange={(value) => row.toggleSelected(!!value)} aria-label="Select row" onClick={(e) => e.stopPropagation()} />, enableSorting: false, enableHiding: false },
-    { accessorKey: 'usuarioAsignado', header: ({ column }) => <DataTableColumnHeader column={column} title={t('assigned_user')} /> },
-    { accessorKey: 'nombreEquipo', header: ({ column }) => <DataTableColumnHeader column={column} title={t('equipment_name')} />, cell: ({ row }) => <span className="font-semibold">{row.original.nombreEquipo || row.original.nombre}</span> },
-    { accessorKey: 'cedula', header: ({ column }) => <DataTableColumnHeader column={column} title={t('id_document')} /> },
-    { id: 'tipo', accessorKey: 'tipo', header: ({ column }) => <DataTableColumnHeader column={column} title={t('type')} /> },
-    { id: 'marca', accessorKey: 'marca', header: ({ column }) => <DataTableColumnHeader column={column} title={t('brand')} /> },
-    { accessorKey: 'modelo', header: ({ column }) => <DataTableColumnHeader column={column} title={t('model')} /> },
-    { accessorKey: 'placa', header: ({ column }) => <DataTableColumnHeader column={column} title={t('plate')} /> },
-    { accessorKey: 'serial', header: ({ column }) => <DataTableColumnHeader column={column} title={t('serial')} /> },
-    {
-      id: 'estado',
-      accessorKey: 'estado',
-      header: ({ column }) => <DataTableColumnHeader column={column} title={t('status')} />,
-      cell: ({row}) => <Badge variant={row.original.estado === 'Activo' ? 'default' : 'destructive'} className={cn(row.original.estado === 'Activo' ? 'bg-green-100 text-green-700': 'bg-red-100 text-red-700' )}>{t((row.original.estado?.toLowerCase() || '') as any) || row.original.estado}</Badge>,
-      filterFn: (row, id, value) => {
-        if (!value) return true;
-        const rowValue = row.getValue(id) as string | undefined;
-        if (!rowValue) return false;
-        return rowValue.toLocaleLowerCase('es').normalize("NFD").replace(/[\u0300-\u036f]/g, "") === (value as string).toLocaleLowerCase('es').normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-      },
-    },
-    { accessorKey: 'ultimoLogin', header: ({ column }) => <DataTableColumnHeader column={column} title='Último Login' />, cell: ({row}) => row.original.ultimoLogin ? format(new Date(row.original.ultimoLogin), 'dd/MM/yyyy HH:mm') : '-' },
-    { accessorKey: 'ultimoArranque', header: ({ column }) => <DataTableColumnHeader column={column} title='Último Arranque' />, cell: ({row}) => row.original.ultimoArranque ? format(new Date(row.original.ultimoArranque), 'dd/MM/yyyy HH:mm') : '-' },
-    { accessorKey: 'ultimoEscaneo', header: ({ column }) => <DataTableColumnHeader column={column} title='Último Escaneo' />, cell: ({row}) => row.original.ultimoEscaneo ? format(new Date(row.original.ultimoEscaneo), 'dd/MM/yyyy HH:mm') : '-' },
-    { accessorKey: 'fechaInstalacion', header: ({ column }) => <DataTableColumnHeader column={column} title='Fecha Instalación' />, cell: ({row}) => row.original.fechaInstalacion ? format(new Date(row.original.fechaInstalacion), 'dd/MM/yyyy') : '-' },
-    { accessorKey: 'padreId', header: ({ column }) => <DataTableColumnHeader column={column} title='Equipo Asociado (Padre)' /> },
-    { accessorKey: 'imei', header: ({ column }) => <DataTableColumnHeader column={column} title='IMEI' /> },
-    { accessorKey: 'pin', header: ({ column }) => <DataTableColumnHeader column={column} title='PIN' /> },
-    { accessorKey: 'correo_asociado', header: ({ column }) => <DataTableColumnHeader column={column} title='Correo Asociado' /> },
-    {
-      accessorKey: 'dispositivosAdicionales',
-      header: t('peripherals'),
-      cell: ({ row }) => {
-        const dispositivos = row.original.dispositivosAdicionales;
-        if (!dispositivos || dispositivos.length === 0) {
-          return <span className="text-muted-foreground">-</span>;
-        }
-        return (
-          <span className="text-xs">
-            {dispositivos.map(d => t((d.tipo || '') as any) || d.tipo).join(', ')}
-          </span>
-        );
-      },
-    },
-    {
-      id: 'regional',
-      accessorKey: 'regional',
-      header: ({ column }) => <DataTableColumnHeader column={column} title={t('regional')} />,
-      filterFn: (row, id, value) => {
-        if (!value || value === 'Todos') return true;
-        const rowValue = row.getValue(id) as string | undefined;
-        if (!rowValue) return false;
-        return rowValue.toLocaleLowerCase('es').normalize("NFD").replace(/[\u0300-\u036f]/g, "") === (value as string).toLocaleLowerCase('es').normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-      },
-    },
-    { id: 'area', accessorKey: 'area', header: ({ column }) => <DataTableColumnHeader column={column} title={t('area')} /> },
-    {
-        id: 'ubicacion',
-        accessorKey: 'ubicacion',
-        header: ({ column }) => <DataTableColumnHeader column={column} title={t('location')} />,
-        filterFn: (row, id, value) => {
-            if (!value || value === 'Todos') return true;
-            const rowValue = row.getValue(id) as string | undefined;
-            if (!rowValue) return false;
-            // Case-insensitive and accent-insensitive comparison
-            const normalizedRowValue = rowValue.toLocaleLowerCase('es').normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-            const normalizedFilterValue = (value as string).toLocaleLowerCase('es').normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-            return normalizedRowValue === normalizedFilterValue;
-        },
-    },
-     { accessorKey: 'fechaCompra', header: ({ column }) => <DataTableColumnHeader column={column} title={t('purchase_date')} />, cell: ({row}) => row.original.fechaCompra ? format(new Date(row.original.fechaCompra), 'dd/MM/yyyy') : '-' },
-    { accessorKey: 'fechaGarantia', header: ({ column }) => <DataTableColumnHeader column={column} title={t('warranty_expiration')} />, cell: ({row}) => row.original.fechaGarantia ? format(new Date(row.original.fechaGarantia), 'dd/MM/yyyy') : '-' },
-    { accessorKey: 'ip', header: ({ column }) => <DataTableColumnHeader column={column} title={t('ip_address')} /> },
-    { id: 'actions', enableHiding: false, cell: ({ row }) => (
-        <div className="flex justify-end items-center">
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild><Button variant="ghost" className="h-8 w-8 p-0"><span className="sr-only">Abrir menú</span><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                <DropdownMenuItem onSelect={() => handleOpenModal(row.original)}><Eye className="mr-2 h-4 w-4"/>Ver Detalles</DropdownMenuItem>
-                <DropdownMenuItem onSelect={() => openEditModal(row.original)}><Pencil className="mr-2 h-4 w-4"/>Editar</DropdownMenuItem>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem onClick={() => setItemToDelete(row.original)} className="text-destructive focus:text-destructive"><Trash2 className="mr-2 h-4 w-4" /> Eliminar</DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-        </div>
-      ),
-    },
-  ], [t, handleOpenModal, openEditModal]);
-
-  const columns = useMemo(() => customColumns || defaultColumns, [customColumns, defaultColumns]);
-  const defaultColumnOrder = useMemo(() => columns.map(c => c.id!).filter(Boolean), [columns]);
-
-  const getInitialState = useCallback(() => {
-    // This function runs only once on the client
-    if (typeof window !== 'undefined') {
-        try {
-            const saved = localStorage.getItem(TABLE_STATE_KEY);
-            const parsed = saved ? JSON.parse(saved) : {};
-            return {
-                sorting: parsed.sorting || [],
-                columnFilters: parsed.columnFilters || [],
-                columnVisibility: parsed.columnVisibility || {},
-            };
-        } catch (e) {
-            console.error("Failed to parse table state:", e);
-        }
-    }
-    return { sorting: [], columnFilters: [], columnVisibility: {} };
-  }, []);
-
-  const getInitialColumnOrder = useCallback(() => {
-    if (typeof window !== 'undefined') {
-        try {
-            const saved = localStorage.getItem(TABLE_STATE_KEY);
-            const parsed = saved ? JSON.parse(saved) : {};
-            const allColumnIds = new Set(defaultColumnOrder);
-            const savedOrder = Array.isArray(parsed.columnOrder) ? parsed.columnOrder : defaultColumnOrder;
-            const validatedOrder = savedOrder.filter((id: string) => allColumnIds.has(id));
-            const missingIds = defaultColumnOrder.filter(id => !validatedOrder.includes(id));
-            return [...validatedOrder, ...missingIds];
-        } catch (e) {
-            console.error("Failed to parse column order:", e);
-        }
-    }
-    return defaultColumnOrder;
-  }, [defaultColumnOrder]);
-
-  const [sorting, setSorting] = useState<SortingState>(getInitialState().sorting);
-  const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>(getInitialState().columnFilters);
-  const [columnVisibility, setColumnVisibility] = useState<VisibilityState>(getInitialState().columnVisibility);
-  const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
-  const [columnOrder, setColumnOrder] = useState<string[]>(getInitialColumnOrder);
-  const [isMultiDeleteOpen, setIsMultiDeleteOpen] = useState(false);
-
-  useEffect(() => {
-    const state = { sorting, columnFilters, columnVisibility, columnOrder, rowSelection };
-    localStorage.setItem(TABLE_STATE_KEY, JSON.stringify(state));
-  }, [sorting, columnFilters, columnVisibility, columnOrder, rowSelection]);
-
-  const fetchOverdue = useCallback(async () => {
-    const result = await checkOverdueMaintenance();
-    if(result?.success) {
-        setOverdueMaintenance(result.overdueItems || []);
-        if (result.overdueItems && result.overdueItems.length > 0) {
-            setPanicMode(true);
-        }
-    }
-  }, []);
-
-  useEffect(() => {
-    const search = searchParams.get('search');
-    if (search) {
-        setGlobalFilter(search);
-    }
-    const view = searchParams.get('view');
-    if (view === 'schedule' && viewMode !== 'schedule') {
-        setViewMode('schedule');
-    }
-    refreshProducts();
-    fetchOverdue();
-    fetchSchedule();
-  }, [searchParams, refreshProducts, fetchOverdue, fetchSchedule, viewMode]);
-
-  const uniqueEstados = useMemo(() => ['Todos', ...Array.from(new Set((inventario || []).map(item => item.estado).filter(Boolean))).sort()], [inventario]);
-
-  const filteredData = useMemo(() => {
-    let data = inventario || [];
-
-    if (categoryFilter) {
-      data = data.filter(item => item.category === categoryFilter);
-    } else if (categoryFilterState !== 'Todos') {
-        const lowerCaseCategory = categoryFilterState.toLowerCase();
-        const computerTypes = ['laptop', 'portatil', 'escritorio', 'todo en uno', 'cpu'];
-
-        switch (lowerCaseCategory) {
-            case 'computadores':
-                data = data.filter(p => computerTypes.includes((p.tipo || '').toLowerCase()));
-                break;
-            case 'impresoras':
-                 data = data.filter(p => (p.tipo || '').toLowerCase().includes('impresora'));
-                 break;
-            case 'escáneres':
-                 data = data.filter(p => (p.tipo || '').toLowerCase().includes('escaner'));
-                 break;
-            case 'monitores':
-                 data = data.filter(p => (p.tipo || '').toLowerCase().includes('monitor'));
-                 break;
-        }
-    } else if (!categoryFilter) {
-      // Default view for general inventory: exclude telecomunicaciones
-      data = data.filter(item => item.category !== 'Telecomunicaciones');
-    }
-    return data;
-  }, [inventario, categoryFilter, categoryFilterState]);
-
-  const table = useReactTable({
-    data: filteredData,
-    columns,
-    globalFilterFn: customGlobalFilterFn,
-    onSortingChange: setSorting,
-    onColumnFiltersChange: setColumnFilters,
-    getCoreRowModel: getCoreRowModel(),
-    getPaginationRowModel: getPaginationRowModel(),
-    getSortedRowModel: getSortedRowModel(),
-    getFilteredRowModel: getFilteredRowModel(),
-    onRowSelectionChange: setRowSelection,
-    onColumnVisibilityChange: setColumnVisibility,
-    onColumnOrderChange: setColumnOrder,
-    state: { sorting, columnFilters, rowSelection, columnVisibility, globalFilter: globalFilter, columnOrder },
-    onGlobalFilterChange: setGlobalFilter,
-  });
-
-  const selectedRegional = table.getColumn('regional')?.getFilterValue() as string | undefined;
-
-  useEffect(() => {
-    table.getColumn('ubicacion')?.setFilterValue(undefined);
-  }, [selectedRegional, table]);
-
-  const uniqueRegionalesOptions = useMemo(() => {
-    const options = regions.flatMap(region => {
-      if (region.subRegions) {
-        return region.subRegions.map(sub => ({ label: sub.name, value: sub.name }));
-      }
-      if (region.slug !== 'general' && region.slug !== 'oficina-central' && region.slug !== 'bogota' ) {
-        return [{ label: region.name, value: region.name }];
-      }
-      return [];
-    }).flat();
-
-    options.sort((a, b) => a.label.localeCompare(b.label));
-
-    return [
-      { value: 'Todos', label: 'Todas las Regionales' },
-      ...options,
-    ];
-  }, []);
-
-  const uniqueSedesOptions = useMemo(() => {
-    let municipios: string[] = [];
-
-    const subregionMap: Record<string, string[]> = {
-        'BOLIVAR NORTE': bolivarNorteMunicipios,
-        'BOLIVAR CENTRO': bolivarCentroMunicipios,
-        'BOLIVAR SUR': bolivarSurMunicipios,
-        'ATLÁNTICO': atlanticoMunicipios,
-        'MAGDALENA': magdalenaMunicipios,
-        'SUCRE': sucreMunicipios,
-        'CÓRDOBA BAJO SINÚ': cordobaBajoSinuMunicipios,
-        'CÓRDOBA ALTO SINÚ': cordobaAltoSinuMunicipios,
-    };
-
-    if (selectedRegional && selectedRegional !== 'Todos') {
-        const municipiosForRegion = subregionMap[selectedRegional.toUpperCase()];
-        if(municipiosForRegion) {
-            municipios = municipiosForRegion;
+  
+    const handleUpdateVisit = async (data: Partial<MantenimientoProgramadoData>) => {
+        if (!managingVisit) return;
+        const result = await updateMantenimientoProgramado(managingVisit.id, data);
+        if(result.success) {
+            toast({ title: 'Visita Actualizada', description: 'Los cambios se han guardado.' });
+            setIsEditingVisit(false);
+            fetchSchedule();
         } else {
-            // Fallback for regions that are not subregions
-            municipios = sedes
-                .filter(s => s.regional?.toUpperCase() === selectedRegional.toUpperCase())
-                .map(s => s.municipio);
+            toast({ title: 'Error', description: result.error, variant: 'destructive'});
         }
-    } else {
-        municipios = [...new Set(sedes.map(s => s.municipio).filter(Boolean))];
     }
-
-    return [
-        { value: 'Todos', label: 'Todas las Sedes' },
-        ...[...new Set(municipios)].filter(Boolean).sort().map(m => ({ value: m, label: m }))
-    ];
-  }, [sedes, selectedRegional]);
-
-  const handleClearFilters = () => {
-    setGlobalFilter('');
-    table.resetColumnFilters();
-  };
-
-  const prepareDataForExport = (data: (InventarioEquipoData & { id: string })[]) => {
-      const mainMappings: Record<string, keyof InventarioEquipoData> = {
-          'Usuario': 'usuarioAsignado',
-          'Cedula': 'cedula',
-          'Correo Electronico Responsable': 'email',
-          'Regional': 'regional',
-          'Sede': 'ubicacion',
-          'Area': 'area',
-          'Tipo de Activo': 'tipo',
-          'Categoria': 'category',
-          'Nombre Equipo': 'nombreEquipo',
-          'Placa de Inventario': 'placa',
-          'No Serial': 'serial',
-          'Fabricante': 'marca',
-          'Modelo': 'modelo',
-          'Fecha Compra': 'fechaCompra',
-          'Garantia': 'fechaGarantia',
-          'Tamaño de Disco': 'discoDuro',
-          'Processor Type': 'processorType',
-          'Memoria': 'memoria',
-          'Sistema operativo': 'sistemaOperativo',
-          'IP': 'ip',
-          'Mac Addrress': 'macAddress',
-          'Observaciones': 'observaciones',
-          'Equipo Asociado': 'padreId',
-          'Ultimo login': 'ultimoLogin',
-          'Last Boot Time': 'ultimoArranque',
-          'Last Scan Time': 'ultimoEscaneo',
-          'Install Date': 'fechaInstalacion',
-          'Estado': 'estado',
-          'IMEI': 'imei',
-          'PIN': 'pin',
-          'Correo Asociado': 'correo_asociado'
+  
+    const handleDeleteVisit = async (id: string) => {
+        const result = await deleteMaintenanceVisit(id);
+        if(result.success) {
+            toast({ title: 'Visita Eliminada', description: 'La visita ha sido eliminada del cronograma.' });
+            setIsVisitManagerOpen(false);
+            fetchSchedule();
+        } else {
+            toast({ title: 'Error', description: result.error, variant: 'destructive'});
+        }
+    }
+    
+    const handleCreateActaFromVisit = (visit: MantenimientoProgramadoData) => {
+      const equipmentIds = visit.equipmentIds || [];
+      if (equipmentIds.length === 0) {
+          toast({ title: "Sin equipos", description: "Esta visita no tiene equipos asignados para crear un acta.", variant: "destructive" });
+          return;
+      }
+      
+      const equipmentForActa = inventario.filter(e => equipmentIds.includes(e.id));
+  
+      if (equipmentForActa.length === 0) {
+          toast({ title: "Equipos no encontrados", description: "No se pudieron cargar los detalles de los equipos asignados.", variant: "destructive" });
+          return;
+      }
+      const firstEquipment = equipmentForActa[0];
+  
+      const initialDataForActa: Partial<ActaData> = {
+          nombreUsuario: firstEquipment.usuarioAsignado || '',
+          cedula: firstEquipment.cedula || '',
+          cargo: firstEquipment.cargo || '',
+          sede: firstEquipment.ubicacion || '',
+          equipos: equipmentForActa.map(eq => ({
+              tipo: eq.tipo || '',
+              marca: eq.marca || '',
+              modelo: eq.modelo || '',
+              serial: eq.serial || '',
+              placa: eq.placa || '',
+          })),
+          sourceTaskId: visit.id,
       };
+      
+      setActaInitialData(initialDataForActa);
+      setIsActaFormOpen(true);
+      setIsVisitManagerOpen(false);
+    };
 
-      const dataToExport = data.map(equipo => {
-          const row: Record<string, any> = {};
+    const openEditModal = useCallback((item: InventarioEquipoData & { id: string }) => {
+      setEditingItem(item);
+      setIsFormModalOpen(true);
+    }, []);
+  
+    const handleOpenModal = useCallback((item: any) => {
+      setSelectedItem(item);
+    }, []);
 
-          for (const header of mainHeadersOrdered) {
-              const key = mainMappings[header];
-              if (key) {
-                  let value = equipo[key];
-                  if ((key === 'fechaCompra' || key === 'fechaGarantia' || key === 'fechaInstalacion' || key === 'ultimoLogin' || key === 'ultimoArranque' || key === 'ultimoEscaneo') && value) {
-                      try {
-                          row[header] = format(new Date(value as string), 'yyyy-MM-dd');
-                      } catch {
-                          row[header] = value;
-                      }
-                  } else {
-                      row[header] = value || '';
-                  }
-              }
+    const defaultColumns: ColumnDef<InventarioEquipoData & { id: string }>[] = useMemo(() => [
+      { id: 'select', header: ({ table }) => <Checkbox checked={table.getIsAllPageRowsSelected()} onCheckedChange={(value) => table.toggleAllPageRowsSelected(!!value)} aria-label="Select all" />, cell: ({ row }) => <Checkbox checked={row.getIsSelected()} onCheckedChange={(value) => row.toggleSelected(!!value)} aria-label="Select row" onClick={(e) => e.stopPropagation()} />, enableSorting: false, enableHiding: false },
+      { accessorKey: 'usuarioAsignado', header: ({ column }) => <DataTableColumnHeader column={column} title={t('assigned_user')} /> },
+      { accessorKey: 'nombreEquipo', header: ({ column }) => <DataTableColumnHeader column={column} title={t('equipment_name')} />, cell: ({ row }) => <span className="font-semibold">{row.original.nombreEquipo || row.original.nombre}</span> },
+      { accessorKey: 'cedula', header: ({ column }) => <DataTableColumnHeader column={column} title={t('id_document')} /> },
+      { id: 'tipo', accessorKey: 'tipo', header: ({ column }) => <DataTableColumnHeader column={column} title={t('type')} /> },
+      { id: 'marca', accessorKey: 'marca', header: ({ column }) => <DataTableColumnHeader column={column} title={t('brand')} /> },
+      { accessorKey: 'modelo', header: ({ column }) => <DataTableColumnHeader column={column} title={t('model')} /> },
+      { accessorKey: 'placa', header: ({ column }) => <DataTableColumnHeader column={column} title={t('plate')} /> },
+      { accessorKey: 'serial', header: ({ column }) => <DataTableColumnHeader column={column} title={t('serial')} /> },
+      {
+        id: 'estado',
+        accessorKey: 'estado',
+        header: ({ column }) => <DataTableColumnHeader column={column} title={t('status')} />,
+        cell: ({row}) => <Badge variant={row.original.estado === 'Activo' ? 'default' : 'destructive'} className={cn(row.original.estado === 'Activo' ? 'bg-green-100 text-green-700': 'bg-red-100 text-red-700' )}>{t((row.original.estado?.toLowerCase() || '') as any) || row.original.estado}</Badge>,
+        filterFn: (row, id, value) => {
+          if (!value) return true;
+          const rowValue = row.getValue(id) as string | undefined;
+          if (!rowValue) return false;
+          return rowValue.toLocaleLowerCase('es').normalize("NFD").replace(/[\u0300-\u036f]/g, "") === (value as string).toLocaleLowerCase('es').normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+        },
+      },
+      { accessorKey: 'ultimoLogin', header: ({ column }) => <DataTableColumnHeader column={column} title='Último Login' />, cell: ({row}) => row.original.ultimoLogin ? format(new Date(row.original.ultimoLogin), 'dd/MM/yyyy HH:mm') : '-' },
+      { accessorKey: 'ultimoArranque', header: ({ column }) => <DataTableColumnHeader column={column} title='Último Arranque' />, cell: ({row}) => row.original.ultimoArranque ? format(new Date(row.original.ultimoArranque), 'dd/MM/yyyy HH:mm') : '-' },
+      { accessorKey: 'ultimoEscaneo', header: ({ column }) => <DataTableColumnHeader column={column} title='Último Escaneo' />, cell: ({row}) => row.original.ultimoEscaneo ? format(new Date(row.original.ultimoEscaneo), 'dd/MM/yyyy HH:mm') : '-' },
+      { accessorKey: 'fechaInstalacion', header: ({ column }) => <DataTableColumnHeader column={column} title='Fecha Instalación' />, cell: ({row}) => row.original.fechaInstalacion ? format(new Date(row.original.fechaInstalacion), 'dd/MM/yyyy') : '-' },
+      { accessorKey: 'padreId', header: ({ column }) => <DataTableColumnHeader column={column} title='Equipo Asociado (Padre)' /> },
+      { accessorKey: 'imei', header: ({ column }) => <DataTableColumnHeader column={column} title='IMEI' /> },
+      { accessorKey: 'pin', header: ({ column }) => <DataTableColumnHeader column={column} title='PIN' /> },
+      { accessorKey: 'correo_asociado', header: ({ column }) => <DataTableColumnHeader column={column} title='Correo Asociado' /> },
+      {
+        accessorKey: 'dispositivosAdicionales',
+        header: t('peripherals'),
+        cell: ({ row }) => {
+          const dispositivos = row.original.dispositivosAdicionales;
+          if (!dispositivos || dispositivos.length === 0) {
+            return <span className="text-muted-foreground">-</span>;
           }
+          return (
+            <span className="text-xs">
+              {dispositivos.map(d => t((d.tipo || '') as any) || d.tipo).join(', ')}
+            </span>
+          );
+        },
+      },
+      {
+        id: 'regional',
+        accessorKey: 'regional',
+        header: ({ column }) => <DataTableColumnHeader column={column} title={t('regional')} />,
+        filterFn: (row, id, value) => {
+          if (!value || value === 'Todos') return true;
+          const rowValue = row.getValue(id) as string | undefined;
+          if (!rowValue) return false;
+          return rowValue.toLocaleLowerCase('es').normalize("NFD").replace(/[\u0300-\u036f]/g, "") === (value as string).toLocaleLowerCase('es').normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+        },
+      },
+      { id: 'area', accessorKey: 'area', header: ({ column }) => <DataTableColumnHeader column={column} title={t('area')} /> },
+      {
+          id: 'ubicacion',
+          accessorKey: 'ubicacion',
+          header: ({ column }) => <DataTableColumnHeader column={column} title={t('location')} />,
+          filterFn: (row, id, value) => {
+              if (!value || value === 'Todos') return true;
+              const rowValue = row.getValue(id) as string | undefined;
+              if (!rowValue) return false;
+              // Case-insensitive and accent-insensitive comparison
+              const normalizedRowValue = rowValue.toLocaleLowerCase('es').normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+              const normalizedFilterValue = (value as string).toLocaleLowerCase('es').normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+              return normalizedRowValue === normalizedFilterValue;
+          },
+      },
+       { accessorKey: 'fechaCompra', header: ({ column }) => <DataTableColumnHeader column={column} title={t('purchase_date')} />, cell: ({row}) => row.original.fechaCompra ? format(new Date(row.original.fechaCompra), 'dd/MM/yyyy') : '-' },
+      { accessorKey: 'fechaGarantia', header: ({ column }) => <DataTableColumnHeader column={column} title={t('warranty_expiration')} />, cell: ({row}) => row.original.fechaGarantia ? format(new Date(row.original.fechaGarantia), 'dd/MM/yyyy') : '-' },
+      { accessorKey: 'ip', header: ({ column }) => <DataTableColumnHeader column={column} title={t('ip_address')} /> },
+      { id: 'actions', enableHiding: false, cell: ({ row }) => (
+          <div className="flex justify-end items-center">
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild><Button variant="ghost" className="h-8 w-8 p-0"><span className="sr-only">Abrir menú</span><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  <DropdownMenuItem onSelect={() => handleOpenModal(row.original)}><Eye className="mr-2 h-4 w-4"/>Ver Detalles</DropdownMenuItem>
+                  <DropdownMenuItem onSelect={() => openEditModal(row.original)}><Pencil className="mr-2 h-4 w-4"/>Editar</DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem onClick={() => setItemToDelete(row.original)} className="text-destructive focus:text-destructive"><Trash2 className="mr-2 h-4 w-4" /> Eliminar</DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+          </div>
+        ),
+      },
+    ], [t, handleOpenModal, openEditModal]);
 
-          const allPeripherals = equipo.dispositivosAdicionales || [];
-
-          perifericosConfig.forEach(config => {
-              const periferico = allPeripherals.find(p => p.tipo?.trim().toLowerCase() === config.tipo.trim().toLowerCase());
-              Object.entries(config.headers).forEach(([header, key]) => {
-                  row[header] = periferico ? (periferico as any)[key] || '' : '';
-              });
-          });
-
-          return row;
-      });
-
-      return dataToExport;
-  };
-
-  const { globalFilter: currentTableFilter, columnFilters: currentColumnFilters } = table.getState();
-  const isFiltered = !!currentTableFilter || currentColumnFilters.length > 0;
-  const selectedCount = Object.keys(rowSelection).length;
-
-  const kpiStats = useMemo(() => {
-    const dataToCalculate = table.getFilteredRowModel().rows.map(row => row.original);
-    const total = dataToCalculate.length;
-    let asignados = 0;
-    let bodega = 0;
-    let mantenimiento = 0;
-
-    dataToCalculate.forEach(item => {
-        const est = (item.estado || '').toUpperCase();
-
-        if (est === 'ASIGNADO' || est === 'ACTIVO') {
-            asignados++;
-        } else if (est.includes('BODEGA')) {
-            bodega++;
-        } else if (est.includes('MANTENIMIENTO') || est.includes('REPARACION') || est.includes('EN REPARACIÓN')) {
-            mantenimiento++;
-        }
-    });
-
-    return { total, asignados, bodega, enMantenimiento: mantenimiento };
-  }, [table.getFilteredRowModel().rows]);
-
-  const kpiTotalDescription = isFiltered
-    ? `de ${inventario?.length || 0} activos en total`
-    : `${inventario?.length || 0} activos en total`;
-
-  const handleDelete = async () => {
-    if (!itemToDelete) return;
-    setIsDeleting(true);
-    const result = await deleteInventarioEquipo(itemToDelete.id!);
-    if (result.success) {
-      toast({ title: "Éxito", description: "El equipo ha sido eliminado del inventario." });
+    const columns = useMemo(() => customColumns || defaultColumns, [customColumns, defaultColumns]);
+    const defaultColumnOrder = useMemo(() => columns.map(c => c.id!).filter(Boolean), [columns]);
+  
+    const getInitialState = useCallback(() => {
+      // This function runs only once on the client
+      if (typeof window !== 'undefined') {
+          try {
+              const saved = localStorage.getItem(TABLE_STATE_KEY);
+              const parsed = saved ? JSON.parse(saved) : {};
+              return {
+                  sorting: parsed.sorting || [],
+                  columnFilters: parsed.columnFilters || [],
+                  columnVisibility: parsed.columnVisibility || {},
+              };
+          } catch (e) {
+              console.error("Failed to parse table state:", e);
+          }
+      }
+      return { sorting: [], columnFilters: [], columnVisibility: {} };
+    }, []);
+  
+    const getInitialColumnOrder = useCallback(() => {
+      if (typeof window !== 'undefined') {
+          try {
+              const saved = localStorage.getItem(TABLE_STATE_KEY);
+              const parsed = saved ? JSON.parse(saved) : {};
+              const allColumnIds = new Set(defaultColumnOrder);
+              const savedOrder = Array.isArray(parsed.columnOrder) ? parsed.columnOrder : defaultColumnOrder;
+              const validatedOrder = savedOrder.filter((id: string) => allColumnIds.has(id));
+              const missingIds = defaultColumnOrder.filter(id => !validatedOrder.includes(id));
+              return [...validatedOrder, ...missingIds];
+          } catch (e) {
+              console.error("Failed to parse column order:", e);
+          }
+      }
+      return defaultColumnOrder;
+    }, [defaultColumnOrder]);
+  
+    const [sorting, setSorting] = useState<SortingState>(getInitialState().sorting);
+    const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>(getInitialState().columnFilters);
+    const [columnVisibility, setColumnVisibility] = useState<VisibilityState>(getInitialState().columnVisibility);
+    const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
+    const [columnOrder, setColumnOrder] = useState<string[]>(getInitialColumnOrder);
+    const [isMultiDeleteOpen, setIsMultiDeleteOpen] = useState(false);
+  
+    useEffect(() => {
+      const state = { sorting, columnFilters, columnVisibility, columnOrder, rowSelection };
+      localStorage.setItem(TABLE_STATE_KEY, JSON.stringify(state));
+    }, [sorting, columnFilters, columnVisibility, columnOrder, rowSelection]);
+  
+    const fetchOverdue = useCallback(async () => {
+      const result = await checkOverdueMaintenance();
+      if(result?.success) {
+          setOverdueMaintenance(result.overdueItems || []);
+          if (result.overdueItems && result.overdueItems.length > 0) {
+              setPanicMode(true);
+          }
+      }
+    }, []);
+  
+    useEffect(() => {
+      const search = searchParams.get('search');
+      if (search) {
+          setGlobalFilter(search);
+      }
+      const view = searchParams.get('view');
+      if (view === 'schedule' && viewMode !== 'schedule') {
+          setViewMode('schedule');
+      }
       refreshProducts();
-    } else {
-      toast({ title: "Error", description: result.error, variant: "destructive" });
-    }
-    setIsDeleting(false);
-    setItemToDelete(null);
-  };
-
-  const confirmDeleteMultiple = async () => {
-      setIsDeleting(true);
-      const idsToDelete = table.getSelectedRowModel().rows.map(row => row.original.id);
-      const result = await deleteMultipleInventarioEquipos(idsToDelete);
-       if (result.success) {
-          toast({ title: "Éxito", description: `${result.deletedCount} equipos han sido eliminados.` });
-          refreshProducts();
-          setRowSelection({});
+      fetchOverdue();
+      fetchSchedule();
+    }, [searchParams, refreshProducts, fetchOverdue, fetchSchedule, viewMode]);
+  
+    const uniqueEstados = useMemo(() => ['Todos', ...Array.from(new Set((inventario || []).map(item => item.estado).filter(Boolean))).sort()], [inventario]);
+  
+    const filteredData = useMemo(() => {
+      let data = inventario || [];
+  
+      if (categoryFilter) {
+        data = data.filter(item => item.category === categoryFilter);
+      } else if (categoryFilterState !== 'Todos') {
+          const lowerCaseCategory = categoryFilterState.toLowerCase();
+          const computerTypes = ['laptop', 'portatil', 'escritorio', 'todo en uno', 'cpu'];
+  
+          switch (lowerCaseCategory) {
+              case 'computadores':
+                  data = data.filter(p => computerTypes.includes((p.tipo || '').toLowerCase()));
+                  break;
+              case 'impresoras':
+                   data = data.filter(p => (p.tipo || '').toLowerCase().includes('impresora'));
+                   break;
+              case 'escáneres':
+                   data = data.filter(p => (p.tipo || '').toLowerCase().includes('escaner'));
+                   break;
+              case 'monitores':
+                   data = data.filter(p => (p.tipo || '').toLowerCase().includes('monitor'));
+                   break;
+          }
+      } else if (!categoryFilter) {
+        // Default view for general inventory: exclude telecomunicaciones
+        data = data.filter(item => item.category !== 'Telecomunicaciones');
+      }
+      return data;
+    }, [inventario, categoryFilter, categoryFilterState]);
+  
+    const table = useReactTable({
+      data: filteredData,
+      columns,
+      globalFilterFn: customGlobalFilterFn,
+      onSortingChange: setSorting,
+      onColumnFiltersChange: setColumnFilters,
+      getCoreRowModel: getCoreRowModel(),
+      getPaginationRowModel: getPaginationRowModel(),
+      getSortedRowModel: getSortedRowModel(),
+      getFilteredRowModel: getFilteredRowModel(),
+      onRowSelectionChange: setRowSelection,
+      onColumnVisibilityChange: setColumnVisibility,
+      onColumnOrderChange: setColumnOrder,
+      state: { sorting, columnFilters, rowSelection, columnVisibility, globalFilter: globalFilter, columnOrder },
+      onGlobalFilterChange: setGlobalFilter,
+    });
+  
+    const selectedRegional = table.getColumn('regional')?.getFilterValue() as string | undefined;
+  
+    useEffect(() => {
+      table.getColumn('ubicacion')?.setFilterValue(undefined);
+    }, [selectedRegional, table]);
+  
+    const uniqueRegionalesOptions = useMemo(() => {
+      const options = regions.flatMap(region => {
+        if (region.subRegions) {
+          return region.subRegions.map(sub => ({ label: sub.name, value: sub.name }));
+        }
+        if (region.slug !== 'general' && region.slug !== 'oficina-central' && region.slug !== 'bogota' ) {
+          return [{ label: region.name, value: region.name }];
+        }
+        return [];
+      }).flat();
+  
+      options.sort((a, b) => a.label.localeCompare(b.label));
+  
+      return [
+        { value: 'Todos', label: 'Todas las Regionales' },
+        ...options,
+      ];
+    }, []);
+  
+    const uniqueSedesOptions = useMemo(() => {
+      let municipios: string[] = [];
+  
+      const subregionMap: Record<string, string[]> = {
+          'BOLIVAR NORTE': bolivarNorteMunicipios,
+          'BOLIVAR CENTRO': bolivarCentroMunicipios,
+          'BOLIVAR SUR': bolivarSurMunicipios,
+          'ATLÁNTICO': atlanticoMunicipios,
+          'MAGDALENA': magdalenaMunicipios,
+          'SUCRE': sucreMunicipios,
+          'CÓRDOBA BAJO SINÚ': cordobaBajoSinuMunicipios,
+          'CÓRDOBA ALTO SINÚ': cordobaAltoSinuMunicipios,
+      };
+  
+      if (selectedRegional && selectedRegional !== 'Todos') {
+          const municipiosForRegion = subregionMap[selectedRegional.toUpperCase()];
+          if(municipiosForRegion) {
+              municipios = municipiosForRegion;
+          } else {
+              // Fallback for regions that are not subregions
+              municipios = sedes
+                  .filter(s => s.regional?.toUpperCase() === selectedRegional.toUpperCase())
+                  .map(s => s.municipio);
+          }
       } else {
-          toast({ title: "Error", description: result.error, variant: "destructive" });
+          municipios = [...new Set(sedes.map(s => s.municipio).filter(Boolean))];
+      }
+  
+      return [
+          { value: 'Todos', label: 'Todas las Sedes' },
+          ...[...new Set(municipios)].filter(Boolean).sort().map(m => ({ value: m, label: m }))
+      ];
+    }, [sedes, selectedRegional]);
+  
+    const handleClearFilters = () => {
+      setGlobalFilter('');
+      table.resetColumnFilters();
+    };
+  
+    const prepareDataForExport = (data: (InventarioEquipoData & { id: string })[]) => {
+        const mainMappings: Record<string, keyof InventarioEquipoData> = {
+            'Usuario': 'usuarioAsignado',
+            'Cedula': 'cedula',
+            'Correo Electronico Responsable': 'email',
+            'Regional': 'regional',
+            'Sede': 'ubicacion',
+            'Area': 'area',
+            'Tipo de Activo': 'tipo',
+            'Categoria': 'category',
+            'Nombre Equipo': 'nombreEquipo',
+            'Placa de Inventario': 'placa',
+            'No Serial': 'serial',
+            'Fabricante': 'marca',
+            'Modelo': 'modelo',
+            'Fecha Compra': 'fechaCompra',
+            'Garantia': 'fechaGarantia',
+            'Tamaño de Disco': 'discoDuro',
+            'Processor Type': 'processorType',
+            'Memoria': 'memoria',
+            'Sistema operativo': 'sistemaOperativo',
+            'IP': 'ip',
+            'Mac Addrress': 'macAddress',
+            'Observaciones': 'observaciones',
+            'Equipo Asociado': 'padreId',
+            'Ultimo login': 'ultimoLogin',
+            'Last Boot Time': 'ultimoArranque',
+            'Last Scan Time': 'ultimoEscaneo',
+            'Install Date': 'fechaInstalacion',
+            'Estado': 'estado',
+            'IMEI': 'imei',
+            'PIN': 'pin',
+            'Correo Asociado': 'correo_asociado'
+        };
+  
+        const dataToExport = data.map(equipo => {
+            const row: Record<string, any> = {};
+  
+            for (const header of mainHeadersOrdered) {
+                const key = mainMappings[header];
+                if (key) {
+                    let value = equipo[key];
+                    if ((key === 'fechaCompra' || key === 'fechaGarantia' || key === 'fechaInstalacion' || key === 'ultimoLogin' || key === 'ultimoArranque' || key === 'ultimoEscaneo') && value) {
+                        try {
+                            row[header] = format(new Date(value as string), 'yyyy-MM-dd');
+                        } catch {
+                            row[header] = value;
+                        }
+                    } else {
+                        row[header] = value || '';
+                    }
+                }
+            }
+  
+            const allPeripherals = equipo.dispositivosAdicionales || [];
+  
+            perifericosConfig.forEach(config => {
+                const periferico = allPeripherals.find(p => p.tipo?.trim().toLowerCase() === config.tipo.trim().toLowerCase());
+                Object.entries(config.headers).forEach(([header, key]) => {
+                    row[header] = periferico ? (periferico as any)[key] || '' : '';
+                });
+            });
+  
+            return row;
+        });
+  
+        return dataToExport;
+    };
+  
+    const { globalFilter: currentTableFilter, columnFilters: currentColumnFilters } = table.getState();
+    const isFiltered = !!currentTableFilter || currentColumnFilters.length > 0;
+    const selectedCount = Object.keys(rowSelection).length;
+  
+    const kpiStats = useMemo(() => {
+      const dataToCalculate = table.getFilteredRowModel().rows.map(row => row.original);
+      const total = dataToCalculate.length;
+      let asignados = 0;
+      let bodega = 0;
+      let mantenimiento = 0;
+  
+      dataToCalculate.forEach(item => {
+          const est = (item.estado || '').toUpperCase();
+  
+          if (est === 'ASIGNADO' || est === 'ACTIVO') {
+              asignados++;
+          } else if (est.includes('BODEGA')) {
+              bodega++;
+          } else if (est.includes('MANTENIMIENTO') || est.includes('REPARACION') || est.includes('EN REPARACIÓN')) {
+              mantenimiento++;
+          }
+      });
+  
+      return { total, asignados, bodega, enMantenimiento: mantenimiento };
+    }, [table.getFilteredRowModel().rows]);
+  
+    const kpiTotalDescription = isFiltered
+      ? `de ${inventario?.length || 0} activos en total`
+      : `${inventario?.length || 0} activos en total`;
+  
+    const handleDelete = async () => {
+      if (!itemToDelete) return;
+      setIsDeleting(true);
+      const result = await deleteInventarioEquipo(itemToDelete.id!);
+      if (result.success) {
+        toast({ title: "Éxito", description: "El equipo ha sido eliminado del inventario." });
+        refreshProducts();
+      } else {
+        toast({ title: "Error", description: result.error, variant: "destructive" });
       }
       setIsDeleting(false);
-      setIsMultiDeleteOpen(false);
-  };
-
-  const openNewModal = () => {
-    setEditingItem(null);
-    setIsFormModalOpen(true);
-  };
-
-  const handleFormSuccess = () => {
-    setIsFormModalOpen(false);
-    setEditingItem(null);
-    refreshProducts();
-  };
-
-  const handleExportCsv = () => {
-    const datos = table.getFilteredRowModel().rows.map(row => row.original);
-    if (datos.length === 0) {
-      const csv = Papa.unparse({
-          fields: allExportHeaders,
-          data: []
-      }, { delimiter: ";" });
-      const blob = new Blob([`\uFEFF${csv}`], { type: 'text/csv;charset=utf-8;' });
-      saveAs(blob, `inventario_plantilla_${new Date().toISOString().split('T')[0]}.csv`);
-      toast({ title: "Plantilla de inventario exportada", description: "El archivo contiene solo las cabeceras.", variant: "default" });
-      return;
-    }
-
-    const dataToExport = prepareDataForExport(datos);
-
-    const csv = Papa.unparse(dataToExport, {
-        columns: allExportHeaders,
-        delimiter: ";",
-        header: true,
-    });
-
-    const blob = new Blob([`\uFEFF${csv}`], { type: 'text/csv;charset=utf-8;' });
-    saveAs(blob, `inventario_export_${new Date().toISOString().split('T')[0]}.xlsx`);
-  };
-
-  const handleExportExcel = () => {
-    const datos = table.getFilteredRowModel().rows.map(row => row.original);
-    if (datos.length === 0) {
-        const worksheet = XLSX.utils.aoa_to_sheet([allExportHeaders]);
-        const workbook = XLSX.utils.book_new();
-        XLSX.utils.book_append_sheet(workbook, worksheet, "Inventario");
-        XLSX.writeFile(workbook, `inventario_plantilla_${new Date().toISOString().split('T')[0]}.xlsx`);
+      setItemToDelete(null);
+    };
+  
+    const confirmDeleteMultiple = async () => {
+        setIsDeleting(true);
+        const idsToDelete = table.getSelectedRowModel().rows.map(row => row.original.id);
+        const result = await deleteMultipleInventarioEquipos(idsToDelete);
+         if (result.success) {
+            toast({ title: "Éxito", description: `${result.deletedCount} equipos han sido eliminados.` });
+            refreshProducts();
+            setRowSelection({});
+        } else {
+            toast({ title: "Error", description: result.error, variant: "destructive" });
+        }
+        setIsDeleting(false);
+        setIsMultiDeleteOpen(false);
+    };
+  
+    const openNewModal = () => {
+      setEditingItem(null);
+      setIsFormModalOpen(true);
+    };
+  
+    const handleFormSuccess = () => {
+      setIsFormModalOpen(false);
+      setEditingItem(null);
+      refreshProducts();
+    };
+  
+    const handleExportCsv = () => {
+      const datos = table.getFilteredRowModel().rows.map(row => row.original);
+      if (datos.length === 0) {
+        const csv = Papa.unparse({
+            fields: allExportHeaders,
+            data: []
+        }, { delimiter: ";" });
+        const blob = new Blob([`\uFEFF${csv}`], { type: 'text/csv;charset=utf-8;' });
+        saveAs(blob, `inventario_plantilla_${new Date().toISOString().split('T')[0]}.csv`);
         toast({ title: "Plantilla de inventario exportada", description: "El archivo contiene solo las cabeceras.", variant: "default" });
         return;
-    }
-
-    const dataToExport = prepareDataForExport(datos);
-
-    const worksheet = XLSX.utils.json_to_sheet(dataToExport, { header: allExportHeaders });
-    const workbook = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(workbook, worksheet, "Inventario");
-    XLSX.writeFile(workbook, `inventario_export_${new Date().toISOString().split('T')[0]}.xlsx`);
-  };
-
-  const handleImportClick = () => {
-    fileInputRef.current?.click();
-  };
-
-  const handleJsonImportClick = () => {
-    jsonFileInputRef.current?.click();
-  };
-
-  const handleCsvImportClick = () => {
-    csvFileInputRef.current?.click();
-  };
-
-  const handleCsvFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (!file) return;
-
-    setImportFileName(file.name);
-    setIsImporting(true);
-    setImportProgress(0);
-    setImportStatusText('Leyendo archivo CSV...');
-
-    Papa.parse(file, {
-        header: true,
-        skipEmptyLines: true,
-        delimiter: ';',
-        complete: async (results) => {
-            try {
-                setImportStatusText(`Procesando ${results.data.length} filas...`);
-
-                const limpiar = (val: any): string | undefined => {
-                    if (!val || typeof val !== 'string' || val.trim() === '' || ['nan', 'ninguna', 'no tiene', 'n/a', 'ninguno'].includes(val.trim().toLowerCase())) return undefined;
-                    return val.trim();
-                };
-
-                const allItemsToUpload: InventarioEquipoData[] = [];
-                const allDocIds = new Set<string>();
-
-                for (const [index, row] of (results.data as any[]).entries()) {
-                    setImportProgress((index / results.data.length) * 50);
-
-                    const typedRow = row as Record<string, string>;
-
-                    // --- A. PROCESAR EQUIPO PADRE ---
-                    let serialPadre = limpiar(typedRow['No Serial']);
-                    let placaPadre = limpiar(typedRow['Placa de Inventario']);
-
-                    if (!serialPadre && !placaPadre) {
-                        console.warn(`⚠️ Fila ${index + 2} omitida: Se requiere 'No Serial' o 'Placa de Inventario'.`);
-                        continue;
-                    }
-
-                    const docIdPadre = (placaPadre || serialPadre)!.replace(/[^a-zA-Z0-9-_]/g, '').trim();
-                    if (!docIdPadre || allDocIds.has(docIdPadre)) {
-                        console.warn(`⚠️ Fila ${index + 2} omitida: ID de documento duplicado o inválido.`);
-                        continue;
-                    }
-                    allDocIds.add(docIdPadre);
-
-                    const dataPadre: InventarioEquipoData = {
-                        placa: placaPadre,
-                        serial: serialPadre,
-                        tipo: limpiar(typedRow['Tipo de Activo']) || 'Equipo Principal',
-                        nombreEquipo: limpiar(typedRow['Nombre']) || `${limpiar(typedRow['Tipo de Activo'])} ${limpiar(typedRow['Fabricante'])}`,
-                        marca: limpiar(typedRow['Fabricante']),
-                        modelo: limpiar(typedRow['Modelo']),
-                        usuarioAsignado: limpiar(typedRow['Usuario']),
-                        cedula: limpiar(typedRow['Cedula']),
-                        email: limpiar(typedRow['Correo Electronico Responsable']),
-                        regional: limpiar(typedRow['Regional']),
-                        ubicacion: limpiar(typedRow['Sede']),
-                        area: limpiar(typedRow['Area']),
-                        discoDuro: limpiar(typedRow['Tamaño de Disco']),
-                        processorType: limpiar(typedRow['Processor Type']),
-                        memoria: limpiar(typedRow['Memoria']),
-                        sistemaOperativo: limpiar(typedRow['Sistema operativo']),
-                        estado: 'ASIGNADO',
-                        padreId: null,
-                        createdAt: new Date(),
-                    };
-                    allItemsToUpload.push(dataPadre);
-
-                    // --- B. PROCESAR PERIFÉRICOS (HIJOS) ---
-                    for (const p of perifericosConfig) {
-                         const headers = p.headers as Record<string, keyof DispositivoAdicionalData>;
-                         const serialKey = Object.keys(headers).find(h => h.toLowerCase().includes('serial'))!;
-                         const modeloKey = Object.keys(headers).find(h => h.toLowerCase().includes('modelo') || h === 'Teléfono IP')!;
-                         const marcaKey = Object.keys(headers).find(h => h.toLowerCase().includes('marca'))!;
-                         const placaKey = Object.keys(headers).find(h => h.toLowerCase().includes('placa'))!;
-
-                         let serialHijo = limpiar(typedRow[serialKey]);
-                         let modeloHijo = limpiar(typedRow[modeloKey]);
-                         let placaHijo = limpiar(typedRow[placaKey]);
-
-                         if (serialHijo || placaHijo) {
-                            const docIdHijo = (placaHijo || serialHijo)!.replace(/[^a-zA-Z0-9-_]/g, '').trim();
-                            if (!docIdHijo || allDocIds.has(docIdHijo)) continue;
-                            allDocIds.add(docIdHijo);
-
-                            const dataHijo: InventarioEquipoData = {
-                                serial: serialHijo,
-                                placa: placaHijo,
-                                tipo: p.tipo,
-                                marca: limpiar(typedRow[marcaKey]),
-                                modelo: modeloHijo,
-                                nombreEquipo: `${p.tipo} ${limpiar(typedRow[marcaKey]) || ''}`.trim(),
-                                padreId: docIdPadre, // Vinculación clave
-                                estado: 'ASIGNADO',
-                                // Hereda datos del padre
-                                usuarioAsignado: dataPadre.usuarioAsignado,
-                                cedula: dataPadre.cedula,
-                                email: dataPadre.email,
-                                regional: dataPadre.regional,
-                                ubicacion: dataPadre.ubicacion,
-                                area: dataPadre.area,
-                                createdAt: new Date(),
-                            };
-                            allItemsToUpload.push(dataHijo);
-                         }
-                    }
-                }
-
-                setImportProgress(50);
-                setImportStatusText(`Enviando ${allItemsToUpload.length} registros a la base de datos...`);
-
-                const result = await importInventarioEquipos(allItemsToUpload);
-
-                if (result.success) {
-                    setImportProgress(100);
-                    setImportStatusText('¡Completado!');
-                    toast({ title: "Importación CSV Exitosa", description: `${result.updatedCount || 0} activos procesados. Omitidos: ${result.skippedCount || 0}.` });
-                    await refreshProducts();
-                    table.setPageIndex(0);
-                } else {
-                    throw new Error(result.error);
-                }
-
-            } catch (error: any) {
-                console.error("Error processing CSV data:", error);
-                toast({ title: "Error de Procesamiento", description: error.message, variant: "destructive" });
-            } finally {
-                setTimeout(() => setIsImporting(false), 2000);
-                if (event.target) event.target.value = '';
-            }
-        },
-        error: (error: Error) => {
-            toast({ title: "Error al leer archivo CSV", description: error.message, variant: "destructive" });
-            setIsImporting(false);
-        }
-    });
-  };
-
-  const handleJsonFileChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (!file) return;
-
-    setJsonImportFileName(file.name);
-    setIsJsonImporting(true);
-    setJsonImportProgress(0);
-    setImportStatusText('Leyendo archivo JSON...');
-
-    const reader = new FileReader();
-    reader.onload = async (evt) => {
-        try {
-            const fileContent = evt.target!.result as string;
-            const items = JSON.parse(fileContent);
-
-            if (!Array.isArray(items)) {
-                throw new Error("El archivo JSON debe contener un array de objetos.");
-            }
-
-            setJsonImportProgress(25);
-            setImportStatusText(`Enviando ${items.length} documentos...`);
-
-            const batchSize = 400;
-            let total = 0;
-
-            for (let i = 0; i < items.length; i += batchSize) {
-                const chunk = items.slice(i, i + batchSize);
-                const batch = writeBatch(db);
-
-                chunk.forEach((item: any) => {
-                    if (item.collection && item.docId && item.data) {
-                        const docRef = doc(db, item.collection, item.docId);
-                        batch.set(docRef, item.data);
-                    }
-                });
-
-                await batch.commit();
-                total += chunk.length;
-                setJsonImportProgress(25 + (total / items.length) * 75);
-                setImportStatusText(`Subidos ${total} de ${items.length} documentos...`);
-            }
-
-            setJsonImportProgress(100);
-            setImportStatusText('¡Completado!');
-            toast({ title: "Importación JSON Exitosa", description: `${total} documentos fueron procesados.` });
-            await refreshProducts();
-
-        } catch (error: any) {
-            console.error("Error importing JSON:", error);
-            toast({ title: "Error de Importación JSON", description: error.message, variant: "destructive" });
-        } finally {
-            setTimeout(() => setIsJsonImporting(false), 2000);
-            if (event.target) event.target.value = '';
+      }
+  
+      const dataToExport = prepareDataForExport(datos);
+  
+      const csv = Papa.unparse(dataToExport, {
+          columns: allExportHeaders,
+          delimiter: ";",
+          header: true,
+      });
+  
+      const blob = new Blob([`\uFEFF${csv}`], { type: 'text/csv;charset=utf-8;' });
+      saveAs(blob, `inventario_export_${new Date().toISOString().split('T')[0]}.xlsx`);
+    };
+  
+    const handleExportExcel = () => {
+      const datos = table.getFilteredRowModel().rows.map(row => row.original);
+      if (datos.length === 0) {
+          const worksheet = XLSX.utils.aoa_to_sheet([allExportHeaders]);
+          const workbook = XLSX.utils.book_new();
+          XLSX.utils.book_append_sheet(workbook, worksheet, "Inventario");
+          XLSX.writeFile(workbook, `inventario_plantilla_${new Date().toISOString().split('T')[0]}.xlsx`);
+          toast({ title: "Plantilla de inventario exportada", description: "El archivo contiene solo las cabeceras.", variant: "default" });
+          return;
+      }
+  
+      const dataToExport = prepareDataForExport(datos);
+  
+      const worksheet = XLSX.utils.json_to_sheet(dataToExport, { header: allExportHeaders });
+      const workbook = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(workbook, worksheet, "Inventario");
+      XLSX.writeFile(workbook, `inventario_export_${new Date().toISOString().split('T')[0]}.xlsx`);
+    };
+  
+    const handleImportClick = () => {
+      fileInputRef.current?.click();
+    };
+  
+    const handleJsonImportClick = () => {
+      jsonFileInputRef.current?.click();
+    };
+  
+    const handleCsvImportClick = () => {
+      csvFileInputRef.current?.click();
+    };
+  
+    const handleCsvFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+      const file = event.target.files?.[0];
+      if (!file) return;
+  
+      setImportFileName(file.name);
+      setIsImporting(true);
+      setImportProgress(0);
+      setImportStatusText('Leyendo archivo CSV...');
+  
+      Papa.parse(file, {
+          header: true,
+          skipEmptyLines: true,
+          delimiter: ';',
+          complete: async (results) => {
+              try {
+                  setImportStatusText(`Procesando ${results.data.length} filas...`);
+  
+                  const limpiar = (val: any): string | undefined => {
+                      if (!val || typeof val !== 'string' || val.trim() === '' || ['nan', 'ninguna', 'no tiene', 'n/a', 'ninguno'].includes(val.trim().toLowerCase())) return undefined;
+                      return val.trim();
+                  };
+  
+                  const allItemsToUpload: InventarioEquipoData[] = [];
+                  const allDocIds = new Set<string>();
+  
+                  for (const [index, row] of (results.data as any[]).entries()) {
+                      setImportProgress((index / results.data.length) * 50);
+  
+                      const typedRow = row as Record<string, string>;
+  
+                      // --- A. PROCESAR EQUIPO PADRE ---
+                      let serialPadre = limpiar(typedRow['No Serial']);
+                      let placaPadre = limpiar(typedRow['Placa de Inventario']);
+  
+                      if (!serialPadre && !placaPadre) {
+                          console.warn(`⚠️ Fila ${index + 2} omitida: Se requiere 'No Serial' o 'Placa de Inventario'.`);
+                          continue;
+                      }
+  
+                      const docIdPadre = (placaPadre || serialPadre)!.replace(/[^a-zA-Z0-9-_]/g, '').trim();
+                      if (!docIdPadre || allDocIds.has(docIdPadre)) {
+                          console.warn(`⚠️ Fila ${index + 2} omitida: ID de documento duplicado o inválido.`);
+                          continue;
+                      }
+                      allDocIds.add(docIdPadre);
+  
+                      const dataPadre: InventarioEquipoData = {
+                          placa: placaPadre,
+                          serial: serialPadre,
+                          tipo: limpiar(typedRow['Tipo de Activo']) || 'Equipo Principal',
+                          nombreEquipo: limpiar(typedRow['Nombre']) || `${limpiar(typedRow['Tipo de Activo'])} ${limpiar(typedRow['Fabricante'])}`,
+                          marca: limpiar(typedRow['Fabricante']),
+                          modelo: limpiar(typedRow['Modelo']),
+                          usuarioAsignado: limpiar(typedRow['Usuario']),
+                          cedula: limpiar(typedRow['Cedula']),
+                          email: limpiar(typedRow['Correo Electronico Responsable']),
+                          regional: limpiar(typedRow['Regional']),
+                          ubicacion: limpiar(typedRow['Sede']),
+                          area: limpiar(typedRow['Area']),
+                          discoDuro: limpiar(typedRow['Tamaño de Disco']),
+                          processorType: limpiar(typedRow['Processor Type']),
+                          memoria: limpiar(typedRow['Memoria']),
+                          sistemaOperativo: limpiar(typedRow['Sistema operativo']),
+                          estado: 'ASIGNADO',
+                          padreId: null,
+                          createdAt: new Date(),
+                      };
+                      allItemsToUpload.push(dataPadre);
+  
+                      // --- B. PROCESAR PERIFÉRICOS (HIJOS) ---
+                      for (const p of perifericosConfig) {
+                           const headers = p.headers as Record<string, keyof DispositivoAdicionalData>;
+                           const serialKey = Object.keys(headers).find(h => h.toLowerCase().includes('serial'))!;
+                           const modeloKey = Object.keys(headers).find(h => h.toLowerCase().includes('modelo') || h === 'Teléfono IP')!;
+                           const marcaKey = Object.keys(headers).find(h => h.toLowerCase().includes('marca'))!;
+                           const placaKey = Object.keys(headers).find(h => h.toLowerCase().includes('placa'))!;
+  
+                           let serialHijo = limpiar(typedRow[serialKey]);
+                           let modeloHijo = limpiar(typedRow[modeloKey]);
+                           let placaHijo = limpiar(typedRow[placaKey]);
+  
+                           if (serialHijo || placaHijo) {
+                              const docIdHijo = (placaHijo || serialHijo)!.replace(/[^a-zA-Z0-9-_]/g, '').trim();
+                              if (!docIdHijo || allDocIds.has(docIdHijo)) continue;
+                              allDocIds.add(docIdHijo);
+  
+                              const dataHijo: InventarioEquipoData = {
+                                  serial: serialHijo,
+                                  placa: placaHijo,
+                                  tipo: p.tipo,
+                                  marca: limpiar(typedRow[marcaKey]),
+                                  modelo: modeloHijo,
+                                  nombreEquipo: `${p.tipo} ${limpiar(typedRow[marcaKey]) || ''}`.trim(),
+                                  padreId: docIdPadre, // Vinculación clave
+                                  estado: 'ASIGNADO',
+                                  // Hereda datos del padre
+                                  usuarioAsignado: dataPadre.usuarioAsignado,
+                                  cedula: dataPadre.cedula,
+                                  email: dataPadre.email,
+                                  regional: dataPadre.regional,
+                                  ubicacion: dataPadre.ubicacion,
+                                  area: dataPadre.area,
+                                  createdAt: new Date(),
+                              };
+                              allItemsToUpload.push(dataHijo);
+                           }
+                      }
+                  }
+  
+                  setImportProgress(50);
+                  setImportStatusText(`Enviando ${allItemsToUpload.length} registros a la base de datos...`);
+  
+                  const result = await importInventarioEquipos(allItemsToUpload);
+  
+                  if (result.success) {
+                      setImportProgress(100);
+                      setImportStatusText('¡Completado!');
+                      toast({ title: "Importación CSV Exitosa", description: `${result.updatedCount || 0} activos procesados. Omitidos: ${result.skippedCount || 0}.` });
+                      await refreshProducts();
+                      table.setPageIndex(0);
+                  } else {
+                      throw new Error(result.error);
+                  }
+  
+              } catch (error: any) {
+                  console.error("Error processing CSV data:", error);
+                  toast({ title: "Error de Procesamiento", description: error.message, variant: "destructive" });
+              } finally {
+                  setTimeout(() => setIsImporting(false), 2000);
+                  if (event.target) event.target.value = '';
+              }
+          },
+          error: (error: Error) => {
+              toast({ title: "Error al leer archivo CSV", description: error.message, variant: "destructive" });
+              setIsImporting(false);
+          }
+      });
+    };
+  
+    const handleJsonFileChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
+      const file = event.target.files?.[0];
+      if (!file) return;
+  
+      setJsonImportFileName(file.name);
+      setIsJsonImporting(true);
+      setJsonImportProgress(0);
+      setImportStatusText('Leyendo archivo JSON...');
+  
+      const reader = new FileReader();
+      reader.onload = async (evt) => {
+          try {
+              const fileContent = evt.target!.result as string;
+              const items = JSON.parse(fileContent);
+  
+              if (!Array.isArray(items)) {
+                  throw new Error("El archivo JSON debe contener un array de objetos.");
+              }
+  
+              setJsonImportProgress(25);
+              setImportStatusText(`Enviando ${items.length} documentos...`);
+  
+              const batchSize = 400;
+              let total = 0;
+  
+              for (let i = 0; i < items.length; i += batchSize) {
+                  const chunk = items.slice(i, i + batchSize);
+                  const batch = writeBatch(db);
+  
+                  chunk.forEach((item: any) => {
+                      if (item.collection && item.docId && item.data) {
+                          const docRef = doc(db, item.collection, item.docId);
+                          batch.set(docRef, item.data);
+                      }
+                  });
+  
+                  await batch.commit();
+                  total += chunk.length;
+                  setJsonImportProgress(25 + (total / items.length) * 75);
+                  setImportStatusText(`Subidos ${total} de ${items.length} documentos...`);
+              }
+  
+              setJsonImportProgress(100);
+              setImportStatusText('¡Completado!');
+              toast({ title: "Importación JSON Exitosa", description: `${total} documentos fueron procesados.` });
+              await refreshProducts();
+  
+          } catch (error: any) {
+              console.error("Error importing JSON:", error);
+              toast({ title: "Error de Importación JSON", description: error.message, variant: "destructive" });
+          } finally {
+              setTimeout(() => setIsJsonImporting(false), 2000);
+              if (event.target) event.target.value = '';
+          }
+      };
+      reader.readAsText(file);
+    };
+  
+    const handleSedeClick = (sede: string) => {
+      setGlobalFilter(sede);
+      setViewMode('grid');
+    };
+  
+    const handleScan = (code: string) => {
+      setGlobalFilter(code);
+      setIsScannerOpen(false);
+      toast({ title: "Código Escaneado", description: `Buscando activo con serial/placa: ${code}`});
+    };
+  
+    const handleSaveActa = async (data: ActaData, status: 'Borrador' | 'Finalizado') => {
+        setIsSavingActa(true);
+        const result = await saveActa(data);
+        setIsSavingActa(false);
+        if(result.id) {
+            toast({ title: `Acta ${status === 'Borrador' ? 'guardada como borrador' : 'finalizada'}`, description: 'El acta se ha creado exitosamente.' });
+            setIsActaFormOpen(false);
+            onSuccess(); // Refresh parent
+        } else {
+            toast({ title: "Error", description: result.error || 'No se pudo guardar el acta.', variant: 'destructive' });
         }
     };
-    reader.readAsText(file);
-  };
-
-  const handleSedeClick = (sede: string) => {
-    setGlobalFilter(sede);
-    setViewMode('grid');
-  };
-
-  const handleScan = (code: string) => {
-    setGlobalFilter(code);
-    setIsScannerOpen(false);
-    toast({ title: "Código Escaneado", description: `Buscando activo con serial/placa: ${code}`});
-  };
-
-  const handleSaveActa = async (data: ActaData, status: 'Borrador' | 'Finalizado') => {
-      setIsSavingActa(true);
-      const result = await saveActa(data);
-      setIsSavingActa(false);
-      if(result.id) {
-          toast({ title: `Acta ${status === 'Borrador' ? 'guardada como borrador' : 'finalizada'}`, description: 'El acta se ha creado exitosamente.' });
-          setIsActaFormOpen(false);
-          onSuccess(); // Refresh parent
-      } else {
-          toast({ title: "Error", description: result.error || 'No se pudo guardar el acta.', variant: 'destructive' });
+  
+    const sensors = useSensors(
+      useSensor(PointerSensor),
+      useSensor(KeyboardSensor, {
+        coordinateGetter: sortableKeyboardCoordinates,
+      })
+    );
+  
+    function handleDragEnd(event: DragEndEvent) {
+      const { active, over } = event;
+      if (active && over && active.id !== over.id) {
+        setColumnOrder((currentOrder) => {
+          const oldIndex = currentOrder.indexOf(active.id as string);
+          const newIndex = currentOrder.indexOf(over.id as string);
+          return arrayMove(currentOrder, oldIndex, newIndex);
+        });
       }
-  };
-
-  const sensors = useSensors(
-    useSensor(PointerSensor),
-    useSensor(KeyboardSensor, {
-      coordinateGetter: sortableKeyboardCoordinates,
-    })
-  );
-
-  function handleDragEnd(event: DragEndEvent) {
-    const { active, over } = event;
-    if (active && over && active.id !== over.id) {
-      setColumnOrder((currentOrder) => {
-        const oldIndex = currentOrder.indexOf(active.id as string);
-        const newIndex = currentOrder.indexOf(over.id as string);
-        return arrayMove(currentOrder, oldIndex, newIndex);
-      });
     }
-  }
-
-  const onSuccess = useCallback(() => {
-    refreshProducts();
-    handleOpenModal(null);
-  }, [refreshProducts, handleOpenModal]);
-
-  return (
-    <div className="flex h-full overflow-hidden">
-        <div className={cn("flex-grow p-6 overflow-y-auto transition-all duration-300 ease-in-out", selectedItem ? "pr-0" : "pr-6")}>
-          <PageHeader
-              title={t(pageTitle || 'general_inventory_title' as any)}
-              description={t(pageDescription || 'general_inventory_description' as any)}
-          >
-            <div className="flex items-center gap-2">
-                <Button size="sm" onClick={() => openNewModal()}>
-                    <PlusCircle className="mr-2 h-4 w-4"/>
-                    {t('new_equipment')}
-                </Button>
-            </div>
-          </PageHeader>
-          <Tabs defaultValue="grid" value={viewMode} onValueChange={(value) => setViewMode(value as any)}>
-              <div className="toolbar-container sticky top-0 z-10 bg-background/95 backdrop-blur-sm -mx-6 px-6 py-4 mb-4 flex flex-col md:flex-row gap-4 items-center border-b">
-                <div className="relative flex-grow">
-                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
-                    <Input id="txtBuscador" className="pl-10 h-12 w-full" placeholder="Buscar por Serial, Placa, Responsable o Modelo..." value={globalFilter} onChange={(e) => setGlobalFilter(e.target.value)} />
-                    <Button variant="ghost" size="icon" className="absolute right-2 top-1/2 -translate-y-1/2" onClick={() => setIsScannerOpen(true)}><BarcodeIcon className="h-5 w-5"/></Button>
-                </div>
-                 <TabsList>
-                    <TabsTrigger value="grid"><LayoutGrid className="h-4 w-4" /></TabsTrigger>
-                    <TabsTrigger value="table"><List className="h-4 w-4" /></TabsTrigger>
-                    <TabsTrigger value="schedule">
-                        <Calendar className="h-4 w-4" />
-                        {overdueMaintenance.length > 0 && <span className="relative flex h-2 w-2 ml-1.5"><span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span><span className="relative inline-flex rounded-full h-2 w-2 bg-red-500"></span></span>}
-                    </TabsTrigger>
-                </TabsList>
-                <div className="flex flex-col sm:flex-row items-center gap-2">
-                    <Button onClick={handleClearFilters} variant="secondary" className="h-12">Limpiar Filtros</Button>
-                </div>
+  
+    const onSuccess = useCallback(() => {
+      refreshProducts();
+      handleOpenModal(null);
+    }, [refreshProducts, handleOpenModal]);
+  
+    return (
+      <div className="flex h-full overflow-hidden">
+          <div className={cn("flex-grow p-6 overflow-y-auto transition-all duration-300 ease-in-out", selectedItem ? "pr-0" : "pr-6")}>
+            <PageHeader
+                title={t(pageTitle || 'general_inventory_title' as any)}
+                description={t(pageDescription || 'general_inventory_description' as any)}
+            >
+              <div className="flex items-center gap-2">
+                  <Button size="sm" onClick={() => openNewModal()}>
+                      <PlusCircle className="mr-2 h-4 w-4"/>
+                      {t('new_equipment')}
+                  </Button>
               </div>
-               <div className="mb-4">
-                 <div className="flex items-center gap-2 mb-4">
-                     <Select onValueChange={(value) => table.getColumn('estado')?.setFilterValue(value === 'Todos' ? undefined : value)}><SelectTrigger className="h-9 w-auto min-w-[150px]"><SelectValue placeholder="📋 Todos los Estados" /></SelectTrigger><SelectContent>{uniqueEstados.map(s => <SelectItem key={s} value={s}>{s === 'Todos' ? '📋 Todos los Estados' : (t((s?.toLowerCase() || '') as any) || s)}</SelectItem>)}</SelectContent></Select>
-                    <Select onValueChange={(value) => table.getColumn('regional')?.setFilterValue(value === 'Todos' ? undefined : value)}><SelectTrigger className="h-9 w-auto min-w-[180px]"><SelectValue placeholder="🌍 Todas las Regionales" /></SelectTrigger><SelectContent>{uniqueRegionalesOptions.map(r => <SelectItem key={r.value} value={r.value}>{r.label}</SelectItem>)}</SelectContent></Select>
-                    <Select onValueChange={(value) => table.getColumn('ubicacion')?.setFilterValue(value === 'Todos' ? undefined : value)} disabled={!selectedRegional}><SelectTrigger className="h-9 w-auto min-w-[180px]"><SelectValue placeholder="📍 Todas las Sedes" /></SelectTrigger><SelectContent><ScrollArea className="h-60">{uniqueSedesOptions.map(s => <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>)}</ScrollArea></SelectContent></Select>
-                     {!categoryFilter && (
-                      <Select onValueChange={setCategoryFilterState} value={categoryFilterState}>
-                          <SelectTrigger className="h-9 flex-1 min-w-[150px]"><SelectValue placeholder="Categoría"/></SelectTrigger>
-                          <SelectContent>
-                              <SelectItem value="Todos">Todos los Equipos</SelectItem>
-                              <SelectItem value="Computadores">Computadores</SelectItem>
-                              <SelectItem value="Impresoras">Impresoras</SelectItem>
-                              <SelectItem value="Escáneres">Escáneres</SelectItem>
-                              <SelectItem value="Monitores">Monitores</SelectItem>
-                          </SelectContent>
-                      </Select>
-                    )}
-                 </div>
-                 <div className="kpi-grid">
-                    <KpiCard title="Total" value={kpiStats.total} description={kpiTotalDescription} icon={Boxes} colorClass="text-blue-500" />
-                    <KpiCard title="Asignados" value={kpiStats.asignados} icon={User} colorClass="text-green-500" />
-                    <KpiCard title="En Bodega" value={kpiStats.bodega} icon={Package} colorClass="text-gray-500" />
-                    <KpiCard title="En Taller" value={kpiStats.enMantenimiento} icon={Wrench} colorClass="text-orange-500" />
-                 </div>
-              </div>
-              <TabsContent value="grid">
-                 {inventoryLoading ? <div className="loader-container"><div className="spinner"></div></div> : (
-                  <>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-4">
-                        {table.getRowModel().rows.length > 0 ? (
-                            table.getRowModel().rows.map(row => (
-                                <EquipoCard key={row.id} equipo={row.original} onSelect={() => handleOpenModal(row.original)} />
-                            ))
-                        ) : (
-                          <EmptyState onClearFilters={handleClearFilters} />
-                        )}
-                    </div>
-                    <CardFooter className="sticky bottom-0 bg-background/80 backdrop-blur-sm flex items-center justify-between py-2 border-t mt-4 -mx-6 -mb-6 px-6">
-                      <div className="text-xs text-muted-foreground">{t('selected_rows', table.getFilteredSelectedRowModel().rows.length, table.getFilteredRowModel().rows.length)}</div>
-                      <div className="flex items-center space-x-2">
-                          <Select value={`${table.getState().pagination.pageSize}`} onValueChange={(value) => { table.setPageSize(Number(value)) }}><SelectTrigger className="h-8 w-[70px] text-xs"><SelectValue placeholder={table.getState().pagination.pageSize} /></SelectTrigger><SelectContent side="top">{[10, 25, 50, 100, 500, 1000].map(pageSize => (<SelectItem key={pageSize} value={`${pageSize}`}>{pageSize}</SelectItem>))}</SelectContent></Select>
-                          <p className="text-xs">{t('page_x_of_y', table.getState().pagination.pageIndex + 1, table.getPageCount())}</p>
-                          <Button variant="outline" size="sm" onClick={() => table.previousPage()} disabled={!table.getCanPreviousPage()}>{t('previous')}</Button>
-                          <Button variant="outline" size="sm" onClick={() => table.nextPage()} disabled={!table.getCanNextPage()}>{t('next')}</Button>
-                      </div>
-                    </CardFooter>
-                  </>
-                )}
-              </TabsContent>
-              <TabsContent value="table">
-                  <Card>
-                       <div className="p-4 border-b">
-                            <div className="flex flex-col sm:flex-row gap-2">
-                                <div className="ml-auto flex items-center">
-                                    <DataTableViewOptions table={table} />
-                                </div>
-                            </div>
-                         </div>
-                      <CardContent className="p-0">
-                        <div className="table-responsive">
-                            <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
-                                <Table className="text-xs">
-                                    <TableHeader className="sticky top-0 bg-background z-10">
-                                        {table.getHeaderGroups().map(headerGroup => (
-                                            <TableRow key={headerGroup.id}>
-                                                <SortableContext items={columnOrder} strategy={horizontalListSortingStrategy}>
-                                                    {headerGroup.headers.map(header => (
-                                                        <DraggableColumnHeader key={header.id} header={header} />
-                                                    ))}
-                                                </SortableContext>
-                                            </TableRow>
-                                        ))}
-                                    </TableHeader>
-                                    <TableBody>
-                                        {inventoryLoading ? (
-                                            <TableRow>
-                                              <TableCell colSpan={columns.length} className="h-24 text-center">
-                                                <div className="loader-container"><div className="spinner"></div></div>
-                                              </TableCell>
-                                            </TableRow>
-                                        ) : table.getRowModel().rows.length > 0 ? (
-                                            table.getRowModel().rows.map(row => (
-                                                <TableRow key={row.id} data-state={row.getIsSelected() && "selected"} onClick={() => handleOpenModal(row.original)} className="cursor-pointer h-12">
-                                                    {row.getVisibleCells().map(cell => (
-                                                        <TableCell key={cell.id} className="px-2 py-1">{flexRender(cell.column.columnDef.cell, cell.getContext())}</TableCell>
-                                                    ))}
-                                                </TableRow>
-                                            ))
-                                        ) : (
-                                            <TableRow>
-                                                <TableCell colSpan={columns.length} className="h-64">
-                                                    <EmptyState onClearFilters={handleClearFilters} />
-                                                </TableCell>
-                                            </TableRow>
-                                        )}
-                                    </TableBody>
-                                </Table>
-                            </DndContext>
-                          </div>
-                      </CardContent>
-                      <CardFooter className="sticky bottom-0 bg-card z-10 flex items-center justify-between py-2 border-t">
-                            <div className="text-xs text-muted-foreground">{t('selected_rows', table.getFilteredSelectedRowModel().rows.length, table.getFilteredRowModel().rows.length)}</div>
-                            <div className="flex items-center space-x-2">
-                                <Select value={`${table.getState().pagination.pageSize}`} onValueChange={(value) => { table.setPageSize(Number(value)) }}><SelectTrigger className="h-8 w-[70px] text-xs"><SelectValue placeholder={table.getState().pagination.pageSize} /></SelectTrigger><SelectContent side="top">{[10, 25, 50, 100, 500, 1000].map(pageSize => (<SelectItem key={pageSize} value={`${pageSize}`}>{pageSize}</SelectItem>))}</SelectContent></Select>
-                                <p className="text-xs">{t('page_x_of_y', table.getState().pagination.pageIndex + 1, table.getPageCount())}</p>
-                                <Button variant="outline" size="sm" onClick={() => table.previousPage()} disabled={!table.getCanPreviousPage()}>{t('previous')}</Button>
-                                <Button variant="outline" size="sm" onClick={() => table.nextPage()} disabled={!table.getCanNextPage()}>{t('next')}</Button>
-                            </div>
-                      </CardFooter>
-                  </Card>
-              </TabsContent>
-               <TabsContent value="schedule" className="mt-4 space-y-4">
-                   <div className="flex justify-end">
-                      <Dialog open={isScheduleModalOpen} onOpenChange={setIsScheduleModalOpen}>
-                        <DialogTrigger asChild>
-                            <Button>
-                                <PlusCircle className="mr-2 h-4 w-4" /> Programar Nueva Visita
-                            </Button>
-                        </DialogTrigger>
-                        <DialogContent className="max-w-2xl">
-                            <DialogHeader>
-                                <DialogTitle>Programar Visita de Mantenimiento</DialogTitle>
-                                <DialogDescription>Define los detalles de la visita para añadirla al cronograma.</DialogDescription>
-                            </DialogHeader>
-                            <ScheduleVisitForm onSuccess={() => { setIsScheduleModalOpen(false); fetchSchedule(); }} />
-                        </DialogContent>
-                      </Dialog>
+            </PageHeader>
+            <Tabs defaultValue="grid" value={viewMode} onValueChange={(value) => setViewMode(value as any)}>
+                <div className="toolbar-container sticky top-0 z-10 bg-background/95 backdrop-blur-sm -mx-6 px-6 py-4 mb-4 flex flex-col md:flex-row gap-4 items-center border-b">
+                  <div className="relative flex-grow">
+                      <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
+                      <Input id="txtBuscador" className="pl-10 h-12 w-full" placeholder="Buscar por Serial, Placa, Responsable o Modelo..." value={globalFilter} onChange={(e) => setGlobalFilter(e.target.value)} />
+                      <Button variant="ghost" size="icon" className="absolute right-2 top-1/2 -translate-y-1/2" onClick={() => setIsScannerOpen(true)}><BarcodeIcon className="h-5 w-5"/></Button>
                   </div>
-                  <MaintenanceSchedule
-                    equipos={inventario || []}
-                    onSedeClick={handleSedeClick}
-                    onVisitClick={handleOpenVisitManager}
-                    panicMode={panicMode}
-                    overdueItems={overdueMaintenance.map(item => item.id)}
-                    scheduledVisits={scheduledVisits}
-                    loadingSchedule={loadingSchedule}
+                   <TabsList>
+                      <TabsTrigger value="grid"><LayoutGrid className="h-4 w-4" /></TabsTrigger>
+                      <TabsTrigger value="table"><List className="h-4 w-4" /></TabsTrigger>
+                      <TabsTrigger value="schedule">
+                          <Calendar className="h-4 w-4" />
+                          {overdueMaintenance.length > 0 && <span className="relative flex h-2 w-2 ml-1.5"><span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span><span className="relative inline-flex rounded-full h-2 w-2 bg-red-500"></span></span>}
+                      </TabsTrigger>
+                  </TabsList>
+                  <div className="flex flex-col sm:flex-row items-center gap-2">
+                      <Button onClick={handleClearFilters} variant="secondary" className="h-12">Limpiar Filtros</Button>
+                  </div>
+                </div>
+                 <div className="mb-4">
+                   <div className="flex items-center gap-2 mb-4">
+                       <Select onValueChange={(value) => table.getColumn('estado')?.setFilterValue(value === 'Todos' ? undefined : value)}><SelectTrigger className="h-9 w-auto min-w-[150px]"><SelectValue placeholder="📋 Todos los Estados" /></SelectTrigger><SelectContent>{uniqueEstados.map(s => <SelectItem key={s} value={s}>{s === 'Todos' ? '📋 Todos los Estados' : (t((s?.toLowerCase() || '') as any) || s)}</SelectItem>)}</SelectContent></Select>
+                      <Select onValueChange={(value) => table.getColumn('regional')?.setFilterValue(value === 'Todos' ? undefined : value)}><SelectTrigger className="h-9 w-auto min-w-[180px]"><SelectValue placeholder="🌍 Todas las Regionales" /></SelectTrigger><SelectContent>{uniqueRegionalesOptions.map(r => <SelectItem key={r.value} value={r.value}>{r.label}</SelectItem>)}</SelectContent></Select>
+                      <Select onValueChange={(value) => table.getColumn('ubicacion')?.setFilterValue(value === 'Todos' ? undefined : value)} disabled={!selectedRegional}><SelectTrigger className="h-9 w-auto min-w-[180px]"><SelectValue placeholder="📍 Todas las Sedes" /></SelectTrigger><SelectContent><ScrollArea className="h-60">{uniqueSedesOptions.map(s => <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>)}</ScrollArea></SelectContent></Select>
+                       {!categoryFilter && (
+                        <Select onValueChange={setCategoryFilterState} value={categoryFilterState}>
+                            <SelectTrigger className="h-9 flex-1 min-w-[150px]"><SelectValue placeholder="Categoría"/></SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="Todos">Todos los Equipos</SelectItem>
+                                <SelectItem value="Computadores">Computadores</SelectItem>
+                                <SelectItem value="Impresoras">Impresoras</SelectItem>
+                                <SelectItem value="Escáneres">Escáneres</SelectItem>
+                                <SelectItem value="Monitores">Monitores</SelectItem>
+                            </SelectContent>
+                        </Select>
+                      )}
+                   </div>
+                   <div className="kpi-grid">
+                      <KpiCard title="Total" value={kpiStats.total} description={kpiTotalDescription} icon={Boxes} colorClass="text-blue-500" />
+                      <KpiCard title="Asignados" value={kpiStats.asignados} icon={User} colorClass="text-green-500" />
+                      <KpiCard title="En Bodega" value={kpiStats.bodega} icon={Package} colorClass="text-gray-500" />
+                      <KpiCard title="En Taller" value={kpiStats.enMantenimiento} icon={Wrench} colorClass="text-orange-500" />
+                   </div>
+                </div>
+                <TabsContent value="grid">
+                   {inventoryLoading ? <div className="loader-container"><div className="spinner"></div></div> : (
+                    <>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-4">
+                          {table.getRowModel().rows.length > 0 ? (
+                              table.getRowModel().rows.map(row => (
+                                  <EquipoCard key={row.id} equipo={row.original} onSelect={() => handleOpenModal(row.original)} />
+                              ))
+                          ) : (
+                            <EmptyState onClearFilters={handleClearFilters} />
+                          )}
+                      </div>
+                      <CardFooter className="sticky bottom-0 bg-background/80 backdrop-blur-sm flex items-center justify-between py-2 border-t mt-4 -mx-6 -mb-6 px-6">
+                        <div className="text-xs text-muted-foreground">{t('selected_rows', table.getFilteredSelectedRowModel().rows.length, table.getFilteredRowModel().rows.length)}</div>
+                        <div className="flex items-center space-x-2">
+                            <Select value={`${table.getState().pagination.pageSize}`} onValueChange={(value) => { table.setPageSize(Number(value)) }}><SelectTrigger className="h-8 w-[70px] text-xs"><SelectValue placeholder={table.getState().pagination.pageSize} /></SelectTrigger><SelectContent side="top">{[10, 25, 50, 100, 500, 1000].map(pageSize => (<SelectItem key={pageSize} value={`${pageSize}`}>{pageSize}</SelectItem>))}</SelectContent></Select>
+                            <p className="text-xs">{t('page_x_of_y', table.getState().pagination.pageIndex + 1, table.getPageCount())}</p>
+                            <Button variant="outline" size="sm" onClick={() => table.previousPage()} disabled={!table.getCanPreviousPage()}>{t('previous')}</Button>
+                            <Button variant="outline" size="sm" onClick={() => table.nextPage()} disabled={!table.getCanNextPage()}>{t('next')}</Button>
+                        </div>
+                      </CardFooter>
+                    </>
+                  )}
+                </TabsContent>
+                <TabsContent value="table">
+                    <Card>
+                         <div className="p-4 border-b">
+                              <div className="flex flex-col sm:flex-row gap-2">
+                                  <div className="ml-auto flex items-center">
+                                      <DataTableViewOptions table={table} />
+                                  </div>
+                              </div>
+                           </div>
+                        <CardContent className="p-0">
+                          <div className="table-responsive">
+                              <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
+                                  <Table className="text-xs">
+                                      <TableHeader className="sticky top-0 bg-background z-10">
+                                          {table.getHeaderGroups().map(headerGroup => (
+                                              <TableRow key={headerGroup.id}>
+                                                  <SortableContext items={columnOrder} strategy={horizontalListSortingStrategy}>
+                                                      {headerGroup.headers.map(header => (
+                                                          <DraggableColumnHeader key={header.id} header={header} />
+                                                      ))}
+                                                  </SortableContext>
+                                              </TableRow>
+                                          ))}
+                                      </TableHeader>
+                                      <TableBody>
+                                          {inventoryLoading ? (
+                                              <TableRow>
+                                                <TableCell colSpan={columns.length} className="h-24 text-center">
+                                                  <div className="loader-container"><div className="spinner"></div></div>
+                                                </TableCell>
+                                              </TableRow>
+                                          ) : table.getRowModel().rows.length > 0 ? (
+                                              table.getRowModel().rows.map(row => (
+                                                  <TableRow key={row.id} data-state={row.getIsSelected() && "selected"} onClick={() => handleOpenModal(row.original)} className="cursor-pointer h-12">
+                                                      {row.getVisibleCells().map(cell => (
+                                                          <TableCell key={cell.id} className="px-2 py-1">{flexRender(cell.column.columnDef.cell, cell.getContext())}</TableCell>
+                                                      ))}
+                                                  </TableRow>
+                                              ))
+                                          ) : (
+                                              <TableRow>
+                                                  <TableCell colSpan={columns.length} className="h-64">
+                                                      <EmptyState onClearFilters={handleClearFilters} />
+                                                  </TableCell>
+                                              </TableRow>
+                                          )}
+                                      </TableBody>
+                                  </Table>
+                              </DndContext>
+                            </div>
+                        </CardContent>
+                        <CardFooter className="sticky bottom-0 bg-card z-10 flex items-center justify-between py-2 border-t">
+                              <div className="text-xs text-muted-foreground">{t('selected_rows', table.getFilteredSelectedRowModel().rows.length, table.getFilteredRowModel().rows.length)}</div>
+                              <div className="flex items-center space-x-2">
+                                  <Select value={`${table.getState().pagination.pageSize}`} onValueChange={(value) => { table.setPageSize(Number(value)) }}><SelectTrigger className="h-8 w-[70px] text-xs"><SelectValue placeholder={table.getState().pagination.pageSize} /></SelectTrigger><SelectContent side="top">{[10, 25, 50, 100, 500, 1000].map(pageSize => (<SelectItem key={pageSize} value={`${pageSize}`}>{pageSize}</SelectItem>))}</SelectContent></Select>
+                                  <p className="text-xs">{t('page_x_of_y', table.getState().pagination.pageIndex + 1, table.getPageCount())}</p>
+                                  <Button variant="outline" size="sm" onClick={() => table.previousPage()} disabled={!table.getCanPreviousPage()}>{t('previous')}</Button>
+                                  <Button variant="outline" size="sm" onClick={() => table.nextPage()} disabled={!table.getCanNextPage()}>{t('next')}</Button>
+                              </div>
+                        </CardFooter>
+                    </Card>
+                </TabsContent>
+                 <TabsContent value="schedule" className="mt-4 space-y-4">
+                     <div className="flex justify-end">
+                        <Dialog open={isScheduleModalOpen} onOpenChange={setIsScheduleModalOpen}>
+                          <DialogTrigger asChild>
+                              <Button>
+                                  <PlusCircle className="mr-2 h-4 w-4" /> Programar Nueva Visita
+                              </Button>
+                          </DialogTrigger>
+                          <DialogContent className="max-w-2xl">
+                              <DialogHeader>
+                                  <DialogTitle>Programar Visita de Mantenimiento</DialogTitle>
+                                  <DialogDescription>Define los detalles de la visita para añadirla al cronograma.</DialogDescription>
+                              </DialogHeader>
+                              <ScheduleVisitForm onSuccess={() => { setIsScheduleModalOpen(false); fetchSchedule(); }} />
+                          </DialogContent>
+                        </Dialog>
+                    </div>
+                    <MaintenanceSchedule
+                      equipos={inventario || []}
+                      onSedeClick={handleSedeClick}
+                      onVisitClick={handleOpenVisitManager}
+                      panicMode={panicMode}
+                      overdueItems={overdueMaintenance.map(item => item.id)}
+                      scheduledVisits={scheduledVisits}
+                      loadingSchedule={loadingSchedule}
+                    />
+                </TabsContent>
+            </Tabs>
+          </div>
+          <div className={cn("fixed inset-y-0 right-0 z-50 w-full lg:w-1/3 bg-background shadow-2xl transform transition-transform duration-300 ease-in-out border-l border-gray-200 overflow-y-auto", selectedItem ? 'translate-x-0' : 'translate-x-full')}>
+              {selectedItem && (
+                   <ViewModeDisplay
+                      item={selectedItem}
+                      onSuccess={onSuccess}
+                      onClose={() => setSelectedItem(null)}
                   />
-              </TabsContent>
-          </Tabs>
-        </div>
-        <div className={cn("fixed inset-y-0 right-0 z-50 w-full lg:w-1/3 bg-background shadow-2xl transform transition-transform duration-300 ease-in-out border-l border-gray-200 overflow-y-auto", selectedItem ? 'translate-x-0' : 'translate-x-full')}>
-            {selectedItem && (
-                 <ViewModeDisplay
-                    item={selectedItem}
-                    onSuccess={onSuccess}
-                    onClose={() => setSelectedItem(null)}
-                />
-            )}
-        </div>
-         <Dialog open={isScannerOpen} onOpenChange={setIsScannerOpen}>
-             <DialogContent>
-                <DialogHeader><DialogTitle>Escanear Código</DialogTitle></DialogHeader>
-                <BarcodeScanner onScan={handleScan} />
-             </DialogContent>
-         </Dialog>
-         <Dialog open={isActaFormOpen} onOpenChange={setIsActaFormOpen}>
-            <DialogContent className="max-w-5xl">
-                <DialogHeader>
-                    <DialogTitle>Nueva Acta de Mantenimiento</DialogTitle>
-                    <DialogDescription>Diligencia la información para el equipo seleccionado.</DialogDescription>
-                </DialogHeader>
-                <ActaForm initialData={actaInitialData || {}} onSaveDraft={handleSaveActa} onFinalize={handleSaveActa} isLoading={isSavingActa} userNameForSignature={user?.displayName} />
-            </DialogContent>
+              )}
+          </div>
+           <Dialog open={isScannerOpen} onOpenChange={setIsScannerOpen}>
+               <DialogContent>
+                  <DialogHeader><DialogTitle>Escanear Código</DialogTitle></DialogHeader>
+                  <BarcodeScanner onScan={handleScan} />
+               </DialogContent>
+           </Dialog>
+           <Dialog open={isActaFormOpen} onOpenChange={setIsActaFormOpen}>
+              <DialogContent className="max-w-5xl">
+                  <DialogHeader>
+                      <DialogTitle>Nueva Acta de Mantenimiento</DialogTitle>
+                      <DialogDescription>Diligencia la información para el equipo seleccionado.</DialogDescription>
+                  </DialogHeader>
+                  <ActaForm initialData={actaInitialData || {}} onSaveDraft={handleSaveActa} onFinalize={handleSaveActa} isLoading={isSavingActa} userNameForSignature={user?.displayName} />
+              </DialogContent>
+            </Dialog>
+          <AlertDialog open={itemToDelete !== null} onOpenChange={(open) => !open && setItemToDelete(null)}>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>¿Estás absolutamente seguro?</AlertDialogTitle>
+                  <AlertDialogDescription>Esta acción no se puede deshacer. Esto eliminará permanentemente el activo <span className="font-bold">{itemToDelete?.nombreEquipo}</span>.</AlertDialogDescription>
+                </AlertDialogHeader>
+                <ShadcnAlertDialogFooter>
+                  <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                  <AlertDialogAction onClick={handleDelete} className="bg-destructive hover:bg-destructive/90">
+                      {isDeleting ? <Loader2 className="mr-2 h-4 w-4 animate-spin"/> : null}
+                      Confirmar Eliminación
+                  </AlertDialogAction>
+                </ShadcnAlertDialogFooter>
+              </AlertDialogContent>
+          </AlertDialog>
+           <Dialog open={isVisitManagerOpen} onOpenChange={setIsVisitManagerOpen}>
+              <DialogContent className="max-w-2xl">
+                  {managingVisit && (
+                      isEditingVisit ? (
+                          <VisitManagerForm
+                              visit={managingVisit}
+                              onSave={handleUpdateVisit}
+                              onDelete={() => {
+                                  handleDeleteVisit(managingVisit.id);
+                                  setIsVisitManagerOpen(false);
+                              }}
+                              onClose={() => setIsEditingVisit(false)}
+                          />
+                      ) : (
+                          <VisitDetailView
+                              visit={managingVisit}
+                              onEdit={() => setIsEditingVisit(true)}
+                              onDelete={() => {
+                                  handleDeleteVisit(managingVisit.id);
+                                  setIsVisitManagerOpen(false);
+                              }}
+                              onClose={() => setIsVisitManagerOpen(false)}
+                              onCreateActa={() => handleCreateActaFromVisit(managingVisit)}
+                          />
+                      )
+                  )}
+              </DialogContent>
           </Dialog>
-        <AlertDialog open={itemToDelete !== null} onOpenChange={(open) => !open && setItemToDelete(null)}>
-            <AlertDialogContent>
-              <AlertDialogHeader>
-                <AlertDialogTitle>¿Estás absolutamente seguro?</AlertDialogTitle>
-                <AlertDialogDescription>Esta acción no se puede deshacer. Esto eliminará permanentemente el activo <span className="font-bold">{itemToDelete?.nombreEquipo}</span>.</AlertDialogDescription>
-              </AlertDialogHeader>
-              <ShadcnAlertDialogFooter>
-                <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                <AlertDialogAction onClick={handleDelete} className="bg-destructive hover:bg-destructive/90">
-                    {isDeleting ? <Loader2 className="mr-2 h-4 w-4 animate-spin"/> : null}
-                    Confirmar Eliminación
-                </AlertDialogAction>
-              </ShadcnAlertDialogFooter>
-            </AlertDialogContent>
-        </AlertDialog>
-         <Dialog open={isVisitManagerOpen} onOpenChange={setIsVisitManagerOpen}>
-            <DialogContent className="max-w-2xl">
-                {managingVisit && (
-                    isEditingVisit ? (
-                        <VisitManagerForm
-                            visit={managingVisit}
-                            onSave={handleUpdateVisit}
-                            onDelete={() => {
-                                handleDeleteVisit(managingVisit.id);
-                                setIsVisitManagerOpen(false);
-                            }}
-                            onClose={() => setIsEditingVisit(false)}
-                        />
-                    ) : (
-                        <VisitDetailView
-                            visit={managingVisit}
-                            onEdit={() => setIsEditingVisit(true)}
-                            onDelete={() => {
-                                handleDeleteVisit(managingVisit.id);
-                                setIsVisitManagerOpen(false);
-                            }}
-                            onClose={() => setIsVisitManagerOpen(false)}
-                            onCreateActa={() => handleCreateActaFromVisit(managingVisit)}
-                        />
-                    )
-                )}
-            </DialogContent>
-        </Dialog>
-      </div>
-  );
-}
+        </div>
+    );
+  }
+  
 
+    
