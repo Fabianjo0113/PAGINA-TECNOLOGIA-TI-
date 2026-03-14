@@ -18,7 +18,8 @@ import {
     updateMantenimientoProgramado,
     saveMantenimientosBatch,
     checkOverdueMaintenance,
-    saveMaintenanceVisit
+    saveMaintenanceVisit,
+    deleteMaintenanceVisit
 } from '@/lib/actions/maintenance-schedule';
 import { findActas, saveActa } from '@/lib/actions/actas';
 import { analyzeEquipment } from '@/ai/flows/analyze-equipment-flow';
@@ -29,7 +30,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuCheckboxItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
-import { MoreHorizontal, PlusCircle, User, FileDown, FileUp, Pencil, Trash2, Loader2, Calendar, ChevronRight, Wrench, CheckCircle, Package, AlertTriangle, XCircle, SlidersHorizontal, MapPin, Building, ShieldCheck, Info, Barcode, Eye, QrCode, X, ChevronDown, List, LayoutGrid, Mail, Copy, Check, HeartPulse, Barcode as BarcodeIcon, FileText, Printer, BarChart, ChevronLeft, Boxes, Network, Laptop, Monitor, Scan, GripVertical } from 'lucide-react';
+import { MoreHorizontal, PlusCircle, User, FileDown, FileUp, Pencil, Trash2, Loader2, Calendar, ChevronRight, Wrench, CheckCircle, Package, AlertTriangle, XCircle, SlidersHorizontal, MapPin, Building, ShieldCheck, Info, Barcode, Eye, QrCode, X, ChevronDown, List, LayoutGrid, Mail, Copy, Check, HeartPulse, Barcode as BarcodeIcon, FileText, Printer, BarChart, ChevronLeft, Boxes, Network, Laptop, Monitor, Scan, GripVertical, Save } from 'lucide-react';
 import Link from 'next/link';
 import { useToast } from "@/hooks/use-toast";
 import {
@@ -178,13 +179,14 @@ const allExportHeaders = [...mainHeadersOrdered, ...perifericosConfig.flatMap(p 
 interface MaintenanceScheduleProps {
   equipos: (InventarioEquipoData & { id: string })[];
   onSedeClick: (sede: string) => void;
+  onVisitClick: (visit: MantenimientoProgramadoData & { id: string }) => void;
   panicMode: boolean;
   overdueItems: string[];
   scheduledVisits: (MantenimientoProgramadoData & { id: string })[];
   loadingSchedule: boolean;
 }
 
-const MaintenanceSchedule = ({ equipos, onSedeClick, panicMode, overdueItems, scheduledVisits, loadingSchedule }: MaintenanceScheduleProps) => {
+const MaintenanceSchedule = ({ equipos, onSedeClick, onVisitClick, panicMode, overdueItems, scheduledVisits, loadingSchedule }: MaintenanceScheduleProps) => {
   const [currentDate, setCurrentDate] = useState(new Date());
 
   const start = startOfWeek(startOfMonth(currentDate), { weekStartsOn: 1 });
@@ -245,7 +247,7 @@ const MaintenanceSchedule = ({ equipos, onSedeClick, panicMode, overdueItems, sc
                                 if (!v.startDate) return false;
                                 const start = new Date(v.startDate as string);
                                 const end = v.endDate ? new Date(v.endDate as string) : start;
-                                return isWithinInterval(day, { start, end });
+                                return isWithinInterval(day, { start: startOfDay(start), end: startOfDay(end) });
                             });
                             const hasVisits = dayVisits.length > 0;
 
@@ -256,7 +258,7 @@ const MaintenanceSchedule = ({ equipos, onSedeClick, panicMode, overdueItems, sc
                                     </span>
                                     <div className="space-y-1">
                                         {dayVisits.map(visit => (
-                                            <div key={visit.id} className="p-1 rounded-md bg-blue-200 text-blue-900 text-[10px] truncate cursor-pointer" onClick={() => onSedeClick(visit.municipio)}>
+                                            <div key={visit.id} className="p-1 rounded-md bg-blue-200 text-blue-900 text-[10px] truncate cursor-pointer hover:bg-blue-300" onClick={() => onVisitClick(visit)}>
                                                 {visit.title}
                                             </div>
                                         ))}
@@ -408,6 +410,106 @@ function ScheduleVisitForm({ onSuccess }: { onSuccess: () => void }) {
   );
 }
 
+const VisitManagerFormSchema = SaveMantenimientoProgramadoSchema;
+
+function VisitManagerForm({
+  visit,
+  onSave,
+  onDelete,
+  onClose,
+}: {
+  visit: MantenimientoProgramadoData & { id: string };
+  onSave: (data: Partial<MantenimientoProgramadoData>) => Promise<void>;
+  onDelete: (id: string) => Promise<void>;
+  onClose: () => void;
+}) {
+  const { toast } = useToast();
+  const [isSaving, setIsSaving] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
+  
+  const form = useForm<z.infer<typeof VisitManagerFormSchema>>({
+    resolver: zodResolver(VisitManagerFormSchema),
+    defaultValues: {
+      ...visit,
+      startDate: visit.startDate ? new Date(visit.startDate as string) : new Date(),
+      endDate: visit.endDate ? new Date(visit.endDate as string) : new Date(),
+    }
+  });
+
+  const handleSave = async (data: z.infer<typeof VisitManagerFormSchema>) => {
+    setIsSaving(true);
+    await onSave(data);
+    setIsSaving(false);
+  };
+  
+  const handleDelete = async () => {
+      setIsDeleting(true);
+      await onDelete(visit.id);
+      setIsDeleting(false);
+  }
+
+  return (
+    <>
+      <DialogHeader>
+        <DialogTitle>Gestionar Visita Programada</DialogTitle>
+        <DialogDescription>
+            Edita los detalles de la visita a <b>{visit.municipio}</b>.
+        </DialogDescription>
+      </DialogHeader>
+      <Form {...form}>
+        <form onSubmit={form.handleSubmit(handleSave)} className="space-y-4 py-4">
+            <FormField control={form.control} name="title" render={({ field }) => ( <FormItem><FormLabel>Título</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)} />
+            <div className="grid grid-cols-2 gap-4">
+                <FormField control={form.control} name="startDate" render={({ field }) => ( <FormItem><FormLabel>Fecha Inicio</FormLabel><DatePicker date={field.value as Date} setDate={field.onChange} /></FormItem> )} />
+                <FormField control={form.control} name="endDate" render={({ field }) => ( <FormItem><FormLabel>Fecha Fin</FormLabel><DatePicker date={field.value as Date} setDate={field.onChange} /></FormItem> )} />
+            </div>
+             <FormField control={form.control} name="status" render={({ field }) => (
+                <FormItem>
+                    <FormLabel>Estado</FormLabel>
+                    <Select onValueChange={field.onChange} value={field.value}>
+                        <FormControl><SelectTrigger><SelectValue/></SelectTrigger></FormControl>
+                        <SelectContent>
+                            <SelectItem value="Pendiente">Pendiente</SelectItem>
+                            <SelectItem value="En Curso">En Curso</SelectItem>
+                            <SelectItem value="Completado">Completado</SelectItem>
+                            <SelectItem value="Cancelado">Cancelado</SelectItem>
+                        </SelectContent>
+                    </Select>
+                </FormItem>
+            )} />
+            <FormField control={form.control} name="observaciones" render={({ field }) => (<FormItem><FormLabel>Observaciones</FormLabel><FormControl><Textarea {...field} /></FormControl><FormMessage /></FormItem>)} />
+            <DialogFooter className="pt-4 gap-2">
+                <AlertDialog>
+                    <AlertDialogTrigger asChild>
+                        <Button type="button" variant="destructive" disabled={isSaving || isDeleting}>
+                            {isDeleting ? <Loader2 className="mr-2 h-4 w-4 animate-spin"/> : <Trash2 className="mr-2 h-4 w-4"/>}
+                            Eliminar
+                        </Button>
+                    </AlertDialogTrigger>
+                    <AlertDialogContent>
+                        <AlertDialogHeader>
+                            <AlertDialogTitle>¿Estás seguro?</AlertDialogTitle>
+                            <AlertDialogDescription>Esta acción eliminará la visita programada. No se puede deshacer.</AlertDialogDescription>
+                        </AlertDialogHeader>
+                        <ShadcnAlertDialogFooter>
+                            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                            <AlertDialogAction onClick={handleDelete} className="bg-destructive hover:bg-destructive/90">Confirmar Eliminación</AlertDialogAction>
+                        </ShadcnAlertDialogFooter>
+                    </AlertDialogContent>
+                </AlertDialog>
+                <div className="flex-grow"></div>
+                <Button type="button" variant="ghost" onClick={onClose}>Cancelar</Button>
+                <Button type="submit" disabled={isSaving}>
+                    {isSaving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
+                    Guardar Cambios
+                </Button>
+            </DialogFooter>
+        </form>
+      </Form>
+    </>
+  );
+}
+
 export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescription, customColumns }: InventarioPageComponentProps) {
   const {
     equipos: inventario,
@@ -460,12 +562,44 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
   const [loadingSchedule, setLoadingSchedule] = useState(true);
   const [isScheduleModalOpen, setIsScheduleModalOpen] = useState(false);
 
+  const [isVisitManagerOpen, setIsVisitManagerOpen] = useState(false);
+  const [managingVisit, setManagingVisit] = useState<(MantenimientoProgramadoData & { id: string }) | null>(null);
+
   const fetchSchedule = useCallback(async () => {
     setLoadingSchedule(true);
     const visits = await getMantenimientosProgramados();
     setScheduledVisits(visits);
     setLoadingSchedule(false);
   }, []);
+
+  const handleOpenVisitManager = (visit: MantenimientoProgramadoData & { id: string }) => {
+    setManagingVisit(visit);
+    setIsVisitManagerOpen(true);
+  };
+
+  const handleUpdateVisit = async (data: Partial<MantenimientoProgramadoData>) => {
+      if (!managingVisit) return;
+      const result = await updateMantenimientoProgramado(managingVisit.id, data);
+      if(result.success) {
+          toast({ title: 'Visita Actualizada', description: 'Los cambios se han guardado.' });
+          setIsVisitManagerOpen(false);
+          fetchSchedule();
+      } else {
+          toast({ title: 'Error', description: result.error, variant: 'destructive'});
+      }
+  }
+
+  const handleDeleteVisit = async (id: string) => {
+      const result = await deleteMaintenanceVisit(id);
+      if(result.success) {
+          toast({ title: 'Visita Eliminada', description: 'La visita ha sido eliminada del cronograma.' });
+          setIsVisitManagerOpen(false);
+          fetchSchedule();
+      } else {
+          toast({ title: 'Error', description: result.error, variant: 'destructive'});
+      }
+  }
+
 
   useEffect(() => {
     const view = searchParams.get('view');
@@ -1402,12 +1536,6 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                             </Button>
                         </DialogTrigger>
                         <DialogContent>
-                            <DialogHeader>
-                                <DialogTitle>Programar Visita de Mantenimiento</DialogTitle>
-                                <DialogDescription>
-                                    Agenda una nueva visita para un municipio específico. Esto aparecerá en el calendario para todos.
-                                </DialogDescription>
-                            </DialogHeader>
                             <ScheduleVisitForm onSuccess={() => { setIsScheduleModalOpen(false); fetchSchedule(); }} />
                         </DialogContent>
                       </Dialog>
@@ -1415,6 +1543,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                   <MaintenanceSchedule
                     equipos={inventario || []}
                     onSedeClick={handleSedeClick}
+                    onVisitClick={handleOpenVisitManager}
                     panicMode={panicMode}
                     overdueItems={overdueMaintenance.map(item => item.id)}
                     scheduledVisits={scheduledVisits}
@@ -1432,7 +1561,48 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                 />
             )}
         </div>
+         <Dialog open={isScannerOpen} onOpenChange={setIsScannerOpen}>
+             <DialogContent>
+                <DialogHeader><DialogTitle>Escanear Código</DialogTitle></DialogHeader>
+                <BarcodeScanner onScan={handleScan} />
+             </DialogContent>
+         </Dialog>
+         <Dialog open={isActaFormOpen} onOpenChange={setIsActaFormOpen}>
+            <DialogContent className="max-w-5xl">
+                <DialogHeader>
+                    <DialogTitle>Nueva Acta de Mantenimiento</DialogTitle>
+                    <DialogDescription>Diligencia la información para el equipo seleccionado.</DialogDescription>
+                </DialogHeader>
+                <ActaForm initialData={actaInitialData || {}} onSaveDraft={handleSaveActa} onFinalize={handleSaveActa} isLoading={isSavingActa} userNameForSignature={user?.displayName} />
+            </DialogContent>
+        </Dialog>
+        <AlertDialog open={itemToDelete !== null} onOpenChange={(open) => !open && setItemToDelete(null)}>
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle>¿Estás absolutamente seguro?</AlertDialogTitle>
+                <AlertDialogDescription>Esta acción no se puede deshacer. Esto eliminará permanentemente el activo <span className="font-bold">{itemToDelete?.nombreEquipo}</span>.</AlertDialogDescription>
+              </AlertDialogHeader>
+              <ShadcnAlertDialogFooter>
+                <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                <AlertDialogAction onClick={handleDelete} className="bg-destructive hover:bg-destructive/90">
+                    {isDeleting ? <Loader2 className="mr-2 h-4 w-4 animate-spin"/> : null}
+                    Confirmar Eliminación
+                </AlertDialogAction>
+              </ShadcnAlertDialogFooter>
+            </AlertDialogContent>
+        </AlertDialog>
+         <Dialog open={isVisitManagerOpen} onOpenChange={setIsVisitManagerOpen}>
+            <DialogContent className="max-w-2xl">
+                {managingVisit && (
+                    <VisitManagerForm
+                        visit={managingVisit}
+                        onSave={handleUpdateVisit}
+                        onDelete={handleDeleteVisit}
+                        onClose={() => setIsVisitManagerOpen(false)}
+                    />
+                )}
+            </DialogContent>
+        </Dialog>
       </div>
   );
 }
-
