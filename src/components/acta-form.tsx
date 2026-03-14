@@ -213,84 +213,96 @@ const Step1 = ({ isReadOnly }: { isReadOnly?: boolean }) => {
     };
 
     return (
-      <div className="space-y-6">
-        <Card>
-          <CardHeader>
-            <CardTitle>Paso 1: Información del Usuario y Equipo</CardTitle>
-            <CardDescription>Busca por cédula, serial o placa para autocompletar la información, o diligencia manualmente.</CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-6">
-            <div className="flex flex-col sm:flex-row gap-2 items-end">
-                <div className="flex-grow w-full sm:w-auto">
-                    <Label>Buscar por Cédula, Serial o Placa</Label>
-                    <Input value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} onKeyDown={(e) => {if(e.key === 'Enter') {e.preventDefault(); handleSearch()}}} placeholder="Cédula, serial o placa..." />
-                </div>
-                <Button type="button" className="w-full sm:w-auto" onClick={handleSearch} disabled={isSearching}>
-                    {isSearching ? <Loader2 className="mr-2 h-4 w-4 animate-spin"/> : <Search className="mr-2 h-4 w-4"/>}
-                    Buscar
-                </Button>
-            </div>
-            
-            <div className="grid grid-cols-1 md:grid-cols-5 gap-4 border-t pt-6">
-                <FormField control={control} name="nombreUsuario" render={({ field }) => (<FormItem className="md:col-span-2"><FormLabel>Nombre de Usuario</FormLabel><FormControl><Input {...field} value={field.value || ''} /></FormControl><FormMessage/></FormItem>)}/>
-                <FormField control={control} name="cedula" render={({ field }) => (<FormItem className="md:col-span-1"><FormLabel>Cédula</FormLabel><FormControl><Input {...field} value={field.value || ''} /></FormControl><FormMessage/></FormItem>)}/>
-                <FormField control={control} name="cargo" render={({ field }) => (<FormItem className="md:col-span-2"><FormLabel>Cargo</FormLabel><FormControl><Input {...field} value={field.value || ''} /></FormControl><FormMessage/></FormItem>)}/>
-                
-                <FormField control={control} name="nivel" render={({ field }) => (<FormItem className="md:col-span-1"><FormLabel>Nivel</FormLabel><FormControl><Input {...field} value={field.value || ''} /></FormControl><FormMessage/></FormItem>)}/>
-                <FormField control={control} name="sede" render={({ field }) => (<FormItem className="md:col-span-2"><FormLabel>Sede</FormLabel><FormControl><Input {...field} value={field.value || ''} /></FormControl><FormMessage/></FormItem>)}/>
-                <FormField control={control} name="piso" render={({ field }) => (<FormItem className="md:col-span-1"><FormLabel>Piso</FormLabel><FormControl><Input {...field} value={field.value || ''} /></FormControl><FormMessage/></FormItem>)}/>
-                <FormField control={control} name="tel" render={({ field }) => (<FormItem className="md:col-span-1"><FormLabel>Teléfono</FormLabel><FormControl><Input {...field} value={field.value || ''} /></FormControl><FormMessage/></FormItem>)}/>
-            </div>
-          </CardContent>
-        </Card>
-        
-        <Card>
-            <CardHeader>
-                <CardTitle>Equipos Asociados</CardTitle>
-                <CardDescription>Estos son los equipos vinculados al usuario o búsqueda. Puedes editarlos o añadir más.</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-                {fields.length > 0 ? fields.map((field, index) => (
-                    <div key={field.id} className="p-4 border rounded-lg bg-muted/50 space-y-3 relative">
-                        <div className="flex justify-between items-center">
-                            <h4 className="font-semibold text-sm">Equipo #{index + 1}</h4>
-                            <Button type="button" variant="ghost" size="icon" className="h-6 w-6 text-destructive" onClick={() => remove(index)}>
-                                <Trash2 className="h-4 w-4" />
-                            </Button>
+        <div className="space-y-6">
+            <Card>
+                <CardHeader>
+                    <CardTitle>Paso 1: Identificación</CardTitle>
+                    <CardDescription>Busca por cédula, serial o placa para autocompletar la información, o diligencia manualmente.</CardDescription>
+                </CardHeader>
+                <CardContent>
+                    <div className="flex flex-col sm:flex-row gap-2 items-end">
+                        <div className="flex-grow w-full sm:w-auto">
+                            <Label>Buscar por Cédula, Serial o Placa</Label>
+                            <Input value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} onKeyDown={(e) => {if(e.key === 'Enter') {e.preventDefault(); handleSearch()}}} placeholder="Cédula, serial o placa..." />
                         </div>
-                        <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
-                             <FormField control={control} name={`equipos.${index}.tipo`} render={({ field: formField }) => (
-                                <FormItem>
-                                    <FormLabel className="text-xs">Tipo</FormLabel>
-                                    <Select onValueChange={formField.onChange} value={formField.value || ''}>
-                                        <FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..."/></SelectTrigger></FormControl>
-                                        <SelectContent>{equipoTipos.map(tipo => <SelectItem key={tipo} value={tipo}>{tipo}</SelectItem>)}</SelectContent>
-                                    </Select>
-                                </FormItem>
-                            )} />
-                            <FormField control={control} name={`equipos.${index}.marca`} render={({ field: formField }) => (
-                                <FormItem>
-                                    <FormLabel className="text-xs">Marca</FormLabel>
-                                     <Select onValueChange={formField.onChange} value={formField.value || ''}>
-                                        <FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..."/></SelectTrigger></FormControl>
-                                        <SelectContent>{equipoMarcas.map(marca => <SelectItem key={marca} value={marca}>{marca}</SelectItem>)}</SelectContent>
-                                    </Select>
-                                </FormItem>
-                            )} />
-                            <FormField control={control} name={`equipos.${index}.modelo`} render={({ field: formField }) => (<FormItem><FormLabel className="text-xs">Modelo</FormLabel><FormControl><Input {...formField} value={formField.value || ''} /></FormControl></FormItem>)} />
-                            <FormField control={control} name={`equipos.${index}.serial`} render={({ field: formField }) => (<FormItem><FormLabel className="text-xs">Serial</FormLabel><FormControl><Input {...formField} value={formField.value || ''} /></FormControl></FormItem>)} />
-                            <FormField control={control} name={`equipos.${index}.placa`} render={({ field: formField }) => (<FormItem><FormLabel className="text-xs">Placa</FormLabel><FormControl><Input {...formField} value={formField.value || ''} /></FormControl></FormItem>)} />
-                        </div>
+                        <Button type="button" className="w-full sm:w-auto" onClick={handleSearch} disabled={isSearching}>
+                            {isSearching ? <Loader2 className="mr-2 h-4 w-4 animate-spin"/> : <Search className="mr-2 h-4 w-4"/>}
+                            Buscar
+                        </Button>
                     </div>
-                )) : <p className="text-sm text-muted-foreground text-center py-4">No hay equipos cargados.</p>}
-                <Button type="button" variant="outline" onClick={() => append({ tipo: '', marca: '', modelo: '', serial: '', placa: '' })}>
-                    <PlusCircle className="mr-2 h-4 w-4" /> Añadir Equipo Manualmente
-                </Button>
+                </CardContent>
+            </Card>
 
-                 <div className="border-t pt-6 mt-6">
-                    <Label className="text-base font-semibold text-foreground">Componentes</Label>
-                    <p className="text-sm text-muted-foreground mb-4">Selecciona los componentes que se incluyen o revisan con el equipo.</p>
-                    <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2">
+            <Card>
+                <CardHeader>
+                    <CardTitle>Información del Usuario</CardTitle>
+                </CardHeader>
+                <CardContent>
+                     <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
+                        <FormField control={control} name="nombreUsuario" render={({ field }) => (<FormItem className="md:col-span-2"><FormLabel>Nombre de Usuario</FormLabel><FormControl><Input {...field} value={field.value || ''} /></FormControl><FormMessage/></FormItem>)}/>
+                        <FormField control={control} name="cedula" render={({ field }) => (<FormItem className="md:col-span-1"><FormLabel>Cédula</FormLabel><FormControl><Input {...field} value={field.value || ''} /></FormControl><FormMessage/></FormItem>)}/>
+                        <FormField control={control} name="cargo" render={({ field }) => (<FormItem className="md:col-span-2"><FormLabel>Cargo</FormLabel><FormControl><Input {...field} value={field.value || ''} /></FormControl><FormMessage/></FormItem>)}/>
+                        
+                        <FormField control={control} name="nivel" render={({ field }) => (<FormItem className="md:col-span-1"><FormLabel>Nivel</FormLabel><FormControl><Input {...field} value={field.value || ''} /></FormControl><FormMessage/></FormItem>)}/>
+                        <FormField control={control} name="sede" render={({ field }) => (<FormItem className="md:col-span-2"><FormLabel>Sede</FormLabel><FormControl><Input {...field} value={field.value || ''} /></FormControl><FormMessage/></FormItem>)}/>
+                        <FormField control={control} name="piso" render={({ field }) => (<FormItem className="md:col-span-1"><FormLabel>Piso</FormLabel><FormControl><Input {...field} value={field.value || ''} /></FormControl><FormMessage/></FormItem>)}/>
+                        <FormField control={control} name="tel" render={({ field }) => (<FormItem className="md:col-span-1"><FormLabel>Teléfono</FormLabel><FormControl><Input {...field} value={field.value || ''} /></FormControl><FormMessage/></FormItem>)}/>
+                    </div>
+                </CardContent>
+            </Card>
+            
+            <Card>
+                <CardHeader>
+                    <CardTitle>Equipos Asociados</CardTitle>
+                    <CardDescription>Estos son los equipos vinculados al usuario o búsqueda. Puedes editarlos o añadir más.</CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                    {fields.length > 0 ? fields.map((field, index) => (
+                        <div key={field.id} className="p-4 border rounded-lg bg-muted/50 space-y-3 relative">
+                            <div className="flex justify-between items-center">
+                                <h4 className="font-semibold text-sm">Equipo #{index + 1}</h4>
+                                <Button type="button" variant="ghost" size="icon" className="h-6 w-6 text-destructive" onClick={() => remove(index)}>
+                                    <Trash2 className="h-4 w-4" />
+                                </Button>
+                            </div>
+                            <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
+                                 <FormField control={control} name={`equipos.${index}.tipo`} render={({ field: formField }) => (
+                                    <FormItem>
+                                        <FormLabel className="text-xs">Tipo</FormLabel>
+                                        <Select onValueChange={formField.onChange} value={formField.value || ''}>
+                                            <FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..."/></SelectTrigger></FormControl>
+                                            <SelectContent>{equipoTipos.map(tipo => <SelectItem key={tipo} value={tipo}>{tipo}</SelectItem>)}</SelectContent>
+                                        </Select>
+                                    </FormItem>
+                                )} />
+                                <FormField control={control} name={`equipos.${index}.marca`} render={({ field: formField }) => (
+                                    <FormItem>
+                                        <FormLabel className="text-xs">Marca</FormLabel>
+                                         <Select onValueChange={formField.onChange} value={formField.value || ''}>
+                                            <FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..."/></SelectTrigger></FormControl>
+                                            <SelectContent>{equipoMarcas.map(marca => <SelectItem key={marca} value={marca}>{marca}</SelectItem>)}</SelectContent>
+                                        </Select>
+                                    </FormItem>
+                                )} />
+                                <FormField control={control} name={`equipos.${index}.modelo`} render={({ field: formField }) => (<FormItem><FormLabel className="text-xs">Modelo</FormLabel><FormControl><Input {...formField} value={formField.value || ''} /></FormControl></FormItem>)} />
+                                <FormField control={control} name={`equipos.${index}.serial`} render={({ field: formField }) => (<FormItem><FormLabel className="text-xs">Serial</FormLabel><FormControl><Input {...formField} value={formField.value || ''} /></FormControl></FormItem>)} />
+                                <FormField control={control} name={`equipos.${index}.placa`} render={({ field: formField }) => (<FormItem><FormLabel className="text-xs">Placa</FormLabel><FormControl><Input {...formField} value={formField.value || ''} /></FormControl></FormItem>)} />
+                            </div>
+                        </div>
+                    )) : <p className="text-sm text-muted-foreground text-center py-4">No hay equipos cargados.</p>}
+                    <Button type="button" variant="outline" onClick={() => append({ tipo: '', marca: '', modelo: '', serial: '', placa: '' })}>
+                        <PlusCircle className="mr-2 h-4 w-4" /> Añadir Equipo Manualmente
+                    </Button>
+                </CardContent>
+            </Card>
+
+            <Card>
+                <CardHeader>
+                    <CardTitle>Componentes</CardTitle>
+                    <CardDescription>Selecciona los componentes que se incluyen o revisan con el equipo.</CardDescription>
+                </CardHeader>
+                <CardContent>
+                     <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2">
                         {ComponentesEnum.map((componente) => (
                             <FormField
                                 key={componente}
@@ -313,11 +325,9 @@ const Step1 = ({ isReadOnly }: { isReadOnly?: boolean }) => {
                             />
                         ))}
                     </div>
-                </div>
-
-            </CardContent>
-        </Card>
-      </div>
+                </CardContent>
+            </Card>
+        </div>
     );
 };
 
