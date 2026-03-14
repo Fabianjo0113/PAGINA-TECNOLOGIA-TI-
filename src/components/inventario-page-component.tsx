@@ -47,7 +47,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Input } from '@/components/ui/input';
 import { Progress } from "@/components/ui/progress";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogTrigger, DialogFooter } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { ViewModeDisplay } from '@/components/inventario/view-mode-display';
 import { ActaForm } from '@/components/acta-form';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -74,10 +74,10 @@ import {
 } from '@tanstack/react-table';
 import { DataTableColumnHeader } from '@/components/data-table-column-header';
 import { DataTableViewOptions } from '@/components/ui/data-table-view-options';
-import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
+import { ScrollArea } from '@/components/ui/scroll-area';
 import { InventarioForm } from '@/components/inventario-form';
 import { EquipoCard } from '@/components/equipo-card';
-import { differenceInDays, format, isToday, isValid, addMonths, startOfWeek, endOfWeek, startOfMonth, endOfMonth, eachDayOfInterval, isSameMonth, isSameDay, isWithinInterval, startOfDay } from 'date-fns';
+import { format, differenceInDays, isValid, addMonths, startOfWeek, endOfWeek, startOfMonth, endOfMonth, eachDayOfInterval, isSameMonth, isSameDay, isWithinInterval, startOfDay } from 'date-fns';
 import { jsPDF } from 'jspdf';
 import 'jspdf-autotable';
 import type { UserOptions } from 'jspdf-autotable';
@@ -480,6 +480,95 @@ function ScheduleVisitForm({ onSuccess }: { onSuccess: () => void }) {
 
 const VisitManagerFormSchema = SaveMantenimientoProgramadoSchema;
 
+const VisitDetailView = ({
+  visit,
+  onEdit,
+  onDelete,
+  onClose
+}: {
+  visit: MantenimientoProgramadoData & { id: string };
+  onEdit: () => void;
+  onDelete: () => void;
+  onClose: () => void;
+}) => {
+    const { equipos } = useInventory();
+    const equipmentForVisit = useMemo(() => {
+        if (!visit.equipmentIds || visit.equipmentIds.length === 0) return [];
+        return visit.equipmentIds.map(id => equipos.find(e => e.id === id)).filter(Boolean);
+    }, [visit.equipmentIds, equipos]);
+
+    return (
+        <>
+            <DialogHeader>
+                <DialogTitle>{visit.title}</DialogTitle>
+                <DialogDescription>
+                    Visita programada para <b>{visit.municipio} ({visit.regional})</b>
+                </DialogDescription>
+            </DialogHeader>
+            <div className="py-4 space-y-4 max-h-[60vh] overflow-y-auto pr-2">
+                <div className="flex justify-between items-center">
+                    <span className="text-sm font-medium">Estado</span>
+                    <Badge>{visit.status}</Badge>
+                </div>
+                <div className="grid grid-cols-2 gap-4 text-sm">
+                    <div>
+                        <p className="font-medium">Inicio</p>
+                        <p className="text-muted-foreground">{visit.startDate ? format(new Date(visit.startDate as string), 'PPP', { locale: es }) : 'N/A'}</p>
+                    </div>
+                    <div>
+                        <p className="font-medium">Fin</p>
+                        <p className="text-muted-foreground">{visit.endDate ? format(new Date(visit.endDate as string), 'PPP', { locale: es }) : 'N/A'}</p>
+                    </div>
+                </div>
+                {visit.observaciones && (
+                    <div>
+                        <p className="font-medium text-sm">Observaciones</p>
+                        <p className="text-sm text-muted-foreground p-3 bg-muted rounded-md">{visit.observaciones}</p>
+                    </div>
+                )}
+                <div>
+                    <p className="font-medium text-sm mb-2">Equipos en esta visita ({equipmentForVisit.length})</p>
+                    {equipmentForVisit.length > 0 ? (
+                        <div className="space-y-2">
+                            {equipmentForVisit.map(eq => (
+                                <div key={eq!.id} className="flex items-center gap-3 text-sm p-2 border rounded-md">
+                                    <Laptop className="h-4 w-4 text-muted-foreground"/>
+                                    <div className="flex-grow">
+                                        <p className="font-semibold">{eq!.nombreEquipo}</p>
+                                        <p className="text-xs text-muted-foreground">S/N: {eq!.serial || 'N/A'}</p>
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                    ) : (
+                        <p className="text-sm text-muted-foreground text-center py-4">No hay equipos específicos asignados a esta visita.</p>
+                    )}
+                </div>
+            </div>
+            <DialogFooter className="gap-2">
+                <AlertDialog>
+                    <AlertDialogTrigger asChild>
+                        <Button variant="destructive">Eliminar</Button>
+                    </AlertDialogTrigger>
+                    <AlertDialogContent>
+                        <AlertDialogHeader>
+                            <AlertDialogTitle>¿Confirmar Eliminación?</AlertDialogTitle>
+                            <AlertDialogDescription>Esta acción no se puede deshacer.</AlertDialogDescription>
+                        </AlertDialogHeader>
+                        <ShadcnAlertDialogFooter>
+                            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                            <AlertDialogAction onClick={onDelete} className="bg-destructive hover:bg-destructive/90">Confirmar</AlertDialogAction>
+                        </ShadcnAlertDialogFooter>
+                    </AlertDialogContent>
+                </AlertDialog>
+                <div className="flex-grow"></div>
+                <Button variant="outline" onClick={onClose}>Cerrar</Button>
+                <Button onClick={onEdit}>Editar</Button>
+            </DialogFooter>
+        </>
+    );
+};
+
 function VisitManagerForm({
   visit,
   onSave,
@@ -694,6 +783,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
 
   const [isVisitManagerOpen, setIsVisitManagerOpen] = useState(false);
   const [managingVisit, setManagingVisit] = useState<(MantenimientoProgramadoData & { id: string }) | null>(null);
+  const [isEditingVisit, setIsEditingVisit] = useState(false);
 
   const fetchSchedule = useCallback(async () => {
     setLoadingSchedule(true);
@@ -704,6 +794,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
 
   const handleOpenVisitManager = (visit: MantenimientoProgramadoData & { id: string }) => {
     setManagingVisit(visit);
+    setIsEditingVisit(false);
     setIsVisitManagerOpen(true);
   };
 
@@ -712,7 +803,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
       const result = await updateMantenimientoProgramado(managingVisit.id, data);
       if(result.success) {
           toast({ title: 'Visita Actualizada', description: 'Los cambios se han guardado.' });
-          setIsVisitManagerOpen(false);
+          setIsEditingVisit(false);
           fetchSchedule();
       } else {
           toast({ title: 'Error', description: result.error, variant: 'destructive'});
@@ -729,14 +820,6 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
           toast({ title: 'Error', description: result.error, variant: 'destructive'});
       }
   }
-
-
-  useEffect(() => {
-    const view = searchParams.get('view');
-    if (view === 'grid' || view === 'table' || view === 'schedule') {
-        setViewMode(view);
-    }
-  }, [searchParams]);
 
   const openEditModal = useCallback((item: InventarioEquipoData & { id: string }) => {
     setEditingItem(item);
@@ -1467,74 +1550,10 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
               description={t(pageDescription || 'general_inventory_description' as any)}
           >
             <div className="flex items-center gap-2">
-                {selectedCount > 0 && (
-                     <AlertDialog open={isMultiDeleteOpen} onOpenChange={setIsMultiDeleteOpen}>
-                        <AlertDialogTrigger asChild>
-                            <Button variant="destructive" size="sm">
-                                <Trash2 className="mr-2 h-4 w-4" /> {t('delete')} ({selectedCount})
-                            </Button>
-                        </AlertDialogTrigger>
-                         <AlertDialogContent>
-                            <AlertDialogHeader>
-                                <AlertDialogTitle>¿Estás absolutamente seguro?</AlertDialogTitle>
-                                <AlertDialogDescription>
-                                    Esta acción no se puede deshacer. Esto eliminará permanentemente {selectedCount} registro(s).
-                                </AlertDialogDescription>
-                            </AlertDialogHeader>
-                            <ShadcnAlertDialogFooter>
-                                <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                                <AlertDialogAction onClick={confirmDeleteMultiple} className="bg-destructive hover:bg-destructive/90">
-                                    {isDeleting ? <Loader2 className="mr-2 h-4 w-4 animate-spin"/> : null}
-                                    Confirmar Eliminación
-                                </AlertDialogAction>
-                            </ShadcnAlertDialogFooter>
-                        </AlertDialogContent>
-                    </AlertDialog>
-                )}
-                <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                        <Button variant="outline" size="sm"><FileUp className="mr-2 h-4 w-4" />{t('import')}</Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent>
-                        <DropdownMenuItem onSelect={handleCsvImportClick}>Desde CSV (Equipos)</DropdownMenuItem>
-                        <DropdownMenuItem onSelect={handleJsonImportClick}>Desde JSON (Backup)</DropdownMenuItem>
-                    </DropdownMenuContent>
-                </DropdownMenu>
-
-                <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                        <Button variant="outline" size="sm"><FileDown className="mr-2 h-4 w-4"/>{t('export')}</Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent>
-                        <DropdownMenuItem onSelect={handleExportCsv}>Exportar a CSV</DropdownMenuItem>
-                        <DropdownMenuItem onSelect={handleExportExcel}>Exportar a Excel</DropdownMenuItem>
-                    </DropdownMenuContent>
-                </DropdownMenu>
-
-                <input type="file" ref={csvFileInputRef} onChange={handleCsvFileChange} className="hidden" accept=".csv"/>
-                <input type="file" ref={jsonFileInputRef} onChange={handleJsonFileChange} className="hidden" accept=".json"/>
-                <Dialog open={isFormModalOpen} onOpenChange={setIsFormModalOpen}>
-                    <DialogTrigger asChild>
-                        <Button size="sm">
-                            <PlusCircle className="mr-2 h-4 w-4"/>
-                            {t('new_equipment')}
-                        </Button>
-                    </DialogTrigger>
-                    <DialogContent className="max-w-4xl">
-                        <DialogHeader>
-                            <DialogTitle>{editingItem ? 'Editar Activo' : 'Nuevo Activo'}</DialogTitle>
-                            <DialogDescription>
-                                {editingItem ? 'Modifica los detalles del equipo seleccionado.' : 'Completa los detalles para un nuevo activo en el inventario.'}
-                            </DialogDescription>
-                        </DialogHeader>
-                        <InventarioForm
-                            initialData={editingItem || undefined}
-                            onSuccess={handleFormSuccess}
-                            onCancel={() => setIsFormModalOpen(false)}
-                            userId={user?.uid}
-                        />
-                    </DialogContent>
-                </Dialog>
+                <Button size="sm" onClick={() => openNewModal()}>
+                    <PlusCircle className="mr-2 h-4 w-4"/>
+                    {t('new_equipment')}
+                </Button>
             </div>
           </PageHeader>
           <Tabs defaultValue="grid" value={viewMode} onValueChange={(value) => setViewMode(value as any)}>
@@ -1553,9 +1572,17 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                     </TabsTrigger>
                 </TabsList>
                 <div className="flex flex-col sm:flex-row items-center gap-2">
-                    {!categoryFilter && (
+                    <Button onClick={handleClearFilters} variant="secondary" className="h-12">Limpiar Filtros</Button>
+                </div>
+              </div>
+               <div className="mb-4">
+                 <div className="flex items-center gap-2 mb-4">
+                     <Select onValueChange={(value) => table.getColumn('estado')?.setFilterValue(value === 'Todos' ? undefined : value)}><SelectTrigger className="h-9 w-auto min-w-[150px]"><SelectValue placeholder="📋 Todos los Estados" /></SelectTrigger><SelectContent>{uniqueEstados.map(s => <SelectItem key={s} value={s}>{s === 'Todos' ? '📋 Todos los Estados' : (t((s?.toLowerCase() || '') as any) || s)}</SelectItem>)}</SelectContent></Select>
+                    <Select onValueChange={(value) => table.getColumn('regional')?.setFilterValue(value === 'Todos' ? undefined : value)}><SelectTrigger className="h-9 w-auto min-w-[180px]"><SelectValue placeholder="🌍 Todas las Regionales" /></SelectTrigger><SelectContent>{uniqueRegionalesOptions.map(r => <SelectItem key={r.value} value={r.value}>{r.label}</SelectItem>)}</SelectContent></Select>
+                    <Select onValueChange={(value) => table.getColumn('ubicacion')?.setFilterValue(value === 'Todos' ? undefined : value)} disabled={!selectedRegional}><SelectTrigger className="h-9 w-auto min-w-[180px]"><SelectValue placeholder="📍 Todas las Sedes" /></SelectTrigger><SelectContent><ScrollArea className="h-60">{uniqueSedesOptions.map(s => <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>)}</ScrollArea></SelectContent></Select>
+                     {!categoryFilter && (
                       <Select onValueChange={setCategoryFilterState} value={categoryFilterState}>
-                          <SelectTrigger className="h-12 flex-1 min-w-[150px]"><SelectValue placeholder="Categoría"/></SelectTrigger>
+                          <SelectTrigger className="h-9 flex-1 min-w-[150px]"><SelectValue placeholder="Categoría"/></SelectTrigger>
                           <SelectContent>
                               <SelectItem value="Todos">Todos los Equipos</SelectItem>
                               <SelectItem value="Computadores">Computadores</SelectItem>
@@ -1565,11 +1592,13 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                           </SelectContent>
                       </Select>
                     )}
-                    <Select onValueChange={(value) => table.getColumn('estado')?.setFilterValue(value === 'Todos' ? undefined : value)}><SelectTrigger className="h-12 flex-1 min-w-[150px]"><SelectValue placeholder="📋 Todos los Estados" /></SelectTrigger><SelectContent>{uniqueEstados.map(s => <SelectItem key={s} value={s}>{s === 'Todos' ? '📋 Todos los Estados' : (t((s?.toLowerCase() || '') as any) || s)}</SelectItem>)}</SelectContent></Select>
-                    <Select onValueChange={(value) => table.getColumn('regional')?.setFilterValue(value === 'Todos' ? undefined : value)}><SelectTrigger className="h-12 flex-1 min-w-[150px]"><SelectValue placeholder="🌍 Todas las Regionales" /></SelectTrigger><SelectContent>{uniqueRegionalesOptions.map(r => <SelectItem key={r.value} value={r.value}>{r.label}</SelectItem>)}</SelectContent></Select>
-                    <Select onValueChange={(value) => table.getColumn('ubicacion')?.setFilterValue(value === 'Todos' ? undefined : value)} disabled={!selectedRegional}><SelectTrigger className="h-12 flex-1 min-w-[150px]"><SelectValue placeholder="📍 Todas las Sedes" /></SelectTrigger><SelectContent><ScrollArea className="h-60">{uniqueSedesOptions.map(s => <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>)}</ScrollArea></SelectContent></Select>
-                    <Button onClick={handleClearFilters} variant="secondary" className="h-12">Limpiar Filtros</Button>
-                </div>
+                 </div>
+                 <div className="kpi-grid">
+                    <KpiCard title="Total" value={kpiStats.total} description={kpiTotalDescription} icon={Boxes} colorClass="text-blue-500" />
+                    <KpiCard title="Asignados" value={kpiStats.asignados} icon={User} colorClass="text-green-500" />
+                    <KpiCard title="En Bodega" value={kpiStats.bodega} icon={Package} colorClass="text-gray-500" />
+                    <KpiCard title="En Taller" value={kpiStats.enMantenimiento} icon={Wrench} colorClass="text-orange-500" />
+                 </div>
               </div>
               <TabsContent value="grid">
                  {inventoryLoading ? <div className="loader-container"><div className="spinner"></div></div> : (
@@ -1728,12 +1757,27 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
          <Dialog open={isVisitManagerOpen} onOpenChange={setIsVisitManagerOpen}>
             <DialogContent className="max-w-2xl">
                 {managingVisit && (
-                    <VisitManagerForm
-                        visit={managingVisit}
-                        onSave={handleUpdateVisit}
-                        onDelete={handleDeleteVisit}
-                        onClose={() => setIsVisitManagerOpen(false)}
-                    />
+                    isEditingVisit ? (
+                        <VisitManagerForm
+                            visit={managingVisit}
+                            onSave={handleUpdateVisit}
+                            onDelete={() => {
+                                handleDeleteVisit(managingVisit.id);
+                                setIsVisitManagerOpen(false);
+                            }}
+                            onClose={() => setIsEditingVisit(false)}
+                        />
+                    ) : (
+                        <VisitDetailView
+                            visit={managingVisit}
+                            onEdit={() => setIsEditingVisit(true)}
+                            onDelete={() => {
+                                handleDeleteVisit(managingVisit.id);
+                                setIsVisitManagerOpen(false);
+                            }}
+                            onClose={() => setIsVisitManagerOpen(false)}
+                        />
+                    )
                 )}
             </DialogContent>
         </Dialog>
@@ -1741,3 +1785,14 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
   );
 }
     
+export default function InventarioPage() {
+    return (
+        <AppShell>
+            <InventarioPageComponent 
+                pageTitle="Inventario General de Equipos"
+                pageDescription="Visualiza, gestiona y exporta todos los activos de TI de la organización."
+            />
+        </AppShell>
+    );
+}
+
