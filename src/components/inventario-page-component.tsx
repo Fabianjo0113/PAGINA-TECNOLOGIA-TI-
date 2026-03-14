@@ -1,7 +1,7 @@
 
 "use client";
 
-import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
+import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import dynamic from 'next/dynamic';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { motion } from 'framer-motion';
@@ -108,8 +108,8 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { DatePicker } from '@/components/ui/date-picker';
-import { useForm } from 'react-hook-form';
-
+import { useForm, FormProvider, useFormContext } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
 
 interface jsPDFWithAutoTable extends jsPDF {
   autoTable: (options: UserOptions) => jsPDF;
@@ -222,7 +222,7 @@ const MaintenanceSchedule = ({ equipos, onSedeClick, panicMode, overdueItems, sc
                             <CardTitle>Cronograma de Mantenimiento</CardTitle>
                             <CardDescription>Visualización de visitas programadas.</CardDescription>
                         </div>
-                        <div className="flex items-center gap-2">
+                         <div className="flex items-center gap-2">
                             <Button variant="outline" size="icon" onClick={() => changeMonth(-1)}><ChevronLeft className="h-4 w-4" /></Button>
                             <h2 className="text-lg font-semibold capitalize w-36 text-center">
                                 {format(currentDate, 'MMMM yyyy', { locale: es })}
@@ -1388,7 +1388,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                   </Card>
               </TabsContent>
                <TabsContent value="schedule" className="mt-4 space-y-4">
-                  <div className="flex justify-end">
+                   <div className="flex justify-end">
                       <Dialog open={isScheduleModalOpen} onOpenChange={setIsScheduleModalOpen}>
                         <DialogTrigger asChild>
                             <Button>
@@ -1429,5 +1429,3 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
       </div>
   );
 }
-
-    
