@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
@@ -249,6 +250,13 @@ const MaintenanceSchedule = ({ equipos, onSedeClick, onVisitClick, panicMode, ov
                                 const end = v.endDate ? new Date(v.endDate as string) : start;
                                 return isWithinInterval(day, { start: startOfDay(start), end: startOfDay(end) });
                             });
+                            
+                            const visitStatusStyle = {
+                                'Pendiente': 'bg-yellow-100 text-yellow-800 hover:bg-yellow-200 border border-yellow-200',
+                                'En Curso': 'bg-blue-100 text-blue-800 hover:bg-blue-200 border border-blue-200',
+                                'Completado': 'bg-green-100 text-green-800 hover:bg-green-200 border border-green-200',
+                                'Cancelado': 'bg-red-100 text-red-800 hover:bg-red-200 border border-red-200',
+                            };
 
                             return (
                                 <div key={day.toString()} className={cn("h-24 border-b border-r p-1 flex flex-col gap-1 overflow-y-auto text-xs", !isCurrentMonth && "bg-gray-50 text-muted-foreground")}>
@@ -257,15 +265,9 @@ const MaintenanceSchedule = ({ equipos, onSedeClick, onVisitClick, panicMode, ov
                                     </span>
                                     <div className="space-y-1">
                                         {dayVisits.map(visit => {
-                                            const visitStatusStyle = {
-                                                'Pendiente': 'bg-yellow-100 text-yellow-800 hover:bg-yellow-200 border border-yellow-200',
-                                                'En Curso': 'bg-blue-100 text-blue-800 hover:bg-blue-200 border border-blue-200',
-                                                'Completado': 'bg-green-100 text-green-800 hover:bg-green-200 border border-green-200',
-                                                'Cancelado': 'bg-red-100 text-red-800 hover:bg-red-200 border border-red-200',
-                                            }[visit.status] || 'bg-gray-100 text-gray-800 hover:bg-gray-200 border border-gray-200';
-
+                                            const currentStyle = visitStatusStyle[visit.status as keyof typeof visitStatusStyle] || 'bg-gray-100 text-gray-800 hover:bg-gray-200 border border-gray-200';
                                             return (
-                                                <div key={visit.id} className={cn("p-1 rounded-md text-[10px] truncate cursor-pointer", visitStatusStyle)} onClick={() => onVisitClick(visit)}>
+                                                <div key={visit.id} className={cn("p-1 rounded-md text-[10px] truncate cursor-pointer", currentStyle)} onClick={() => onVisitClick(visit)}>
                                                     {visit.title}
                                                 </div>
                                             )
@@ -276,7 +278,7 @@ const MaintenanceSchedule = ({ equipos, onSedeClick, onVisitClick, panicMode, ov
                         })}
                     </div>
                 </CardContent>
-                <CardFooter className="p-4 border-t">
+                 <CardFooter className="p-4 border-t">
                     <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs">
                         <div className="flex items-center gap-2"><span className="h-3 w-3 rounded-full bg-yellow-100 border border-yellow-300"></span>Pendiente</div>
                         <div className="flex items-center gap-2"><span className="h-3 w-3 rounded-full bg-blue-100 border border-blue-300"></span>En Curso</div>
@@ -368,7 +370,7 @@ const MaintenanceSchedule = ({ equipos, onSedeClick, onVisitClick, panicMode, ov
     const { watch, control, setValue } = form;
     const watchedRegional = watch('regional');
     const watchedMunicipio = watch('municipio');
-  
+
     const equipmentInMunicipio = useMemo(() => {
       if (!watchedMunicipio) return [];
       const lowerCaseMunicipio = watchedMunicipio.toLowerCase();
@@ -376,9 +378,7 @@ const MaintenanceSchedule = ({ equipos, onSedeClick, onVisitClick, panicMode, ov
     }, [watchedMunicipio, equipos]);
   
     const regionalOptions = useMemo(() => {
-      if (!sedes) return [];
-      const uniqueRegionales = [...new Set(sedes.map(s => s.regional).filter(Boolean))];
-      return uniqueRegionales.sort().map(r => ({ label: r, value: r }));
+        return [...new Set(sedes.map(s => s.regional).filter(Boolean))].sort().map(r => ({ label: r, value: r }));
     }, [sedes]);
     
     const prevRegional = useRef(watchedRegional);
@@ -393,10 +393,7 @@ const MaintenanceSchedule = ({ equipos, onSedeClick, onVisitClick, panicMode, ov
         if (!watchedRegional || !sedes) return [];
         return sedes
             .filter(s => s.regional === watchedRegional && s.municipio)
-            .map(s => ({ 
-                label: `${s.regional} - ${s.municipio}`, 
-                value: s.municipio 
-            }))
+            .map(s => ({ label: `${s.regional} - ${s.municipio}`, value: s.municipio }))
             .sort((a, b) => a.label.localeCompare(b.label));
     }, [watchedRegional, sedes]);
   
@@ -544,9 +541,14 @@ const VisitDetailView = ({
   }) => {
       const { equipos } = useInventory();
       const equipmentForVisit = useMemo(() => {
-          if (!visit.equipmentIds || visit.equipmentIds.length === 0) return [];
-          return visit.equipmentIds.map(id => equipos.find(e => e.id === id)).filter(Boolean) as (InventarioEquipoData & { id: string })[];
-      }, [visit.equipmentIds, equipos]);
+        if (visit.equipmentIds && visit.equipmentIds.length > 0) {
+            return visit.equipmentIds.map(id => equipos.find(e => e.id === id)).filter(Boolean) as (InventarioEquipoData & { id: string })[];
+        }
+        if (visit.municipio) {
+            return equipos.filter(e => e.ubicacion === visit.municipio);
+        }
+        return [];
+      }, [visit.equipmentIds, visit.municipio, equipos]);
   
       const telecomEquipos = useMemo(() => equipmentForVisit.filter(e => e.category === 'Telecomunicaciones'), [equipmentForVisit]);
       const computoEquipos = useMemo(() => equipmentForVisit.filter(e => e.category !== 'Telecomunicaciones'), [equipmentForVisit]);
@@ -749,6 +751,8 @@ const VisitDetailView = ({
                             </Select>
                         </FormItem>
                     )} />
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <FormField control={form.control} name="startDate" render={({ field }) => ( <FormItem><FormLabel>Fecha Inicio</FormLabel><DatePicker date={field.value as Date} setDate={field.onChange} /></FormItem> )} />
                 <FormField control={form.control} name="endDate" render={({ field }) => ( <FormItem><FormLabel>Fecha Fin</FormLabel><DatePicker date={field.value as Date} setDate={field.onChange} /></FormItem> )} />
               </div>
