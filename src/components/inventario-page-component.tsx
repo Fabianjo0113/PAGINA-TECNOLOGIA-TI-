@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
@@ -333,7 +334,7 @@ const ScheduleVisitFormSchema = SaveMantenimientoProgramadoSchema;
 function ScheduleVisitForm({ onSuccess }: { onSuccess: () => void }) {
   const { toast } = useToast();
   const [isSaving, setIsSaving] = useState(false);
-  const { sedes } = useInventory();
+  const { sedes, equipos } = useInventory();
 
   const form = useForm<z.infer<typeof ScheduleVisitFormSchema>>({
     resolver: zodResolver(ScheduleVisitFormSchema),
@@ -345,8 +346,17 @@ function ScheduleVisitForm({ onSuccess }: { onSuccess: () => void }) {
       regional: '',
       startDate: new Date(),
       endDate: new Date(),
+      equipmentIds: [],
     }
   });
+
+  const { watch, control, setValue } = form;
+  const watchedMunicipio = watch('municipio');
+
+  const equipmentInMunicipio = useMemo(() => {
+    if (!watchedMunicipio) return [];
+    return equipos.filter(e => e.ubicacion === watchedMunicipio);
+  }, [watchedMunicipio, equipos]);
 
   const onSubmit = async (data: z.infer<typeof ScheduleVisitFormSchema>) => {
     setIsSaving(true);
@@ -367,6 +377,7 @@ function ScheduleVisitForm({ onSuccess }: { onSuccess: () => void }) {
 
   const handleMunicipioChange = (municipio: string) => {
     form.setValue('municipio', municipio);
+    form.setValue('equipmentIds', []); // Reset selected equipment when municipality changes
     const sedeInfo = sedes.find(s => s.municipio === municipio);
     if (sedeInfo) {
       form.setValue('regional', sedeInfo.regional);
@@ -393,6 +404,61 @@ function ScheduleVisitForm({ onSuccess }: { onSuccess: () => void }) {
         />
         <FormField control={form.control} name="title" render={({ field }) => (<FormItem><FormLabel>Título</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)} />
         <FormField control={form.control} name="regional" render={({ field }) => (<FormItem><FormLabel>Regional (Automático)</FormLabel><FormControl><Input {...field} readOnly className="bg-muted" /></FormControl><FormMessage /></FormItem>)} />
+        
+        <FormField
+          control={form.control}
+          name="equipmentIds"
+          render={() => (
+            <FormItem>
+              <FormLabel>Equipos para la Visita</FormLabel>
+              <p className="text-xs text-muted-foreground">
+                Selecciona los equipos a los que se les realizará mantenimiento en esta visita.
+              </p>
+              <ScrollArea className="h-40 rounded-md border p-4">
+                {equipmentInMunicipio.length > 0 ? (
+                  equipmentInMunicipio.map((item) => (
+                    <FormField
+                      key={item.id}
+                      control={form.control}
+                      name="equipmentIds"
+                      render={({ field }) => {
+                        return (
+                          <FormItem
+                            key={item.id}
+                            className="flex flex-row items-start space-x-3 space-y-0 py-2"
+                          >
+                            <FormControl>
+                              <Checkbox
+                                checked={field.value?.includes(item.id)}
+                                onCheckedChange={(checked) => {
+                                  return checked
+                                    ? field.onChange([
+                                        ...(field.value || []),
+                                        item.id,
+                                      ])
+                                    : field.onChange(
+                                        (field.value || []).filter(
+                                          (value) => value !== item.id
+                                        )
+                                      )
+                                }}
+                              />
+                            </FormControl>
+                            <FormLabel className="text-sm font-normal">
+                              {item.nombreEquipo} <span className="text-muted-foreground">({item.serial || item.placa})</span>
+                            </FormLabel>
+                          </FormItem>
+                        )
+                      }}
+                    />
+                  ))
+                ) : <p className="text-sm text-center text-muted-foreground py-4">Selecciona un municipio para ver los equipos.</p>}
+              </ScrollArea>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+
         <div className="grid grid-cols-2 gap-4">
           <FormField control={form.control} name="startDate" render={({ field }) => ( <FormItem><FormLabel>Fecha Inicio</FormLabel><DatePicker date={field.value as Date} setDate={field.onChange} /></FormItem> )} />
           <FormField control={form.control} name="endDate" render={({ field }) => ( <FormItem><FormLabel>Fecha Fin</FormLabel><DatePicker date={field.value as Date} setDate={field.onChange} /></FormItem> )} />
@@ -426,6 +492,7 @@ function VisitManagerForm({
   const { toast } = useToast();
   const [isSaving, setIsSaving] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
+  const { equipos } = useInventory();
   
   const form = useForm<z.infer<typeof VisitManagerFormSchema>>({
     resolver: zodResolver(VisitManagerFormSchema),
@@ -433,13 +500,20 @@ function VisitManagerForm({
       ...visit,
       startDate: visit.startDate ? new Date(visit.startDate as string) : new Date(),
       endDate: visit.endDate ? new Date(visit.endDate as string) : new Date(),
+      equipmentIds: visit.equipmentIds || [],
     }
   });
 
+  const equipmentInMunicipio = useMemo(() => {
+    if (!visit.municipio) return [];
+    return equipos.filter(e => e.ubicacion === visit.municipio);
+  }, [visit.municipio, equipos]);
+
+
   const handleSave = async (data: z.infer<typeof VisitManagerFormSchema>) => {
-    setIsSaving(true);
-    await onSave(data);
-    setIsSaving(false);
+      setIsSaving(true);
+      await onSave(data);
+      setIsSaving(false);
   };
   
   const handleDelete = async () => {
@@ -459,6 +533,58 @@ function VisitManagerForm({
       <Form {...form}>
         <form onSubmit={form.handleSubmit(handleSave)} className="space-y-4 py-4">
             <FormField control={form.control} name="title" render={({ field }) => ( <FormItem><FormLabel>Título</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)} />
+            
+            <FormField
+              control={form.control}
+              name="equipmentIds"
+              render={() => (
+                <FormItem>
+                  <FormLabel>Equipos para la Visita</FormLabel>
+                  <ScrollArea className="h-40 rounded-md border p-4">
+                    {equipmentInMunicipio.length > 0 ? (
+                      equipmentInMunicipio.map((item) => (
+                        <FormField
+                          key={item.id}
+                          control={form.control}
+                          name="equipmentIds"
+                          render={({ field }) => {
+                            return (
+                              <FormItem
+                                key={item.id}
+                                className="flex flex-row items-start space-x-3 space-y-0 py-2"
+                              >
+                                <FormControl>
+                                  <Checkbox
+                                    checked={field.value?.includes(item.id)}
+                                    onCheckedChange={(checked) => {
+                                      return checked
+                                        ? field.onChange([
+                                            ...(field.value || []),
+                                            item.id,
+                                          ])
+                                        : field.onChange(
+                                            (field.value || []).filter(
+                                              (value) => value !== item.id
+                                            )
+                                          )
+                                    }}
+                                  />
+                                </FormControl>
+                                <FormLabel className="text-sm font-normal">
+                                  {item.nombreEquipo} <span className="text-muted-foreground">({item.serial || item.placa})</span>
+                                </FormLabel>
+                              </FormItem>
+                            )
+                          }}
+                        />
+                      ))
+                    ) : <p className="text-sm text-center text-muted-foreground py-4">No hay equipos en esta sede.</p>}
+                  </ScrollArea>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
             <div className="grid grid-cols-2 gap-4">
                 <FormField control={form.control} name="startDate" render={({ field }) => ( <FormItem><FormLabel>Fecha Inicio</FormLabel><DatePicker date={field.value as Date} setDate={field.onChange} /></FormItem> )} />
                 <FormField control={form.control} name="endDate" render={({ field }) => ( <FormItem><FormLabel>Fecha Fin</FormLabel><DatePicker date={field.value as Date} setDate={field.onChange} /></FormItem> )} />

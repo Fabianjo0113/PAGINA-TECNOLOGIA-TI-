@@ -84,6 +84,7 @@ export const MantenimientoProgramadoObjectSchema = z.object({
     municipio: z.string(),
     regional: z.string().optional(),
     createdAt: dateOrString,
+    equipmentIds: z.array(z.string()).optional(),
 });
 export type MantenimientoProgramadoData = z.infer<typeof MantenimientoProgramadoObjectSchema>;
 
@@ -95,6 +96,7 @@ export const SaveMantenimientoProgramadoSchema = z.object({
     observaciones: z.string().optional(),
     municipio: z.string(),
     regional: z.string().optional(),
+    equipmentIds: z.array(z.string()).optional(),
 });
 export type SaveMantenimientoProgramadoData = z.infer<typeof SaveMantenimientoProgramadoSchema>;
 
