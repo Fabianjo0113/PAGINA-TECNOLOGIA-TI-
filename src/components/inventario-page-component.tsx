@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
@@ -46,7 +47,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Input } from '@/components/ui/input';
 import { Progress } from "@/components/ui/progress";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogTrigger } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { ViewModeDisplay } from '@/components/inventario/view-mode-display';
 import { ActaForm } from '@/components/acta-form';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -291,7 +292,7 @@ const MaintenanceSchedule = ({ equipos, onSedeClick, onVisitClick, panicMode, ov
     </div>
   );
 };
-
+  
 const DraggableColumnHeader = ({ header }: { header: Header<InventarioEquipoData & { id: string }, unknown> }) => {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: header.column.id,
@@ -325,11 +326,11 @@ const DraggableColumnHeader = ({ header }: { header: Header<InventarioEquipoData
     </TableHead>
   );
 };
-
+  
 const TABLE_STATE_KEY = 'inventario-table-state-v1';
-
+  
 const ScheduleVisitFormSchema = SaveMantenimientoProgramadoSchema;
-
+  
 function ScheduleVisitForm({ onSuccess }: { onSuccess: () => void }) {
   const { toast } = useToast();
   const [isSaving, setIsSaving] = useState(false);
@@ -351,12 +352,35 @@ function ScheduleVisitForm({ onSuccess }: { onSuccess: () => void }) {
 
   const { watch, control, setValue } = form;
   const watchedMunicipio = watch('municipio');
+  const watchedRegional = watch('regional');
+  const prevRegional = useRef(watchedRegional);
 
   const equipmentInMunicipio = useMemo(() => {
     if (!watchedMunicipio) return [];
     const lowerCaseMunicipio = watchedMunicipio.toLowerCase();
     return equipos.filter(e => e.ubicacion?.toLowerCase() === lowerCaseMunicipio);
   }, [watchedMunicipio, equipos]);
+
+  const regionalOptions = useMemo(() => {
+    if (!sedes) return [];
+    const uniqueRegionales = [...new Set(sedes.map(s => s.regional).filter(Boolean))];
+    return uniqueRegionales.sort().map(r => ({ label: r, value: r }));
+  }, [sedes]);
+
+  useEffect(() => {
+    if (prevRegional.current !== watchedRegional) {
+      setValue('municipio', '');
+    }
+    prevRegional.current = watchedRegional;
+  }, [watchedRegional, setValue]);
+
+  const municipioOptions = useMemo(() => {
+    if (!watchedRegional || !sedes) return [];
+    return sedes
+        .filter(s => s.regional === watchedRegional && s.municipio)
+        .map(s => ({ label: s.municipio, value: s.municipio }))
+        .sort((a, b) => a.label.localeCompare(b.label));
+  }, [watchedRegional, sedes]);
 
 
   const onSubmit = async (data: z.infer<typeof ScheduleVisitFormSchema>) => {
@@ -371,43 +395,40 @@ function ScheduleVisitForm({ onSuccess }: { onSuccess: () => void }) {
     setIsSaving(false);
   };
 
-  const municipioOptions = useMemo(() => {
-    if (!sedes) return [];
-    const municipioMap = new Map<string, string>();
-    sedes.forEach(sede => {
-        if (sede.municipio && sede.regional) {
-            if (!municipioMap.has(sede.municipio)) {
-                municipioMap.set(sede.municipio, `${sede.regional} - ${sede.municipio}`);
-            }
-        }
-    });
-    
-    return Array.from(municipioMap.entries())
-        .map(([value, label]) => ({ value, label }))
-        .sort((a, b) => a.label.localeCompare(b.label));
-}, [sedes]);
-
   const handleMunicipioChange = (municipio: string) => {
     form.setValue('municipio', municipio);
     form.setValue('equipmentIds', []); // Reset selected equipment when municipality changes
     const sedeInfo = sedes.find(s => s.municipio === municipio);
     if (sedeInfo) {
-      form.setValue('regional', sedeInfo.regional);
       form.setValue('title', `Mantenimiento General - ${municipio}`);
     }
   };
-
+  
   return (
     <Form {...form}>
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4 py-4">
+        <FormField
+          control={form.control}
+          name="regional"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Regional</FormLabel>
+              <Select onValueChange={field.onChange} value={field.value || ''}>
+                <FormControl><SelectTrigger><SelectValue placeholder="Seleccionar regional..." /></SelectTrigger></FormControl>
+                <SelectContent><ScrollArea className="h-60">{regionalOptions.map(o => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}</ScrollArea></SelectContent>
+              </Select>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
         <FormField
           control={form.control}
           name="municipio"
           render={({ field }) => (
             <FormItem>
               <FormLabel>Municipio</FormLabel>
-              <Select onValueChange={(value) => handleMunicipioChange(value)} value={field.value}>
-                <FormControl><SelectTrigger><SelectValue placeholder="Seleccionar municipio..." /></SelectTrigger></FormControl>
+              <Select onValueChange={(value) => handleMunicipioChange(value)} value={field.value || ''} disabled={!watchedRegional}>
+                <FormControl><SelectTrigger><SelectValue placeholder={!watchedRegional ? "Seleccione una regional primero" : "Seleccionar municipio..."} /></SelectTrigger></FormControl>
                 <SelectContent><ScrollArea className="h-60">{municipioOptions.map(o => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}</ScrollArea></SelectContent>
               </Select>
               <FormMessage />
@@ -415,8 +436,6 @@ function ScheduleVisitForm({ onSuccess }: { onSuccess: () => void }) {
           )}
         />
         <FormField control={form.control} name="title" render={({ field }) => (<FormItem><FormLabel>Título</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)} />
-        <FormField control={form.control} name="regional" render={({ field }) => (<FormItem><FormLabel>Regional (Automático)</FormLabel><FormControl><Input {...field} readOnly className="bg-muted" /></FormControl><FormMessage /></FormItem>)} />
-        
         <FormField
           control={form.control}
           name="equipmentIds"
@@ -599,7 +618,7 @@ const VisitManagerForm = ({
   const { toast } = useToast();
   const [isSaving, setIsSaving] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
-  const { equipos } = useInventory();
+  const { equipos, sedes } = useInventory();
   
   const form = useForm<z.infer<typeof VisitManagerFormSchema>>({
     resolver: zodResolver(VisitManagerFormSchema),
@@ -611,12 +630,37 @@ const VisitManagerForm = ({
     }
   });
 
+  const { watch, control, setValue } = form;
+  const watchedMunicipio = watch('municipio');
+  const watchedRegional = watch('regional');
+  const prevRegional = useRef(watchedRegional);
+  
   const equipmentInMunicipio = useMemo(() => {
     if (!visit.municipio) return [];
     const lowerCaseMunicipio = visit.municipio.toLowerCase();
     return equipos.filter(e => e.ubicacion?.toLowerCase() === lowerCaseMunicipio);
   }, [visit.municipio, equipos]);
 
+  const regionalOptions = useMemo(() => {
+    if (!sedes) return [];
+    const uniqueRegionales = [...new Set(sedes.map(s => s.regional).filter(Boolean))];
+    return uniqueRegionales.sort().map(r => ({ label: r, value: r }));
+  }, [sedes]);
+
+  useEffect(() => {
+    if (prevRegional.current !== watchedRegional) {
+      setValue('municipio', '');
+    }
+    prevRegional.current = watchedRegional;
+  }, [watchedRegional, setValue]);
+
+  const municipioOptions = useMemo(() => {
+    if (!watchedRegional || !sedes) return [];
+    return sedes
+        .filter(s => s.regional === watchedRegional && s.municipio)
+        .map(s => ({ label: s.municipio, value: s.municipio }))
+        .sort((a, b) => a.label.localeCompare(b.label));
+  }, [watchedRegional, sedes]);
 
 
   const handleSave = async (data: z.infer<typeof VisitManagerFormSchema>) => {
@@ -643,12 +687,44 @@ const VisitManagerForm = ({
         <form onSubmit={form.handleSubmit(handleSave)} className="space-y-4 py-4">
             <FormField control={form.control} name="title" render={({ field }) => ( <FormItem><FormLabel>Título</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)} />
             
+             <FormField
+              control={form.control}
+              name="regional"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Regional</FormLabel>
+                  <Select onValueChange={field.onChange} value={field.value || ''}>
+                    <FormControl><SelectTrigger><SelectValue placeholder="Seleccionar regional..." /></SelectTrigger></FormControl>
+                    <SelectContent><ScrollArea className="h-60">{regionalOptions.map(o => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}</ScrollArea></SelectContent>
+                  </Select>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="municipio"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Municipio</FormLabel>
+                  <Select onValueChange={field.onChange} value={field.value || ''} disabled={!watchedRegional}>
+                    <FormControl><SelectTrigger><SelectValue placeholder={!watchedRegional ? 'Selecciona una regional' : 'Seleccionar municipio...'} /></SelectTrigger></FormControl>
+                    <SelectContent><ScrollArea className="h-60">{municipioOptions.map(o => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}</ScrollArea></SelectContent>
+                  </Select>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
             <FormField
               control={form.control}
               name="equipmentIds"
               render={() => (
                 <FormItem>
                   <FormLabel>Equipos para la Visita</FormLabel>
+                  <p className="text-xs text-muted-foreground">
+                    Selecciona los equipos a los que se les realizará mantenimiento en esta visita.
+                  </p>
                   <ScrollArea className="h-40 rounded-md border p-4">
                     {equipmentInMunicipio.length > 0 ? (
                       equipmentInMunicipio.map((item) => (
@@ -1840,3 +1916,4 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
       </div>
   );
 }
+
