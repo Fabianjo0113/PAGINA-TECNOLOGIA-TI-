@@ -244,7 +244,7 @@ const MaintenanceSchedule = ({ equipos, onSedeClick, onVisitClick, panicMode, ov
                         {days.map(day => {
                             const isCurrentMonth = isSameMonth(day, currentDate);
                             const isTodayFlag = isSameDay(day, new Date());
-                            const dayVisits = scheduledVisits.filter(v => {
+                             const dayVisits = scheduledVisits.filter(v => {
                                 if (!v.startDate) return false;
                                 const start = new Date(v.startDate as string);
                                 const end = v.endDate ? new Date(v.endDate as string) : start;
@@ -372,10 +372,22 @@ function ScheduleVisitForm({ onSuccess }: { onSuccess: () => void }) {
     setIsSaving(false);
   };
 
-  const municipioOptions = useMemo(() => {
-    if (!sedes) return [];
-    return [...new Set(sedes.map(s => s.municipio).filter(Boolean))].sort().map(m => ({ value: m, label: m }));
-  }, [sedes]);
+    const municipioOptions = useMemo(() => {
+        if (!sedes) return [];
+        const municipioMap = new Map<string, string>();
+        sedes.forEach(sede => {
+            if (sede.municipio && sede.regional) {
+                // To avoid duplicates if a municipio appears in multiple regionals (should not happen but defensive)
+                if (!municipioMap.has(sede.municipio)) {
+                    municipioMap.set(sede.municipio, `${sede.regional} - ${sede.municipio}`);
+                }
+            }
+        });
+        
+        return Array.from(municipioMap.entries())
+            .map(([value, label]) => ({ value, label }))
+            .sort((a, b) => a.label.localeCompare(b.label));
+    }, [sedes]);
 
   const handleMunicipioChange = (municipio: string) => {
     form.setValue('municipio', municipio);
@@ -1796,3 +1808,6 @@ export default function InventarioPage() {
     );
 }
 
+
+
+    
