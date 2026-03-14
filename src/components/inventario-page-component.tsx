@@ -75,7 +75,7 @@ import { DataTableViewOptions } from '@/components/ui/data-table-view-options';
 import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
 import { InventarioForm } from '@/components/inventario-form';
 import { EquipoCard } from '@/components/equipo-card';
-import { differenceInDays, format, isToday, isValid, addMonths, startOfWeek, endOfWeek, startOfMonth, endOfMonth, eachDayOfInterval, isSameMonth, isSameDay } from 'date-fns';
+import { differenceInDays, format, isToday, isValid, addMonths, startOfWeek, endOfWeek, startOfMonth, endOfMonth, eachDayOfInterval, isSameMonth, isSameDay, isWithinInterval } from 'date-fns';
 import { jsPDF } from 'jspdf';
 import 'jspdf-autotable';
 import type { UserOptions } from 'jspdf-autotable';
@@ -241,16 +241,22 @@ const MaintenanceSchedule = ({ equipos, onSedeClick, panicMode, overdueItems, sc
                         {days.map(day => {
                             const isCurrentMonth = isSameMonth(day, currentDate);
                             const isTodayFlag = isSameDay(day, new Date());
-                            const dayVisits = scheduledVisits.filter(v => isSameDay(new Date(v.startDate as string), day));
+                            const dayVisits = scheduledVisits.filter(v => {
+                                if (!v.startDate) return false;
+                                const start = new Date(v.startDate as string);
+                                const end = v.endDate ? new Date(v.endDate as string) : start;
+                                return isWithinInterval(day, { start, end });
+                            });
+                            const hasVisits = dayVisits.length > 0;
 
                             return (
-                                <div key={day.toString()} className={cn("h-24 border-b border-r p-1 flex flex-col gap-1 overflow-y-auto text-xs", !isCurrentMonth && "bg-gray-50 text-muted-foreground")}>
+                                <div key={day.toString()} className={cn("h-24 border-b border-r p-1 flex flex-col gap-1 overflow-y-auto text-xs", !isCurrentMonth && "bg-gray-50 text-muted-foreground", hasVisits && "bg-blue-50 dark:bg-blue-900/30")}>
                                      <span className={cn("font-medium", isTodayFlag && "bg-primary text-primary-foreground rounded-full w-5 h-5 flex items-center justify-center")}>
                                         {format(day, 'd')}
                                     </span>
                                     <div className="space-y-1">
                                         {dayVisits.map(visit => (
-                                            <div key={visit.id} className="p-1 rounded-md bg-blue-100 text-blue-800 text-[10px] truncate cursor-pointer" onClick={() => onSedeClick(visit.municipio)}>
+                                            <div key={visit.id} className="p-1 rounded-md bg-blue-200 text-blue-900 text-[10px] truncate cursor-pointer" onClick={() => onSedeClick(visit.municipio)}>
                                                 {visit.title}
                                             </div>
                                         ))}
@@ -1429,3 +1435,4 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
       </div>
   );
 }
+
