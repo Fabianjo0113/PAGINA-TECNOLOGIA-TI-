@@ -355,8 +355,10 @@ function ScheduleVisitForm({ onSuccess }: { onSuccess: () => void }) {
 
   const equipmentInMunicipio = useMemo(() => {
     if (!watchedMunicipio) return [];
-    return equipos.filter(e => e.ubicacion === watchedMunicipio);
+    const lowerCaseMunicipio = watchedMunicipio.toLowerCase();
+    return equipos.filter(e => e.ubicacion?.toLowerCase() === lowerCaseMunicipio);
   }, [watchedMunicipio, equipos]);
+
 
   const onSubmit = async (data: z.infer<typeof ScheduleVisitFormSchema>) => {
     setIsSaving(true);
@@ -452,7 +454,7 @@ function ScheduleVisitForm({ onSuccess }: { onSuccess: () => void }) {
                       }}
                     />
                   ))
-                ) : <p className="text-sm text-center text-muted-foreground py-4">Selecciona un municipio para ver los equipos.</p>}
+                ) : <p className="text-sm text-center text-muted-foreground py-4">{watchedMunicipio ? 'No hay equipos en esta sede.' : 'Selecciona un municipio para ver los equipos.'}</p>}
               </ScrollArea>
               <FormMessage />
             </FormItem>
@@ -506,8 +508,10 @@ function VisitManagerForm({
 
   const equipmentInMunicipio = useMemo(() => {
     if (!visit.municipio) return [];
-    return equipos.filter(e => e.ubicacion === visit.municipio);
+    const lowerCaseMunicipio = visit.municipio.toLowerCase();
+    return equipos.filter(e => e.ubicacion?.toLowerCase() === lowerCaseMunicipio);
   }, [visit.municipio, equipos]);
+
 
 
   const handleSave = async (data: z.infer<typeof VisitManagerFormSchema>) => {
@@ -1661,7 +1665,11 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                                 <PlusCircle className="mr-2 h-4 w-4" /> Programar Nueva Visita
                             </Button>
                         </DialogTrigger>
-                        <DialogContent>
+                        <DialogContent className="max-w-2xl">
+                            <DialogHeader>
+                                <DialogTitle>Programar Visita de Mantenimiento</DialogTitle>
+                                <DialogDescription>Define los detalles de la visita para añadirla al cronograma.</DialogDescription>
+                            </DialogHeader>
                             <ScheduleVisitForm onSuccess={() => { setIsScheduleModalOpen(false); fetchSchedule(); }} />
                         </DialogContent>
                       </Dialog>
