@@ -47,7 +47,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Input } from '@/components/ui/input';
 import { Progress } from "@/components/ui/progress";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogTrigger } from "@/components/ui/dialog";
 import { ViewModeDisplay } from '@/components/inventario/view-mode-display';
 import { ActaForm } from '@/components/acta-form';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -355,8 +355,7 @@ function ScheduleVisitForm({ onSuccess }: { onSuccess: () => void }) {
 
   const equipmentInMunicipio = useMemo(() => {
     if (!watchedMunicipio) return [];
-    const lowerCaseMunicipio = watchedMunicipio.toLowerCase();
-    return equipos.filter(e => e.ubicacion?.toLowerCase() === lowerCaseMunicipio);
+    return equipos.filter(e => e.ubicacion?.toLowerCase() === watchedMunicipio.toLowerCase());
   }, [watchedMunicipio, equipos]);
 
 
@@ -1816,3 +1815,5 @@ export default function InventarioPage() {
     
 
   
+
+    
