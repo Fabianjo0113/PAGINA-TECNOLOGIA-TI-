@@ -351,13 +351,14 @@ function ScheduleVisitForm({ onSuccess }: { onSuccess: () => void }) {
 
   const { watch, control, setValue } = form;
   const watchedRegional = watch('regional');
+  const watchedMunicipio = watch('municipio');
   const prevRegional = useRef(watchedRegional);
-
+  
   const equipmentInMunicipio = useMemo(() => {
-    if (!watch('municipio')) return [];
-    const lowerCaseMunicipio = watch('municipio').toLowerCase();
+    if (!watchedMunicipio) return [];
+    const lowerCaseMunicipio = watchedMunicipio.toLowerCase();
     return equipos.filter(e => e.ubicacion?.toLowerCase() === lowerCaseMunicipio);
-  }, [watch('municipio'), equipos]);
+  }, [watchedMunicipio, equipos]);
 
   const regionalOptions = useMemo(() => {
     if (!sedes) return [];
@@ -637,7 +638,6 @@ const VisitManagerForm = ({
   });
 
   const { watch, control, setValue } = form;
-  const watchedMunicipio = watch('municipio');
   const watchedRegional = watch('regional');
   const prevRegional = useRef(watchedRegional);
   
@@ -1914,5 +1914,3 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     );
   }
   
-
-    
