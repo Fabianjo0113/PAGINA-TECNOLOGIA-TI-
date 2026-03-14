@@ -8,10 +8,10 @@ import { motion } from 'framer-motion';
 import { DndContext, closestCenter, KeyboardSensor, PointerSensor, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core';
 import { arrayMove, SortableContext, sortableKeyboardCoordinates, horizontalListSortingStrategy, useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { 
-    deleteInventarioEquipo, 
-    importInventarioEquipos, 
-    deleteMultipleInventarioEquipos, 
+import {
+    deleteInventarioEquipo,
+    importInventarioEquipos,
+    deleteMultipleInventarioEquipos,
 } from '@/lib/actions/inventory';
 import {
     getMantenimientosProgramados,
@@ -145,14 +145,14 @@ const customGlobalFilterFn: FilterFn<InventarioEquipoData & { id: string }> = (r
     const search = (filterValue as string).toLowerCase();
     const pc = row.original;
 
-    const match = 
+    const match =
         (pc.serial || '').toLowerCase().includes(search) ||
         (pc.placa || '').toLowerCase().includes(search) ||
         (pc.activoFijo || '').toLowerCase().includes(search) ||
         (pc.usuarioAsignado || '').toLowerCase().includes(search) ||
         (pc.modelo || '').toLowerCase().includes(search) ||
         (pc.ubicacion || '').toLowerCase().includes(search);
-    
+
     return match;
 };
 
@@ -185,7 +185,7 @@ interface MaintenanceScheduleProps {
 
 const MaintenanceSchedule = ({ equipos, onSedeClick, panicMode, overdueItems, scheduledVisits, loadingSchedule }: MaintenanceScheduleProps) => {
   const [currentDate, setCurrentDate] = useState(new Date());
-  
+
   const start = startOfWeek(startOfMonth(currentDate), { weekStartsOn: 1 });
   const end = endOfWeek(endOfMonth(currentDate), { weekStartsOn: 1 });
   const days = eachDayOfInterval({ start, end });
@@ -194,7 +194,7 @@ const MaintenanceSchedule = ({ equipos, onSedeClick, panicMode, overdueItems, sc
   const changeMonth = (amount: number) => {
     setCurrentDate(prev => addMonths(prev, amount));
   };
-  
+
   if (loadingSchedule) {
     return <Skeleton className="h-[500px] w-full" />;
   }
@@ -241,7 +241,7 @@ const MaintenanceSchedule = ({ equipos, onSedeClick, panicMode, overdueItems, sc
                             const isCurrentMonth = isSameMonth(day, currentDate);
                             const isTodayFlag = isSameDay(day, new Date());
                             const dayVisits = scheduledVisits.filter(v => isSameDay(new Date(v.startDate as string), day));
-                            
+
                             return (
                                 <div key={day.toString()} className={cn("h-24 border-b border-r p-1 flex flex-col gap-1 overflow-y-auto text-xs", !isCurrentMonth && "bg-gray-50 text-muted-foreground")}>
                                      <span className={cn("font-medium", isTodayFlag && "bg-primary text-primary-foreground rounded-full w-5 h-5 flex items-center justify-center")}>
@@ -325,7 +325,7 @@ function ScheduleVisitForm({ onSuccess }: { onSuccess: () => void }) {
   const { toast } = useToast();
   const [isSaving, setIsSaving] = useState(false);
   const { sedes } = useInventory();
-  
+
   const form = useForm<z.infer<typeof ScheduleVisitFormSchema>>({
     resolver: zodResolver(ScheduleVisitFormSchema),
     defaultValues: {
@@ -402,21 +402,21 @@ function ScheduleVisitForm({ onSuccess }: { onSuccess: () => void }) {
 }
 
 export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescription, customColumns }: InventarioPageComponentProps) {
-  const { 
-    equipos: inventario, 
-    sedes, 
-    loading: inventoryLoading, 
+  const {
+    equipos: inventario,
+    sedes,
+    loading: inventoryLoading,
     fetchAllData: refreshProducts,
   } = useInventory();
-  
+
   const [itemToDelete, setItemToDelete] = useState<(InventarioEquipoData & { id: string }) | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
-  
+
   const [selectedItem, setSelectedItem] = useState<(InventarioEquipoData & { id: string; dispositivosAdicionales: any[] }) | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const jsonFileInputRef = useRef<HTMLInputElement>(null);
   const csvFileInputRef = useRef<HTMLInputElement>(null);
-  
+
   const [isImporting, setIsImporting] = useState(false);
   const [importProgress, setImportProgress] = useState(0);
   const [importFileName, setImportFileName] = useState("");
@@ -425,10 +425,10 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
   const [isJsonImporting, setIsJsonImporting] = useState(false);
   const [jsonImportProgress, setJsonImportProgress] = useState(0);
   const [jsonImportFileName, setJsonImportFileName] = useState("");
-  
+
   const [isFormModalOpen, setIsFormModalOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<(InventarioEquipoData & { id: string }) | null>(null);
-  
+
   const [globalFilter, setGlobalFilter] = useState('');
   const [viewMode, setViewMode] = useState<'grid' | 'table' | 'schedule'>('grid');
   const [categoryFilterState, setCategoryFilterState] = useState('Todos');
@@ -444,7 +444,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
   const [isSavingActa, setIsSavingActa] = useState(false);
   const [isScannerOpen, setIsScannerOpen] = useState(false);
   const [overdueMaintenance, setOverdueMaintenance] = useState<(InventarioEquipoData & { id: string })[]>([]);
-  
+
   const [sedeGestion, setSedeGestion] = useState<string | null>(null);
   const [panicMode, setPanicMode] = useState(false);
   const [isPrintModalOpen, setIsPrintModalOpen] = useState(false);
@@ -486,10 +486,10 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     { accessorKey: 'modelo', header: ({ column }) => <DataTableColumnHeader column={column} title={t('model')} /> },
     { accessorKey: 'placa', header: ({ column }) => <DataTableColumnHeader column={column} title={t('plate')} /> },
     { accessorKey: 'serial', header: ({ column }) => <DataTableColumnHeader column={column} title={t('serial')} /> },
-    { 
-      id: 'estado', 
-      accessorKey: 'estado', 
-      header: ({ column }) => <DataTableColumnHeader column={column} title={t('status')} />, 
+    {
+      id: 'estado',
+      accessorKey: 'estado',
+      header: ({ column }) => <DataTableColumnHeader column={column} title={t('status')} />,
       cell: ({row}) => <Badge variant={row.original.estado === 'Activo' ? 'default' : 'destructive'} className={cn(row.original.estado === 'Activo' ? 'bg-green-100 text-green-700': 'bg-red-100 text-red-700' )}>{t((row.original.estado?.toLowerCase() || '') as any) || row.original.estado}</Badge>,
       filterFn: (row, id, value) => {
         if (!value) return true;
@@ -521,9 +521,9 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
         );
       },
     },
-    { 
-      id: 'regional', 
-      accessorKey: 'regional', 
+    {
+      id: 'regional',
+      accessorKey: 'regional',
       header: ({ column }) => <DataTableColumnHeader column={column} title={t('regional')} />,
       filterFn: (row, id, value) => {
         if (!value || value === 'Todos') return true;
@@ -533,9 +533,9 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
       },
     },
     { id: 'area', accessorKey: 'area', header: ({ column }) => <DataTableColumnHeader column={column} title={t('area')} /> },
-    { 
-        id: 'ubicacion', 
-        accessorKey: 'ubicacion', 
+    {
+        id: 'ubicacion',
+        accessorKey: 'ubicacion',
         header: ({ column }) => <DataTableColumnHeader column={column} title={t('location')} />,
         filterFn: (row, id, value) => {
             if (!value || value === 'Todos') return true;
@@ -586,7 +586,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     }
     return { sorting: [], columnFilters: [], columnVisibility: {} };
   }, []);
-  
+
   const getInitialColumnOrder = useCallback(() => {
     if (typeof window !== 'undefined') {
         try {
@@ -625,7 +625,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
         }
     }
   }, []);
-  
+
   useEffect(() => {
     const search = searchParams.get('search');
     if (search) {
@@ -637,7 +637,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
   }, [searchParams, refreshProducts, fetchOverdue, fetchSchedule]);
 
   const uniqueEstados = useMemo(() => ['Todos', ...Array.from(new Set((inventario || []).map(item => item.estado).filter(Boolean))).sort()], [inventario]);
-  
+
   const filteredData = useMemo(() => {
     let data = inventario || [];
 
@@ -646,7 +646,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     } else if (categoryFilterState !== 'Todos') {
         const lowerCaseCategory = categoryFilterState.toLowerCase();
         const computerTypes = ['laptop', 'portatil', 'escritorio', 'todo en uno', 'cpu'];
-        
+
         switch (lowerCaseCategory) {
             case 'computadores':
                 data = data.filter(p => computerTypes.includes((p.tipo || '').toLowerCase()));
@@ -712,7 +712,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
 
   const uniqueSedesOptions = useMemo(() => {
     let municipios: string[] = [];
-  
+
     const subregionMap: Record<string, string[]> = {
         'BOLIVAR NORTE': bolivarNorteMunicipios,
         'BOLIVAR CENTRO': bolivarCentroMunicipios,
@@ -723,7 +723,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
         'CÓRDOBA BAJO SINÚ': cordobaBajoSinuMunicipios,
         'CÓRDOBA ALTO SINÚ': cordobaAltoSinuMunicipios,
     };
-    
+
     if (selectedRegional && selectedRegional !== 'Todos') {
         const municipiosForRegion = subregionMap[selectedRegional.toUpperCase()];
         if(municipiosForRegion) {
@@ -737,9 +737,9 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     } else {
         municipios = [...new Set(sedes.map(s => s.municipio).filter(Boolean))];
     }
-    
+
     return [
-        { value: 'Todos', label: 'Todas las Sedes' }, 
+        { value: 'Todos', label: 'Todas las Sedes' },
         ...[...new Set(municipios)].filter(Boolean).sort().map(m => ({ value: m, label: m }))
     ];
   }, [sedes, selectedRegional]);
@@ -748,7 +748,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     setGlobalFilter('');
     table.resetColumnFilters();
   };
-  
+
   const prepareDataForExport = (data: (InventarioEquipoData & { id: string })[]) => {
       const mainMappings: Record<string, keyof InventarioEquipoData> = {
           'Usuario': 'usuarioAsignado',
@@ -802,7 +802,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                   }
               }
           }
-          
+
           const allPeripherals = equipo.dispositivosAdicionales || [];
 
           perifericosConfig.forEach(config => {
@@ -821,17 +821,17 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
   const { globalFilter: currentTableFilter, columnFilters: currentColumnFilters } = table.getState();
   const isFiltered = !!currentTableFilter || currentColumnFilters.length > 0;
   const selectedCount = Object.keys(rowSelection).length;
-  
+
   const kpiStats = useMemo(() => {
     const dataToCalculate = table.getFilteredRowModel().rows.map(row => row.original);
     const total = dataToCalculate.length;
     let asignados = 0;
     let bodega = 0;
     let mantenimiento = 0;
-  
+
     dataToCalculate.forEach(item => {
         const est = (item.estado || '').toUpperCase();
-        
+
         if (est === 'ASIGNADO' || est === 'ACTIVO') {
             asignados++;
         } else if (est.includes('BODEGA')) {
@@ -840,7 +840,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
             mantenimiento++;
         }
     });
-  
+
     return { total, asignados, bodega, enMantenimiento: mantenimiento };
   }, [table.getFilteredRowModel().rows]);
 
@@ -861,7 +861,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     setIsDeleting(false);
     setItemToDelete(null);
   };
-  
+
   const confirmDeleteMultiple = async () => {
       setIsDeleting(true);
       const idsToDelete = table.getSelectedRowModel().rows.map(row => row.original.id);
@@ -876,7 +876,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
       setIsDeleting(false);
       setIsMultiDeleteOpen(false);
   };
-  
+
   const openNewModal = () => {
     setEditingItem(null);
     setIsFormModalOpen(true);
@@ -900,7 +900,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
       toast({ title: "Plantilla de inventario exportada", description: "El archivo contiene solo las cabeceras.", variant: "default" });
       return;
     }
-    
+
     const dataToExport = prepareDataForExport(datos);
 
     const csv = Papa.unparse(dataToExport, {
@@ -912,7 +912,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     const blob = new Blob([`\uFEFF${csv}`], { type: 'text/csv;charset=utf-8;' });
     saveAs(blob, `inventario_export_${new Date().toISOString().split('T')[0]}.xlsx`);
   };
-  
+
   const handleExportExcel = () => {
     const datos = table.getFilteredRowModel().rows.map(row => row.original);
     if (datos.length === 0) {
@@ -935,7 +935,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
   const handleImportClick = () => {
     fileInputRef.current?.click();
   };
-  
+
   const handleJsonImportClick = () => {
     jsonFileInputRef.current?.click();
   };
@@ -960,7 +960,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
         complete: async (results) => {
             try {
                 setImportStatusText(`Procesando ${results.data.length} filas...`);
-                
+
                 const limpiar = (val: any): string | undefined => {
                     if (!val || typeof val !== 'string' || val.trim() === '' || ['nan', 'ninguna', 'no tiene', 'n/a', 'ninguno'].includes(val.trim().toLowerCase())) return undefined;
                     return val.trim();
@@ -982,14 +982,14 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                         console.warn(`⚠️ Fila ${index + 2} omitida: Se requiere 'No Serial' o 'Placa de Inventario'.`);
                         continue;
                     }
-                    
+
                     const docIdPadre = (placaPadre || serialPadre)!.replace(/[^a-zA-Z0-9-_]/g, '').trim();
                     if (!docIdPadre || allDocIds.has(docIdPadre)) {
                         console.warn(`⚠️ Fila ${index + 2} omitida: ID de documento duplicado o inválido.`);
                         continue;
                     }
                     allDocIds.add(docIdPadre);
-                    
+
                     const dataPadre: InventarioEquipoData = {
                         placa: placaPadre,
                         serial: serialPadre,
@@ -1020,7 +1020,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                          const modeloKey = Object.keys(headers).find(h => h.toLowerCase().includes('modelo') || h === 'Teléfono IP')!;
                          const marcaKey = Object.keys(headers).find(h => h.toLowerCase().includes('marca'))!;
                          const placaKey = Object.keys(headers).find(h => h.toLowerCase().includes('placa'))!;
-                         
+
                          let serialHijo = limpiar(typedRow[serialKey]);
                          let modeloHijo = limpiar(typedRow[modeloKey]);
                          let placaHijo = limpiar(typedRow[placaKey]);
@@ -1052,10 +1052,10 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                          }
                     }
                 }
-                
+
                 setImportProgress(50);
                 setImportStatusText(`Enviando ${allItemsToUpload.length} registros a la base de datos...`);
-                
+
                 const result = await importInventarioEquipos(allItemsToUpload);
 
                 if (result.success) {
@@ -1082,7 +1082,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
         }
     });
   };
-  
+
   const handleJsonFileChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (!file) return;
@@ -1097,14 +1097,14 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
         try {
             const fileContent = evt.target!.result as string;
             const items = JSON.parse(fileContent);
-            
+
             if (!Array.isArray(items)) {
                 throw new Error("El archivo JSON debe contener un array de objetos.");
             }
 
             setJsonImportProgress(25);
             setImportStatusText(`Enviando ${items.length} documentos...`);
-            
+
             const batchSize = 400;
             let total = 0;
 
@@ -1124,7 +1124,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                 setJsonImportProgress(25 + (total / items.length) * 75);
                 setImportStatusText(`Subidos ${total} de ${items.length} documentos...`);
             }
-            
+
             setJsonImportProgress(100);
             setImportStatusText('¡Completado!');
             toast({ title: "Importación JSON Exitosa", description: `${total} documentos fueron procesados.` });
@@ -1145,7 +1145,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     setGlobalFilter(sede);
     setViewMode('grid');
   };
-  
+
   const handleScan = (code: string) => {
     setGlobalFilter(code);
     setIsScannerOpen(false);
@@ -1182,7 +1182,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
       });
     }
   }
-  
+
   const onSuccess = useCallback(() => {
     refreshProducts();
     handleOpenModal(null);
@@ -1229,7 +1229,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                         <DropdownMenuItem onSelect={handleJsonImportClick}>Desde JSON (Backup)</DropdownMenuItem>
                     </DropdownMenuContent>
                 </DropdownMenu>
-                
+
                 <DropdownMenu>
                     <DropdownMenuTrigger asChild>
                         <Button variant="outline" size="sm"><FileDown className="mr-2 h-4 w-4"/>{t('export')}</Button>
@@ -1276,7 +1276,10 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                  <TabsList>
                     <TabsTrigger value="grid"><LayoutGrid className="h-4 w-4" /></TabsTrigger>
                     <TabsTrigger value="table"><List className="h-4 w-4" /></TabsTrigger>
-                    <TabsTrigger value="schedule"><Calendar className="h-4 w-4" /></TabsTrigger>
+                    <TabsTrigger value="schedule">
+                        <Calendar className="h-4 w-4" />
+                        {overdueMaintenance.length > 0 && <span className="relative flex h-2 w-2 ml-1.5"><span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span><span className="relative inline-flex rounded-full h-2 w-2 bg-red-500"></span></span>}
+                    </TabsTrigger>
                 </TabsList>
                 <div className="flex flex-col sm:flex-row items-center gap-2">
                     {!categoryFilter && (
@@ -1383,31 +1386,33 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                       </CardFooter>
                   </Card>
               </TabsContent>
-               <TabsContent value="schedule" className="mt-4">
-                  <MaintenanceSchedule 
-                    equipos={inventario || []} 
-                    onSedeClick={handleSedeClick} 
-                    panicMode={panicMode} 
+               <TabsContent value="schedule" className="mt-4 space-y-4">
+                  <div className="flex justify-end">
+                      <Dialog open={isScheduleModalOpen} onOpenChange={setIsScheduleModalOpen}>
+                        <DialogTrigger asChild>
+                            <Button>
+                                <PlusCircle className="mr-2 h-4 w-4" /> Programar Nueva Visita
+                            </Button>
+                        </DialogTrigger>
+                        <DialogContent>
+                            <DialogHeader>
+                                <DialogTitle>Programar Visita de Mantenimiento</DialogTitle>
+                                <DialogDescription>
+                                    Agenda una nueva visita para un municipio específico. Esto aparecerá en el calendario para todos.
+                                </DialogDescription>
+                            </DialogHeader>
+                            <ScheduleVisitForm onSuccess={() => { setIsScheduleModalOpen(false); fetchSchedule(); }} />
+                        </DialogContent>
+                      </Dialog>
+                  </div>
+                  <MaintenanceSchedule
+                    equipos={inventario || []}
+                    onSedeClick={handleSedeClick}
+                    panicMode={panicMode}
                     overdueItems={overdueMaintenance.map(item => item.id)}
                     scheduledVisits={scheduledVisits}
                     loadingSchedule={loadingSchedule}
                   />
-                   <Dialog open={isScheduleModalOpen} onOpenChange={setIsScheduleModalOpen}>
-                    <DialogTrigger asChild>
-                        <Button className="mt-4">
-                            <PlusCircle className="mr-2 h-4 w-4" /> Programar Nueva Visita
-                        </Button>
-                    </DialogTrigger>
-                    <DialogContent>
-                        <DialogHeader>
-                            <DialogTitle>Programar Visita de Mantenimiento</DialogTitle>
-                            <DialogDescription>
-                                Agenda una nueva visita para un municipio específico. Esto aparecerá en el calendario para todos.
-                            </DialogDescription>
-                        </DialogHeader>
-                        <ScheduleVisitForm onSuccess={() => { setIsScheduleModalOpen(false); fetchSchedule(); }} />
-                    </DialogContent>
-                  </Dialog>
               </TabsContent>
           </Tabs>
         </div>
