@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
@@ -355,7 +354,8 @@ function ScheduleVisitForm({ onSuccess }: { onSuccess: () => void }) {
 
   const equipmentInMunicipio = useMemo(() => {
     if (!watchedMunicipio) return [];
-    return equipos.filter(e => e.ubicacion?.toLowerCase() === watchedMunicipio.toLowerCase());
+    const lowerCaseMunicipio = watchedMunicipio.toLowerCase();
+    return equipos.filter(e => e.ubicacion?.toLowerCase() === lowerCaseMunicipio);
   }, [watchedMunicipio, equipos]);
 
 
@@ -371,21 +371,21 @@ function ScheduleVisitForm({ onSuccess }: { onSuccess: () => void }) {
     setIsSaving(false);
   };
 
-    const municipioOptions = useMemo(() => {
-        if (!sedes) return [];
-        const municipioMap = new Map<string, string>();
-        sedes.forEach(sede => {
-            if (sede.municipio && sede.regional) {
-                if (!municipioMap.has(sede.municipio)) {
-                    municipioMap.set(sede.municipio, `${sede.regional} - ${sede.municipio}`);
-                }
+  const municipioOptions = useMemo(() => {
+    if (!sedes) return [];
+    const municipioMap = new Map<string, string>();
+    sedes.forEach(sede => {
+        if (sede.municipio && sede.regional) {
+            if (!municipioMap.has(sede.municipio)) {
+                municipioMap.set(sede.municipio, `${sede.regional} - ${sede.municipio}`);
             }
-        });
-        
-        return Array.from(municipioMap.entries())
-            .map(([value, label]) => ({ value, label }))
-            .sort((a, b) => a.label.localeCompare(b.label));
-    }, [sedes]);
+        }
+    });
+    
+    return Array.from(municipioMap.entries())
+        .map(([value, label]) => ({ value, label }))
+        .sort((a, b) => a.label.localeCompare(b.label));
+}, [sedes]);
 
   const handleMunicipioChange = (municipio: string) => {
     form.setValue('municipio', municipio);
@@ -488,23 +488,23 @@ function ScheduleVisitForm({ onSuccess }: { onSuccess: () => void }) {
   );
 }
 
-const VisitManagerFormSchema = SaveMantenimientoProgramadoSchema;
-
 const VisitDetailView = ({
   visit,
   onEdit,
   onDelete,
   onClose,
+  onCreateActa,
 }: {
   visit: MantenimientoProgramadoData & { id: string };
   onEdit: () => void;
   onDelete: () => void;
   onClose: () => void;
+  onCreateActa: () => void;
 }) => {
     const { equipos } = useInventory();
     const equipmentForVisit = useMemo(() => {
         if (!visit.equipmentIds || visit.equipmentIds.length === 0) return [];
-        return visit.equipmentIds.map(id => equipos.find(e => e.id === id)).filter(Boolean);
+        return visit.equipmentIds.map(id => equipos.find(e => e.id === id)).filter(Boolean) as (InventarioEquipoData & { id: string })[];
     }, [visit.equipmentIds, equipos]);
 
     return (
@@ -571,7 +571,11 @@ const VisitDetailView = ({
                         </ShadcnAlertDialogFooter>
                     </AlertDialogContent>
                 </AlertDialog>
-                <div className="flex-grow"></div>
+                <div className="flex-grow">
+                    <Button variant="secondary" onClick={onCreateActa} disabled={equipmentForVisit.length === 0}>
+                        <FileText className="mr-2 h-4 w-4" /> Crear Acta
+                    </Button>
+                </div>
                 <Button variant="outline" onClick={onClose}>Cerrar</Button>
                 <Button onClick={onEdit}>Editar</Button>
             </DialogFooter>
@@ -579,7 +583,9 @@ const VisitDetailView = ({
     );
 };
 
-function VisitManagerForm({
+const VisitManagerFormSchema = SaveMantenimientoProgramadoSchema;
+
+const VisitManagerForm = ({
   visit,
   onSave,
   onDelete,
@@ -589,7 +595,7 @@ function VisitManagerForm({
   onSave: (data: Partial<MantenimientoProgramadoData>) => Promise<void>;
   onDelete: (id: string) => Promise<void>;
   onClose: () => void;
-}) {
+}) => {
   const { toast } = useToast();
   const [isSaving, setIsSaving] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
@@ -830,6 +836,41 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
           toast({ title: 'Error', description: result.error, variant: 'destructive'});
       }
   }
+  
+  const handleCreateActaFromVisit = (visit: MantenimientoProgramadoData) => {
+    const equipmentIds = visit.equipmentIds || [];
+    if (equipmentIds.length === 0) {
+        toast({ title: "Sin equipos", description: "Esta visita no tiene equipos asignados para crear un acta.", variant: "destructive" });
+        return;
+    }
+    
+    const equipmentForActa = inventario.filter(e => equipmentIds.includes(e.id));
+
+    if (equipmentForActa.length === 0) {
+        toast({ title: "Equipos no encontrados", description: "No se pudieron cargar los detalles de los equipos asignados.", variant: "destructive" });
+        return;
+    }
+    const firstEquipment = equipmentForActa[0];
+
+    const initialDataForActa: Partial<ActaData> = {
+        nombreUsuario: firstEquipment.usuarioAsignado || '',
+        cedula: firstEquipment.cedula || '',
+        cargo: firstEquipment.cargo || '',
+        sede: firstEquipment.ubicacion || '',
+        equipos: equipmentForActa.map(eq => ({
+            tipo: eq.tipo || '',
+            marca: eq.marca || '',
+            modelo: eq.modelo || '',
+            serial: eq.serial || '',
+            placa: eq.placa || '',
+        })),
+        sourceTaskId: visit.id,
+    };
+    
+    setActaInitialData(initialDataForActa);
+    setIsActaFormOpen(true);
+    setIsVisitManagerOpen(false);
+  };
 
   const openEditModal = useCallback((item: InventarioEquipoData & { id: string }) => {
     setEditingItem(item);
@@ -1790,6 +1831,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                                 setIsVisitManagerOpen(false);
                             }}
                             onClose={() => setIsVisitManagerOpen(false)}
+                            onCreateActa={() => handleCreateActaFromVisit(managingVisit)}
                         />
                     )
                 )}
@@ -1798,22 +1840,3 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
       </div>
   );
 }
-    
-export default function InventarioPage() {
-    return (
-        <AppShell>
-            <InventarioPageComponent 
-                pageTitle="Inventario General de Equipos"
-                pageDescription="Visualiza, gestiona y exporta todos los activos de TI de la organización."
-            />
-        </AppShell>
-    );
-}
-
-
-
-    
-
-  
-
-    
