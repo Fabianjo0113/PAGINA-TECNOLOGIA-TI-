@@ -396,9 +396,9 @@ const MaintenanceReportTable = ({ equipos, sedes, actas, loading }: { equipos: (
 };
 
 const ScheduleVisitForm = ({ onSuccess }: { onSuccess: () => void; }) => {
-    const { toast } = useToast();
-    const [isSaving, setIsSaving] = useState(false);
-    const { sedes, equipos } = useInventory();
+  const { toast } = useToast();
+  const [isSaving, setIsSaving] = useState(false);
+  const { sedes, equipos } = useInventory();
   
     const form = useForm<z.infer<typeof SaveMantenimientoProgramadoSchema>>({
       resolver: zodResolver(SaveMantenimientoProgramadoSchema),
@@ -440,7 +440,7 @@ const ScheduleVisitForm = ({ onSuccess }: { onSuccess: () => void; }) => {
         if (!watchedRegional || !sedes) return [];
         return (sedes || [])
             .filter(s => s.regional === watchedRegional && s.municipio)
-            .map(s => ({ label: `${s.regional} - ${s.municipio}`, value: s.municipio }))
+            .map(s => ({ label: `${s.municipio}`, value: s.municipio }))
             .sort((a, b) => a.label.localeCompare(b.label));
     }, [watchedRegional, sedes]);
   
@@ -552,6 +552,8 @@ function CronogramaMantenimientoPageComponent() {
     const [actaInitialData, setActaInitialData] = useState<Partial<ActaData> | null>(null);
     const [isSavingActa, setIsSavingActa] = useState(false);
 
+    const [isScheduleModalOpen, setIsScheduleModalOpen] = useState(false);
+
     const fetchData = useCallback(async () => {
         setLoading(true);
         try {
@@ -577,6 +579,11 @@ function CronogramaMantenimientoPageComponent() {
         fetchData(); 
     }, [fetchAllData, fetchData]);
 
+    const handleNewVisit = useCallback(async () => {
+        await fetchData();
+        setIsScheduleModalOpen(false);
+    }, [fetchData]);
+
     const handleSedeClick = (sede: string) => {
         router.push(`/inventario?search=${encodeURIComponent(sede)}`);
     };
@@ -585,16 +592,12 @@ function CronogramaMantenimientoPageComponent() {
         setManagingVisit(visit);
     };
 
-    const handleNewVisit = () => {
-        fetchData();
-    };
-
     const handleDeleteVisit = async (id: string) => {
         const result = await deleteMaintenanceVisit(id);
         if(result.success) {
             toast({ title: 'Visita Eliminada', description: 'La visita ha sido eliminada del cronograma.' });
             setManagingVisit(null);
-            fetchData();
+            await fetchData();
         } else {
             toast({ title: 'Error', description: result.error, variant: 'destructive'});
         }
@@ -634,48 +637,51 @@ function CronogramaMantenimientoPageComponent() {
         if(result.id) {
             toast({ title: `Acta ${status === 'Borrador' ? 'guardada como borrador' : 'finalizada'}`, description: 'El acta se ha creado exitosamente.' });
             setIsActaFormOpen(false);
-            fetchData();
+            await fetchData();
         } else {
             toast({ title: "Error", description: result.error || 'No se pudo guardar el acta.', variant: 'destructive' });
         }
     };
     
     return (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-            <div className="lg:col-span-4 xl:col-span-3">
-                <Card className="sticky top-24">
-                     <CardHeader>
-                        <CardTitle>Programar Visita</CardTitle>
-                        <CardDescription>Completa los detalles para añadir una nueva visita al cronograma.</CardDescription>
-                    </CardHeader>
-                    <CardContent>
-                        <ScheduleVisitForm onSuccess={handleNewVisit} />
-                    </CardContent>
-                </Card>
-            </div>
-        
-            <div className="lg:col-span-8 xl:col-span-9 space-y-6">
-                 <PageHeader title="Cronograma de Mantenimiento" description="Planifica y visualiza las visitas de mantenimiento y el cumplimiento por sede."/>
+        <div className="w-full space-y-6">
+            <PageHeader title="Cronograma de Mantenimiento" description="Planifica y visualiza las visitas de mantenimiento y el cumplimiento por sede.">
+                <Button onClick={() => setIsScheduleModalOpen(true)}>
+                    <PlusCircle className="mr-2 h-4 w-4" />
+                    Programar Visita
+                </Button>
+            </PageHeader>
 
-                <MaintenanceSchedule
-                    equipos={equipos}
-                    onSedeClick={handleSedeClick}
-                    onVisitClick={handleOpenVisitManager}
-                    panicMode={overdueMaintenance.length > 0}
-                    overdueItems={overdueMaintenance.map(item => item.id)}
-                    scheduledVisits={scheduledVisits}
-                    loadingSchedule={loading}
+            <MaintenanceSchedule
+                equipos={equipos}
+                onSedeClick={handleSedeClick}
+                onVisitClick={handleOpenVisitManager}
+                panicMode={overdueMaintenance.length > 0}
+                overdueItems={overdueMaintenance.map(item => item.id)}
+                scheduledVisits={scheduledVisits}
+                loadingSchedule={loading}
+            />
+            
+            <div className="mt-6">
+                <MaintenanceReportTable 
+                    equipos={equipos} 
+                    sedes={sedes} 
+                    actas={actas} 
+                    loading={loading} 
                 />
-                
-                <div className="mt-6">
-                    <MaintenanceReportTable 
-                        equipos={equipos} 
-                        sedes={sedes} 
-                        actas={actas} 
-                        loading={loading} 
-                    />
-                </div>
             </div>
+            
+            <Dialog open={isScheduleModalOpen} onOpenChange={setIsScheduleModalOpen}>
+                <DialogContent className="sm:max-w-[800px]">
+                    <DialogHeader>
+                        <DialogTitle>Programar Visita</DialogTitle>
+                        <DialogDescription>Completa los detalles para añadir una nueva visita al cronograma.</DialogDescription>
+                    </DialogHeader>
+                    <div className="py-4">
+                        <ScheduleVisitForm onSuccess={handleNewVisit} />
+                    </div>
+                </DialogContent>
+            </Dialog>
             
             <Dialog open={!!managingVisit} onOpenChange={(open) => !open && setManagingVisit(null)}>
                 <DialogContent className="max-w-3xl">
