@@ -181,6 +181,7 @@ export const navConfig = [
                     { label: 'Reporte Financiero', href: '/dashboard/financiero', permissions: 'view:reports:financial' },
                     { label: 'Reporte de Inventario', href: '/dashboard/inventario', permissions: 'view:reports:inventory' },
                     { label: 'Reporte Semanal Eficiencia', href: '/dashboard/operaciones/reporte-semanal', permissions: 'view:reports:efficiency' },
+                    { label: 'Reporte de Mantenimiento', href: '/operaciones/reporte-mantenimiento', permissions: 'view:reports:maintenance' },
                 ]
             },
             {
