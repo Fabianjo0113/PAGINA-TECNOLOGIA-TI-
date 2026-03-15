@@ -631,53 +631,53 @@ function CronogramaMantenimientoPageComponent() {
     };
     
     return (
-            <div className="w-full space-y-6">
-                <PageHeader title="Cronograma de Mantenimiento" description="Planifica y visualiza las visitas de mantenimiento y el cumplimiento por sede.">
-                    <Button onClick={() => setIsScheduleModalOpen(true)}>
-                        <PlusCircle className="mr-2 h-4 w-4" /> Programar Nueva Visita
-                    </Button>
-                </PageHeader>
-                
-                <MaintenanceSchedule
-                    equipos={equipos}
-                    onSedeClick={handleSedeClick}
-                    onVisitClick={handleOpenVisitManager}
-                    panicMode={overdueMaintenance.length > 0}
-                    overdueItems={overdueMaintenance.map(item => item.id)}
-                    scheduledVisits={scheduledVisits}
-                    loadingSchedule={loading}
-                />
-                
-                <div className="mt-6">
-                    <MaintenanceReportTable equipos={equipos} sedes={sedes} actas={actas} loading={loading} />
-                </div>
-                
-                <Dialog open={isScheduleModalOpen} onOpenChange={setIsScheduleModalOpen}>
-                    <DialogContent className="max-w-2xl">
-                        <DialogHeader>
-                            <DialogTitle>Programar Nueva Visita</DialogTitle>
-                            <DialogDescription>Completa los detalles para añadir una nueva visita al cronograma.</DialogDescription>
-                        </DialogHeader>
-                        <ScheduleVisitForm onSuccess={() => { setIsScheduleModalOpen(false); fetchData(); }} />
-                    </DialogContent>
-                </Dialog>
-
-                 <Dialog open={!!managingVisit} onOpenChange={(open) => !open && setManagingVisit(null)}>
-                    <DialogContent className="max-w-3xl">
-                        {managingVisit && <VisitDetailView visit={managingVisit} onDelete={() => handleDeleteVisit(managingVisit.id)} onClose={() => setManagingVisit(null)} onCreateActa={handleCreateActaFromVisit} />}
-                    </DialogContent>
-                </Dialog>
-                
-                <Dialog open={isActaFormOpen} onOpenChange={setIsActaFormOpen}>
-                  <DialogContent className="max-w-5xl">
-                      <DialogHeader>
-                          <DialogTitle>Nueva Acta de Mantenimiento</DialogTitle>
-                          <DialogDescription>Diligencia la información para el equipo seleccionado.</DialogDescription>
-                      </DialogHeader>
-                      <ActaForm initialData={actaInitialData || {}} onSaveDraft={handleSaveActa} onFinalize={handleSaveActa} isLoading={isSavingActa} userNameForSignature={user?.displayName || ''} />
-                  </DialogContent>
-                  </Dialog>
+        <div className="w-full space-y-6">
+            <PageHeader title="Cronograma de Mantenimiento" description="Planifica y visualiza las visitas de mantenimiento y el cumplimiento por sede.">
+                <Button onClick={() => setIsScheduleModalOpen(true)}>
+                    <PlusCircle className="mr-2 h-4 w-4" /> Programar Nueva Visita
+                </Button>
+            </PageHeader>
+            
+            <MaintenanceSchedule
+                equipos={equipos}
+                onSedeClick={handleSedeClick}
+                onVisitClick={handleOpenVisitManager}
+                panicMode={overdueMaintenance.length > 0}
+                overdueItems={overdueMaintenance.map(item => item.id)}
+                scheduledVisits={scheduledVisits}
+                loadingSchedule={loading}
+            />
+            
+            <div className="mt-6">
+                <MaintenanceReportTable equipos={equipos} sedes={sedes} actas={actas} loading={loading} />
             </div>
+            
+            <Dialog open={isScheduleModalOpen} onOpenChange={setIsScheduleModalOpen}>
+                <DialogContent className="max-w-2xl">
+                    <DialogHeader>
+                        <DialogTitle>Programar Nueva Visita</DialogTitle>
+                        <DialogDescription>Completa los detalles para añadir una nueva visita al cronograma.</DialogDescription>
+                    </DialogHeader>
+                    <ScheduleVisitForm onSuccess={() => { setIsScheduleModalOpen(false); fetchData(); }} />
+                </DialogContent>
+            </Dialog>
+
+             <Dialog open={!!managingVisit} onOpenChange={(open) => !open && setManagingVisit(null)}>
+                <DialogContent className="max-w-3xl">
+                    {managingVisit && <VisitDetailView visit={managingVisit} onDelete={() => handleDeleteVisit(managingVisit.id)} onClose={() => setManagingVisit(null)} onCreateActa={handleCreateActaFromVisit} />}
+                </DialogContent>
+            </Dialog>
+            
+            <Dialog open={isActaFormOpen} onOpenChange={setIsActaFormOpen}>
+              <DialogContent className="max-w-5xl">
+                  <DialogHeader>
+                      <DialogTitle>Nueva Acta de Mantenimiento</DialogTitle>
+                      <DialogDescription>Diligencia la información para el equipo seleccionado.</DialogDescription>
+                  </DialogHeader>
+                  <ActaForm initialData={actaInitialData || {}} onSaveDraft={handleSaveActa} onFinalize={handleSaveActa} isLoading={isSavingActa} userNameForSignature={user?.displayName || ''} />
+              </DialogContent>
+              </Dialog>
+        </div>
     );
 }
 

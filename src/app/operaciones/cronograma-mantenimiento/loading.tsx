@@ -3,9 +3,11 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { PageHeader } from "@/components/page-header";
+import { AppShell } from "@/components/app-shell";
 
 export default function CronogramaMantenimientoLoading() {
   return (
+    <AppShell>
       <div className="w-full space-y-6">
         <PageHeader title="Cargando Cronograma..." description="Por favor, espera mientras procesamos los datos." />
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
@@ -49,5 +51,6 @@ export default function CronogramaMantenimientoLoading() {
           </CardContent>
         </Card>
       </div>
+    </AppShell>
   );
 }
