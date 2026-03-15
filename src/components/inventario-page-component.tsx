@@ -1,13 +1,12 @@
 
-
 "use client";
 
-import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
+import React, { useState, useEffect, useMemo, useCallback, useRef, Suspense } from 'react';
 import dynamic from 'next/dynamic';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { motion } from 'framer-motion';
 import { DndContext, closestCenter, KeyboardSensor, PointerSensor, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core';
-import { arrayMove, SortableContext, sortableKeyboardCoordinates, horizontalListSortingStrategy, useSortable } from '@dnd-kit/sortable';
+import { arrayMove, SortableContext, horizontalListSortingStrategy, useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import {
     deleteInventarioEquipo,
@@ -31,7 +30,13 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuCheckboxItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
-import { MoreHorizontal, PlusCircle, User, FileDown, FileUp, Pencil, Trash2, Loader2, Calendar, ChevronRight, Wrench, CheckCircle, Package, AlertTriangle, XCircle, SlidersHorizontal, MapPin, Building, ShieldCheck, Info, Barcode, Eye, QrCode, X, ChevronDown, List, LayoutGrid, Mail, Copy, Check, HeartPulse, Barcode as BarcodeIcon, FileText, Printer, BarChart, ChevronLeft, Boxes, Network, Laptop, Monitor, Scan, GripVertical, Save, HardDrive } from 'lucide-react';
+import {
+    MoreHorizontal, PlusCircle, User, FileDown, FileUp, Pencil, Trash2, Loader2, Calendar,
+    ChevronRight, Wrench, CheckCircle, Package, AlertTriangle, XCircle, SlidersHorizontal,
+    MapPin, Building, ShieldCheck, Info, Barcode, Eye, QrCode, X, ChevronDown, List, LayoutGrid, Mail, Copy, Check, HeartPulse,
+    Barcode as BarcodeIcon, FileText, Printer, BarChart, ChevronLeft, Boxes, Network, Laptop, Monitor, Scan,
+    GripVertical, Save, Cpu, HardDrive
+  } from 'lucide-react';
 import Link from 'next/link';
 import { useToast } from "@/hooks/use-toast";
 import {
@@ -350,7 +355,7 @@ const DraggableColumnHeader = ({ header }: { header: Header<InventarioEquipoData
   
   const ScheduleVisitFormSchema = SaveMantenimientoProgramadoSchema;
   
-  function ScheduleVisitForm({ onSuccess }: { onSuccess: () => void }) {
+const ScheduleVisitForm = ({ onSuccess }: { onSuccess: () => void }) => {
     const { toast } = useToast();
     const [isSaving, setIsSaving] = useState(false);
     const { sedes, equipos } = useInventory();
@@ -503,7 +508,7 @@ const DraggableColumnHeader = ({ header }: { header: Header<InventarioEquipoData
                             }}
                           />
                         ))
-                    ) : <p className="text-sm text-center text-muted-foreground py-4">{watchedMunicipio ? 'No hay equipos en esta sede.' : 'Selecciona un municipio para ver los equipos.'}</p>}
+                      ) : <p className="text-sm text-center text-muted-foreground py-4">{watchedMunicipio ? 'No hay equipos en esta sede.' : 'Selecciona un municipio para ver los equipos.'}</p>}
                     </ScrollArea>
                     <FormMessage />
                 </FormItem>
@@ -528,131 +533,91 @@ const DraggableColumnHeader = ({ header }: { header: Header<InventarioEquipoData
     );
   }
   
-const VisitDetailView = ({
-    visit,
-    onEdit,
-    onDelete,
-    onClose,
-    onCreateActa,
-  }: {
-    visit: MantenimientoProgramadoData & { id: string };
-    onEdit: () => void;
-    onDelete: () => void;
-    onClose: () => void;
-    onCreateActa: (equipment: (InventarioEquipoData & { id: string })[]) => void;
-  }) => {
-      const { equipos } = useInventory();
-      const equipmentForVisit = useMemo(() => {
-        if (visit.equipmentIds && visit.equipmentIds.length > 0) {
-            return visit.equipmentIds.map(id => equipos.find(e => e.id === id)).filter(Boolean) as (InventarioEquipoData & { id: string })[];
-        }
-        if (visit.municipio) {
-            return equipos.filter(e => e.ubicacion === visit.municipio);
-        }
-        return [];
-      }, [visit.equipmentIds, visit.municipio, equipos]);
-  
-      const telecomEquipos = useMemo(() => equipmentForVisit.filter(e => e.category === 'Telecomunicaciones'), [equipmentForVisit]);
-      const computoEquipos = useMemo(() => equipmentForVisit.filter(e => e.category !== 'Telecomunicaciones'), [equipmentForVisit]);
-
-      return (
-          <>
-              <DialogHeader>
-                  <DialogTitle>{visit.title}</DialogTitle>
-                  <DialogDescription>
-                      Visita programada para <b>{visit.municipio} ({visit.regional})</b>
-                  </DialogDescription>
-              </DialogHeader>
-              <div className="py-4 space-y-4 max-h-[60vh] overflow-y-auto pr-2">
-                  <div className="flex justify-between items-center">
-                      <span className="text-sm font-medium">Estado</span>
-                      <Badge>{visit.status}</Badge>
-                  </div>
-                  <div className="grid grid-cols-2 gap-4 text-sm">
-                      <div>
-                          <p className="font-medium">Inicio</p>
-                          <p className="text-muted-foreground">{visit.startDate ? format(new Date(visit.startDate as string), 'PPP', { locale: es }) : 'N/A'}</p>
-                      </div>
-                      <div>
-                          <p className="font-medium">Fin</p>
-                          <p className="text-muted-foreground">{visit.endDate ? format(new Date(visit.endDate as string), 'PPP', { locale: es }) : 'N/A'}</p>
-                      </div>
-                  </div>
-                  {visit.observaciones && (
-                      <div>
-                          <p className="font-medium text-sm">Observaciones</p>
-                          <p className="text-sm text-muted-foreground p-3 bg-muted rounded-md">{visit.observaciones}</p>
-                      </div>
-                  )}
-                  <div>
-                      <h4 className="font-semibold mb-2">Equipos en esta visita ({equipmentForVisit.length})</h4>
-                      {equipmentForVisit.length > 0 ? (
-                          <div className="space-y-3">
-                              {computoEquipos.length > 0 && (
-                                  <div className="space-y-2">
-                                      <h5 className="font-medium text-sm text-muted-foreground">Equipos de Cómputo</h5>
-                                      {computoEquipos.map(eq => (
-                                          <div key={eq!.id} className="flex items-center gap-3 text-sm p-2 border rounded-md bg-background">
-                                              <Laptop className="h-4 w-4 text-muted-foreground"/>
-                                              <div className="flex-grow">
-                                                  <p className="font-semibold">{eq!.nombreEquipo}</p>
-                                                  <p className="text-xs text-muted-foreground">S/N: {eq!.serial || 'N/A'}</p>
-                                              </div>
-                                              <Button size="xs" variant="outline" onClick={() => onCreateActa([eq!])}>
-                                                  <FileText className="mr-1.5 h-3 w-3" /> Crear Acta
-                                              </Button>
-                                          </div>
-                                      ))}
-                                  </div>
-                              )}
-                               {telecomEquipos.length > 0 && (
-                                  <div className="space-y-2 pt-2">
-                                       <h5 className="font-medium text-sm text-muted-foreground">Equipos de Telecomunicaciones</h5>
-                                       <Card className="bg-muted/50 p-3">
-                                          <div className="flex items-center justify-between">
-                                              <div>
-                                                  <p className="font-semibold">{telecomEquipos.length} equipo(s) Telco</p>
-                                                  <p className="text-xs text-muted-foreground">Se creará un acta para todos juntos.</p>
-                                              </div>
-                                               <Button size="sm" variant="outline" onClick={() => onCreateActa(telecomEquipos)}>
-                                                  <FileText className="mr-2 h-4 w-4" /> Crear Acta Telco
-                                              </Button>
-                                          </div>
-                                      </Card>
-                                  </div>
-                              )}
-                          </div>
-                      ) : (
-                          <p className="text-sm text-muted-foreground text-center py-4">No hay equipos específicos asignados a esta visita.</p>
-                      )}
-                  </div>
-              </div>
-              <DialogFooter className="gap-2">
-                  <AlertDialog>
-                      <AlertDialogTrigger asChild>
-                          <Button variant="destructive">Eliminar</Button>
-                      </AlertDialogTrigger>
-                      <AlertDialogContent>
-                          <AlertDialogHeader>
-                              <AlertDialogTitle>¿Confirmar Eliminación?</AlertDialogTitle>
-                              <AlertDialogDescription>Esta acción no se puede deshacer.</AlertDialogDescription>
-                          </AlertDialogHeader>
-                          <ShadcnAlertDialogFooter>
-                              <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                              <AlertDialogAction onClick={onDelete} className="bg-destructive hover:bg-destructive/90">Confirmar</AlertDialogAction>
-                          </ShadcnAlertDialogFooter>
-                      </AlertDialogContent>
-                  </AlertDialog>
-                  <div className="flex-grow"></div>
-                  <Button variant="ghost" onClick={onClose}>Cerrar</Button>
-                  <Button onClick={onEdit}>Editar</Button>
-              </DialogFooter>
-          </>
-      );
-  };
-  
 const VisitManagerFormSchema = SaveMantenimientoProgramadoSchema;
   
+const VisitDetailView = ({ visit, onEdit, onDelete, onClose, onCreateActa }: { visit: MantenimientoProgramadoData & { id: string }, onEdit: () => void, onDelete: () => void, onClose: () => void, onCreateActa: (equipos: (InventarioEquipoData & { id: string })[]) => void }) => {
+    const { equipos } = useInventory();
+    const [selectedEquipment, setSelectedEquipment] = useState<Set<string>>(new Set(visit.equipmentIds || []));
+
+    const equipmentForVisit = useMemo(() => {
+        if (!visit.municipio) return [];
+        return equipos.filter(e => e.ubicacion?.toLowerCase() === visit.municipio.toLowerCase());
+    }, [visit.municipio, equipos]);
+
+    const handleToggleEquipment = (id: string) => {
+        setSelectedEquipment(prev => {
+            const newSet = new Set(prev);
+            if (newSet.has(id)) {
+                newSet.delete(id);
+            } else {
+                newSet.add(id);
+            }
+            return newSet;
+        });
+    };
+
+    const handleCreateActa = () => {
+        const selected = equipmentForVisit.filter(e => selectedEquipment.has(e.id));
+        if (selected.length === 0) {
+            // This should not happen if button is disabled, but as a safeguard.
+            return;
+        }
+        onCreateActa(selected);
+    };
+
+    return (
+        <>
+            <DialogHeader>
+                <DialogTitle>Detalle de Visita: {visit.title}</DialogTitle>
+                <DialogDescription>
+                    Programada para el {visit.startDate ? format(new Date(visit.startDate as string), 'dd MMM yyyy') : 'N/A'} en <b>{visit.municipio}</b>.
+                </DialogDescription>
+            </DialogHeader>
+            <div className="py-4 space-y-4 max-h-[60vh] overflow-y-auto pr-2">
+                <Card>
+                    <CardHeader><CardTitle className="text-base">Equipos en la Sede</CardTitle></CardHeader>
+                    <CardContent>
+                        {equipmentForVisit.length > 0 ? (
+                             <div className="space-y-2">
+                                {equipmentForVisit.map(eq => (
+                                    <div key={eq.id} className="flex items-center space-x-3 p-2 rounded-md hover:bg-muted">
+                                        <Checkbox
+                                            id={`eq-${eq.id}`}
+                                            checked={selectedEquipment.has(eq.id)}
+                                            onCheckedChange={() => handleToggleEquipment(eq.id)}
+                                        />
+                                        <Label htmlFor={`eq-${eq.id}`} className="text-sm font-normal cursor-pointer flex-grow">
+                                            {eq.nombreEquipo} <span className="text-xs text-muted-foreground">(S/N: {eq.serial || 'N/A'})</span>
+                                            <p className="text-xs text-muted-foreground">Usuario: {eq.usuarioAsignado || 'N/A'}</p>
+                                        </Label>
+                                    </div>
+                                ))}
+                            </div>
+                        ) : (
+                            <p className="text-sm text-muted-foreground text-center py-4">No hay equipos registrados en esta sede.</p>
+                        )}
+                    </CardContent>
+                </Card>
+                 <Card>
+                    <CardHeader><CardTitle className="text-base">Observaciones</CardTitle></CardHeader>
+                    <CardContent>
+                        <p className="text-sm text-muted-foreground">{visit.observaciones || 'No hay observaciones.'}</p>
+                    </CardContent>
+                </Card>
+            </div>
+            <DialogFooter className="gap-2">
+                <Button variant="secondary" onClick={onClose}>Cerrar</Button>
+                <Button variant="outline" onClick={onDelete}>Eliminar Visita</Button>
+                <Button onClick={onEdit}>Editar Visita</Button>
+                <Button onClick={handleCreateActa} disabled={selectedEquipment.size === 0}>
+                    <FileText className="mr-2 h-4 w-4"/>
+                    Crear Acta ({selectedEquipment.size})
+                </Button>
+            </DialogFooter>
+        </>
+    );
+}
+
 const VisitManagerForm = ({
   visit,
   onSave,
@@ -818,10 +783,11 @@ const VisitManagerForm = ({
                                 </FormControl>
                                 <FormLabel className="text-sm font-normal">{item.nombreEquipo} <span className="text-muted-foreground">({item.serial || item.placa})</span></FormLabel>
                               </FormItem>
-                            )}
+                            )
+                            }}
                           />
                         ))
-                      ) : <p className="text-sm text-center text-muted-foreground py-4">No hay equipos en esta sede.</p>}
+                      ) : <p className="text-sm text-center text-muted-foreground py-4">{watchedMunicipio ? 'No hay equipos en esta sede.' : 'Selecciona un municipio para ver los equipos.'}</p>}
                     </ScrollArea>
                     <FormMessage />
                   </FormItem>
@@ -852,16 +818,16 @@ const VisitManagerForm = ({
                   <Button type="button" variant="ghost" onClick={onClose}>Cancelar</Button>
                   <Button type="submit" disabled={isSaving}>
                       {isSaving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
-                      Guardar Cambios
+                      Guardar
                   </Button>
               </DialogFooter>
           </form>
         </Form>
       </>
     );
-  }
-  
-  function MaintenanceReportTable({ equipos, sedes, actas, loading }: { equipos: (InventarioEquipoData & { id: string })[], sedes: (SedeData & { id: string })[], actas: ActaData[], loading: boolean }) {
+};
+
+const MaintenanceReportTable = ({ equipos, sedes, actas, loading }: { equipos: (InventarioEquipoData & { id: string })[], sedes: (SedeData & { id: string })[], actas: ActaData[], loading: boolean }) => {
     const [selectedYear, setSelectedYear] = useState(new Date().getFullYear());
     const [selectedSemester, setSelectedSemester] = useState<'1' | '2'>(Math.floor(new Date().getMonth() / 6) + 1 === 1 ? '1' : '2');
 
@@ -1701,12 +1667,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
           complete: async (results) => {
               try {
                   setImportStatusText(`Procesando ${results.data.length} filas...`);
-  
-                  const limpiar = (val: any): string | undefined => {
-                      if (!val || typeof val !== 'string' || val.trim() === '' || ['nan', 'ninguna', 'no tiene', 'n/a', 'ninguno'].includes(val.trim().toLowerCase())) return undefined;
-                      return val.trim();
-                  };
-  
+                  let skippedCount = 0;
                   const allItemsToUpload: InventarioEquipoData[] = [];
                   const allDocIds = new Set<string>();
   
@@ -1716,17 +1677,19 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                       const typedRow = row as Record<string, string>;
   
                       // --- A. PROCESAR EQUIPO PADRE ---
-                      let serialPadre = limpiar(typedRow['No Serial']);
-                      let placaPadre = limpiar(typedRow['Placa de Inventario']);
+                      let serialPadre = typedRow['No Serial']?.trim();
+                      let placaPadre = typedRow['Placa de Inventario']?.trim();
   
                       if (!serialPadre && !placaPadre) {
                           console.warn(`⚠️ Fila ${index + 2} omitida: Se requiere 'No Serial' o 'Placa de Inventario'.`);
+                          skippedCount++;
                           continue;
                       }
   
                       const docIdPadre = (placaPadre || serialPadre)!.replace(/[^a-zA-Z0-9-_]/g, '').trim();
                       if (!docIdPadre || allDocIds.has(docIdPadre)) {
                           console.warn(`⚠️ Fila ${index + 2} omitida: ID de documento duplicado o inválido.`);
+                          skippedCount++;
                           continue;
                       }
                       allDocIds.add(docIdPadre);
@@ -1734,20 +1697,20 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                       const dataPadre: InventarioEquipoData = {
                           placa: placaPadre,
                           serial: serialPadre,
-                          tipo: limpiar(typedRow['Tipo de Activo']) || 'Equipo Principal',
-                          nombreEquipo: limpiar(typedRow['Nombre']) || `${limpiar(typedRow['Tipo de Activo'])} ${limpiar(typedRow['Fabricante'])}`,
-                          marca: limpiar(typedRow['Fabricante']),
-                          modelo: limpiar(typedRow['Modelo']),
-                          usuarioAsignado: limpiar(typedRow['Usuario']),
-                          cedula: limpiar(typedRow['Cedula']),
-                          email: limpiar(typedRow['Correo Electronico Responsable']),
-                          regional: limpiar(typedRow['Regional']),
-                          ubicacion: limpiar(typedRow['Sede']),
-                          area: limpiar(typedRow['Area']),
-                          discoDuro: limpiar(typedRow['Tamaño de Disco']),
-                          processorType: limpiar(typedRow['Processor Type']),
-                          memoria: limpiar(typedRow['Memoria']),
-                          sistemaOperativo: limpiar(typedRow['Sistema operativo']),
+                          tipo: typedRow['Tipo de Activo']?.trim() || 'Equipo Principal',
+                          nombreEquipo: typedRow['Nombre']?.trim() || `${typedRow['Tipo de Activo']?.trim()} ${typedRow['Fabricante']?.trim()}`,
+                          marca: typedRow['Fabricante']?.trim(),
+                          modelo: typedRow['Modelo']?.trim(),
+                          usuarioAsignado: typedRow['Usuario']?.trim(),
+                          cedula: typedRow['Cedula']?.trim(),
+                          email: typedRow['Correo Electronico Responsable']?.trim(),
+                          regional: typedRow['Regional']?.trim(),
+                          ubicacion: typedRow['Sede']?.trim(),
+                          area: typedRow['Area']?.trim(),
+                          discoDuro: typedRow['Tamaño de Disco']?.trim(),
+                          processorType: typedRow['Processor Type']?.trim(),
+                          memoria: typedRow['Memoria']?.trim(),
+                          sistemaOperativo: typedRow['Sistema operativo']?.trim(),
                           estado: 'ASIGNADO',
                           padreId: null,
                           createdAt: new Date(),
@@ -1762,9 +1725,9 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                            const marcaKey = Object.keys(headers).find(h => h.toLowerCase().includes('marca'))!;
                            const placaKey = Object.keys(headers).find(h => h.toLowerCase().includes('placa'))!;
   
-                           let serialHijo = limpiar(typedRow[serialKey]);
-                           let modeloHijo = limpiar(typedRow[modeloKey]);
-                           let placaHijo = limpiar(typedRow[placaKey]);
+                           let serialHijo = typedRow[serialKey]?.trim();
+                           let modeloHijo = typedRow[modeloKey]?.trim();
+                           let placaHijo = typedRow[placaKey]?.trim();
   
                            if (serialHijo || placaHijo) {
                               const docIdHijo = (placaHijo || serialHijo)!.replace(/[^a-zA-Z0-9-_]/g, '').trim();
@@ -1775,9 +1738,9 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                                   serial: serialHijo,
                                   placa: placaHijo,
                                   tipo: p.tipo,
-                                  marca: limpiar(typedRow[marcaKey]),
+                                  marca: typedRow[marcaKey]?.trim(),
                                   modelo: modeloHijo,
-                                  nombreEquipo: `${p.tipo} ${limpiar(typedRow[marcaKey]) || ''}`.trim(),
+                                  nombreEquipo: `${p.tipo} ${typedRow[marcaKey]?.trim() || ''}`.trim(),
                                   padreId: docIdPadre, // Vinculación clave
                                   estado: 'ASIGNADO',
                                   // Hereda datos del padre
@@ -2150,35 +2113,21 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
               </AlertDialogContent>
           </AlertDialog>
            <Dialog open={isVisitManagerOpen} onOpenChange={setIsVisitManagerOpen}>
-              <DialogContent className="max-w-2xl">
+                <DialogContent className="max-w-3xl">
                   {managingVisit && (
-                      isEditingVisit ? (
-                          <VisitManagerForm
-                              visit={managingVisit}
-                              onSave={handleUpdateVisit}
-                              onDelete={() => {
-                                  handleDeleteVisit(managingVisit.id);
-                                  setIsVisitManagerOpen(false);
-                              }}
-                              onClose={() => setIsEditingVisit(false)}
-                          />
-                      ) : (
-                          <VisitDetailView
-                              visit={managingVisit}
-                              onEdit={() => setIsEditingVisit(true)}
-                              onDelete={() => {
-                                  handleDeleteVisit(managingVisit.id);
-                                  setIsVisitManagerOpen(false);
-                              }}
-                              onClose={() => setIsVisitManagerOpen(false)}
-                              onCreateActa={handleCreateActaFromVisit}
-                          />
-                      )
+                    <VisitManagerForm
+                      visit={managingVisit}
+                      onSave={handleUpdateVisit}
+                      onDelete={() => {
+                          handleDeleteVisit(managingVisit.id);
+                          setIsVisitManagerOpen(false);
+                      }}
+                      onClose={() => setIsVisitManagerOpen(false)}
+                    />
                   )}
-              </DialogContent>
+                </DialogContent>
           </Dialog>
         </div>
     );
-  }
+}
 
-    
