@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
@@ -22,16 +21,16 @@ import {
     saveMaintenanceVisit,
     deleteMaintenanceVisit
 } from '@/lib/actions/maintenance-schedule';
-import { findActas, saveActa } from '@/lib/actions/actas';
+import { findActas, saveActa, getActas } from '@/lib/actions/actas';
 import { analyzeEquipment } from '@/ai/flows/analyze-equipment-flow';
 import { redactarSolicitudSoporte } from '@/ai/flows/redactar-solicitud-flow';
-import type { InventarioEquipoData, MantenimientoProgramadoData, DispositivoAdicionalData, ActaData, SaveMantenimientoProgramadoData } from '@/lib/schema';
+import type { InventarioEquipoData, MantenimientoProgramadoData, DispositivoAdicionalData, ActaData, SaveMantenimientoProgramadoData, SedeData } from '@/lib/schema';
 import { SaveMantenimientoProgramadoSchema } from '@/lib/schema';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuCheckboxItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
-import { MoreHorizontal, PlusCircle, User, FileDown, FileUp, Pencil, Trash2, Loader2, Calendar, ChevronRight, Wrench, CheckCircle, Package, AlertTriangle, XCircle, SlidersHorizontal, MapPin, Building, ShieldCheck, Info, Barcode, Eye, QrCode, X, ChevronDown, List, LayoutGrid, Mail, Copy, Check, HeartPulse, Barcode as BarcodeIcon, FileText, Printer, BarChart, ChevronLeft, Boxes, Network, Laptop, Monitor, Scan, GripVertical, Save } from 'lucide-react';
+import { MoreHorizontal, PlusCircle, User, FileDown, FileUp, Pencil, Trash2, Loader2, Calendar, ChevronRight, Wrench, CheckCircle, Package, AlertTriangle, XCircle, SlidersHorizontal, MapPin, Building, ShieldCheck, Info, Barcode, Eye, QrCode, X, ChevronDown, List, LayoutGrid, Mail, Copy, Check, HeartPulse, Barcode as BarcodeIcon, FileText, Printer, BarChart, ChevronLeft, Boxes, Network, Laptop, Monitor, Scan, GripVertical, Save, HardDrive, Cpu } from 'lucide-react';
 import Link from 'next/link';
 import { useToast } from "@/hooks/use-toast";
 import {
@@ -99,7 +98,6 @@ import Papa from 'papaparse';
 import { useAuth } from '@/hooks/use-auth';
 import { EmptyState } from '@/components/empty-state';
 import { SubirEvidencia } from '../subir-evidencia';
-import { Cpu, HardDrive } from 'lucide-react';
 import { writeBatch, doc } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { saveAs } from 'file-saver';
@@ -112,6 +110,7 @@ import { Label } from '@/components/ui/label';
 import { DatePicker } from '@/components/ui/date-picker';
 import { useForm, FormProvider, useFormContext } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { imprimirSticker, mostrarNotificacion, imprimirStickerPeriferico, imprimirTodoLote } from '@/lib/app-global';
 
 interface jsPDFWithAutoTable extends jsPDF {
   autoTable: (options: UserOptions) => jsPDF;
@@ -310,7 +309,7 @@ const MaintenanceSchedule = ({ equipos, onSedeClick, onVisitClick, panicMode, ov
   );
 };
   
-  const DraggableColumnHeader = ({ header }: { header: Header<InventarioEquipoData & { id: string }, unknown> }) => {
+const DraggableColumnHeader = ({ header }: { header: Header<InventarioEquipoData & { id: string }, unknown> }) => {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: header.column.id,
   });
@@ -510,8 +509,8 @@ const MaintenanceSchedule = ({ equipos, onSedeClick, onVisitClick, panicMode, ov
   
   
             <div className="grid grid-cols-2 gap-4">
-                <FormField control={form.control} name="startDate" render={({ field }) => ( <FormItem><FormLabel>Fecha Inicio</FormLabel><DatePicker date={field.value} setDate={field.onChange} /></FormItem> )} />
-                <FormField control={form.control} name="endDate" render={({ field }) => ( <FormItem><FormLabel>Fecha Fin</FormLabel><DatePicker date={field.value} setDate={field.onChange} /></FormItem> )} />
+                <FormField control={form.control} name="startDate" render={({ field }) => ( <FormItem><FormLabel>Fecha Inicio</FormLabel><DatePicker date={field.value as Date} setDate={field.onChange} /></FormItem> )} />
+                <FormField control={form.control} name="endDate" render={({ field }) => ( <FormItem><FormLabel>Fecha Fin</FormLabel><DatePicker date={field.value as Date} setDate={field.onChange} /></FormItem> )} />
             </div>
             <FormField control={form.control} name="observaciones" render={({ field }) => (<FormItem><FormLabel>Observaciones</FormLabel><FormControl><Textarea {...field} /></FormControl><FormMessage /></FormItem>)} />
             <DialogFooter>
@@ -858,15 +857,152 @@ const VisitDetailView = ({
     );
   }
   
-  export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescription, customColumns }: InventarioPageComponentProps) {
+function MaintenanceReportTable({ equipos, sedes, actas, loading }: { equipos: (InventarioEquipoData & { id: string })[], sedes: (SedeData & { id: string })[], actas: ActaData[], loading: boolean }) {
+    const [selectedYear, setSelectedYear] = useState(new Date().getFullYear());
+    const [selectedSemester, setSelectedSemester] = useState<'1' | '2'>(Math.floor(new Date().getMonth() / 6) + 1 === 1 ? '1' : '2');
+
+    const processedData = useMemo(() => {
+        if (loading) return [];
+
+        const actasForYear = actas.filter(a => a.fechaMantenimiento && new Date(a.fechaMantenimiento as string).getFullYear() === selectedYear);
+        
+        const equiposPorSede = new Map<string, number>();
+        equipos.forEach(eq => {
+            if (eq.ubicacion && eq.tipo && ['LAPTOP', 'ESCRITORIO', 'TODO EN UNO'].includes(eq.tipo.toUpperCase())) {
+                equiposPorSede.set(eq.ubicacion, (equiposPorSede.get(eq.ubicacion) || 0) + 1);
+            }
+        });
+        
+        const actasPorSedeMes = new Map<string, number[]>();
+        actasForYear.forEach(acta => {
+            if (acta.sede) {
+                const month = new Date(acta.fechaMantenimiento as string).getMonth(); // 0-11
+                if (!actasPorSedeMes.has(acta.sede)) {
+                    actasPorSedeMes.set(acta.sede, Array(12).fill(0));
+                }
+                const counts = actasPorSedeMes.get(acta.sede)!;
+                counts[month]++;
+            }
+        });
+        
+        return sedes.map(sede => {
+            const sedeName = sede.municipio;
+            const totalEquipos = equiposPorSede.get(sedeName) || 0;
+            const monthlyCounts = actasPorSedeMes.get(sedeName) || Array(12).fill(0);
+            return {
+                sede: sedeName,
+                dependencia: sede.regional,
+                cantidadEquipos: totalEquipos,
+                monthlyCounts: monthlyCounts
+            };
+        }).filter(row => row.cantidadEquipos > 0).sort((a,b) => a.sede.localeCompare(b.sede));
+
+    }, [sedes, equipos, actas, selectedYear, loading]);
+
+    const monthsToShow = selectedSemester === '1' ? [0, 1, 2, 3, 4, 5] : [6, 7, 8, 9, 10, 11];
+    const monthLabels = ["ENE", "FEB", "MAR", "ABR", "MAY", "JUN", "JUL", "AGO", "SEP", "OCT", "NOV", "DIC"];
+
+    const totals = useMemo(() => {
+        const monthlyTotals = Array(12).fill(0);
+        let totalEquiposGeneral = 0;
+        processedData.forEach(row => {
+            totalEquiposGeneral += row.cantidadEquipos;
+            row.monthlyCounts.forEach((count, index) => {
+                monthlyTotals[index] += count;
+            });
+        });
+        
+        const percentages = monthlyTotals.map(total => totalEquiposGeneral > 0 ? (total / totalEquiposGeneral) * 100 : 0);
+        return { monthlyTotals, percentages, totalEquiposGeneral };
+    }, [processedData]);
+
+    const years = Array.from({ length: 5 }, (_, i) => new Date().getFullYear() - i);
+    
+    if (loading) {
+      return (
+        <Card>
+          <CardHeader>
+            <Skeleton className="h-8 w-1/2"/>
+          </CardHeader>
+          <CardContent>
+            <Skeleton className="h-64 w-full"/>
+          </CardContent>
+        </Card>
+      )
+    }
+
+    return (
+        <Card>
+            <CardHeader>
+                <CardTitle>Reporte de Cumplimiento de Mantenimientos</CardTitle>
+                <div className="flex flex-col sm:flex-row gap-4 pt-4">
+                    <Select value={String(selectedYear)} onValueChange={(val) => setSelectedYear(Number(val))}>
+                        <SelectTrigger className="w-full sm:w-[180px]"><SelectValue /></SelectTrigger>
+                        <SelectContent>{years.map(y => <SelectItem key={y} value={String(y)}>Año {y}</SelectItem>)}</SelectContent>
+                    </Select>
+                    <Select value={selectedSemester} onValueChange={(val) => setSelectedSemester(val as '1' | '2')}>
+                        <SelectTrigger className="w-full sm:w-[180px]"><SelectValue /></SelectTrigger>
+                        <SelectContent>
+                            <SelectItem value="1">I Semestre</SelectItem>
+                            <SelectItem value="2">II Semestre</SelectItem>
+                        </SelectContent>
+                    </Select>
+                </div>
+            </CardHeader>
+            <CardContent className="overflow-x-auto">
+                <Table>
+                    <TableHeader>
+                        <TableRow className="bg-muted/50">
+                            <TableHead className="font-bold">SEDE</TableHead>
+                            <TableHead className="font-bold text-center">CANT. EQUIPOS</TableHead>
+                            {monthsToShow.map(monthIndex => (
+                                <TableHead key={monthIndex} className="font-bold text-center">{monthLabels[monthIndex]}</TableHead>
+                            ))}
+                        </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                        {processedData.map((row, index) => (
+                            <TableRow key={index}>
+                                <TableCell className="font-medium">{row.sede}</TableCell>
+                                <TableCell className="text-center">{row.cantidadEquipos}</TableCell>
+                                {monthsToShow.map(monthIndex => (
+                                    <TableCell key={monthIndex} className="text-center">
+                                        {row.monthlyCounts[monthIndex] > 0 ? (
+                                            <span className="inline-block bg-green-100 text-green-800 text-xs font-semibold px-2 py-1 rounded-full">{row.monthlyCounts[monthIndex]}</span>
+                                        ) : 0}
+                                    </TableCell>
+                                ))}
+                            </TableRow>
+                        ))}
+                    </TableBody>
+                    <TableRow className="bg-muted font-bold">
+                        <TableCell>TOTAL EJECUTADOS</TableCell>
+                        <TableCell className="text-center">{totals.totalEquiposGeneral}</TableCell>
+                        {monthsToShow.map(monthIndex => (
+                            <TableCell key={monthIndex} className="text-center">{totals.monthlyTotals[monthIndex]}</TableCell>
+                        ))}
+                    </TableRow>
+                     <TableRow className="bg-blue-50 font-bold text-blue-800">
+                        <TableCell>PORCENTAJE CUMPLIMIENTO</TableCell>
+                        <TableCell></TableCell>
+                        {monthsToShow.map(monthIndex => (
+                            <TableCell key={monthIndex} className="text-center">{totals.percentages[monthIndex].toFixed(1)}%</TableCell>
+                        ))}
+                    </TableRow>
+                </Table>
+            </CardContent>
+        </Card>
+    );
+}
+
+export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescription, customColumns }: InventarioPageComponentProps) {
     const {
         equipos: inventario,
         sedes,
         loading: inventoryLoading,
-        fetchAllData: refreshProducts,
+        refreshProducts,
     } = useInventory();
     
-    // ... all the existing state and functions from the original component ...
     const [itemToDelete, setItemToDelete] = useState<(InventarioEquipoData & { id: string }) | null>(null);
     const [isDeleting, setIsDeleting] = useState(false);
     const [selectedItem, setSelectedItem] = useState<(InventarioEquipoData & { id: string; dispositivosAdicionales: any[] }) | null>(null);
@@ -904,6 +1040,9 @@ const VisitDetailView = ({
     const [isVisitManagerOpen, setIsVisitManagerOpen] = useState(false);
     const [managingVisit, setManagingVisit] = useState<(MantenimientoProgramadoData & { id: string }) | null>(null);
     const [isEditingVisit, setIsEditingVisit] = useState(false);
+    
+    const [actas, setActas] = useState<ActaData[]>([]);
+    const [loadingActas, setLoadingActas] = useState(true);
   
     const fetchSchedule = useCallback(async () => {
       setLoadingSchedule(true);
@@ -911,7 +1050,25 @@ const VisitDetailView = ({
       setScheduledVisits(visits);
       setLoadingSchedule(false);
     }, []);
-  
+
+    const fetchActasAndSchedule = useCallback(async () => {
+        setLoadingActas(true);
+        setLoadingSchedule(true);
+        try {
+            const [actasData, visitsData] = await Promise.all([
+                getActas(),
+                getMantenimientosProgramados()
+            ]);
+            setActas(actasData);
+            setScheduledVisits(visitsData);
+        } catch (error) {
+            console.error("Error fetching schedule data:", error);
+        } finally {
+            setLoadingActas(false);
+            setLoadingSchedule(false);
+        }
+    }, []);
+
     const handleOpenVisitManager = (visit: MantenimientoProgramadoData & { id: string }) => {
       setManagingVisit(visit);
       setIsEditingVisit(false);
@@ -999,7 +1156,7 @@ const VisitDetailView = ({
           return rowValue.toLocaleLowerCase('es').normalize("NFD").replace(/[\u0300-\u036f]/g, "") === (value as string).toLocaleLowerCase('es').normalize("NFD").replace(/[\u0300-\u036f]/g, "");
         },
       },
-      { accessorKey: 'ultimoLogin', header: ({ column }) => <DataTableColumnHeader column={column} title='Último Login' />, cell: ({row}) => row.original.ultimoLogin ? format(new Date(row.original.ultimoLogin), 'dd/MM/yyyy HH:mm') : '-' },
+       { accessorKey: 'ultimoLogin', header: ({ column }) => <DataTableColumnHeader column={column} title='Último Login' />, cell: ({row}) => row.original.ultimoLogin ? format(new Date(row.original.ultimoLogin), 'dd/MM/yyyy HH:mm') : '-' },
       { accessorKey: 'ultimoArranque', header: ({ column }) => <DataTableColumnHeader column={column} title='Último Arranque' />, cell: ({row}) => row.original.ultimoArranque ? format(new Date(row.original.ultimoArranque), 'dd/MM/yyyy HH:mm') : '-' },
       { accessorKey: 'ultimoEscaneo', header: ({ column }) => <DataTableColumnHeader column={column} title='Último Escaneo' />, cell: ({row}) => row.original.ultimoEscaneo ? format(new Date(row.original.ultimoEscaneo), 'dd/MM/yyyy HH:mm') : '-' },
       { accessorKey: 'fechaInstalacion', header: ({ column }) => <DataTableColumnHeader column={column} title='Fecha Instalación' />, cell: ({row}) => row.original.fechaInstalacion ? format(new Date(row.original.fechaInstalacion), 'dd/MM/yyyy') : '-' },
@@ -1138,8 +1295,8 @@ const VisitDetailView = ({
       }
       refreshProducts();
       fetchOverdue();
-      fetchSchedule();
-    }, [searchParams, refreshProducts, fetchOverdue, fetchSchedule, viewMode]);
+      fetchActasAndSchedule();
+    }, [searchParams, refreshProducts, fetchOverdue, fetchActasAndSchedule, viewMode]);
   
     const uniqueEstados = useMemo(() => ['Todos', ...Array.from(new Set((inventario || []).map(item => item.estado).filter(Boolean))).sort()], [inventario]);
   
@@ -1839,20 +1996,20 @@ const VisitDetailView = ({
                 </TabsContent>
                  <TabsContent value="schedule" className="mt-4 space-y-4">
                      <div className="flex justify-end">
-                        <Dialog open={isScheduleModalOpen} onOpenChange={setIsScheduleModalOpen}>
-                          <DialogTrigger asChild>
-                              <Button>
-                                  <PlusCircle className="mr-2 h-4 w-4" /> Programar Nueva Visita
-                              </Button>
-                          </DialogTrigger>
-                          <DialogContent className="max-w-2xl">
-                              <DialogHeader>
-                                  <DialogTitle>Programar Visita de Mantenimiento</DialogTitle>
-                                  <DialogDescription>Define los detalles de la visita para añadirla al cronograma.</DialogDescription>
-                              </DialogHeader>
-                              <ScheduleVisitForm onSuccess={() => { setIsScheduleModalOpen(false); fetchSchedule(); }} />
-                          </DialogContent>
-                        </Dialog>
+                       <Dialog open={isScheduleModalOpen} onOpenChange={setIsScheduleModalOpen}>
+                         <DialogTrigger asChild>
+                             <Button>
+                                 <PlusCircle className="mr-2 h-4 w-4" /> Programar Nueva Visita
+                             </Button>
+                         </DialogTrigger>
+                         <DialogContent className="max-w-2xl">
+                             <DialogHeader>
+                                 <DialogTitle>Programar Visita de Mantenimiento</DialogTitle>
+                                 <DialogDescription>Define los detalles de la visita para añadirla al cronograma.</DialogDescription>
+                             </DialogHeader>
+                             <ScheduleVisitForm onSuccess={() => { setIsScheduleModalOpen(false); fetchSchedule(); }} />
+                         </DialogContent>
+                       </Dialog>
                     </div>
                     <MaintenanceSchedule
                       equipos={inventario || []}
@@ -1863,10 +2020,18 @@ const VisitDetailView = ({
                       scheduledVisits={scheduledVisits}
                       loadingSchedule={loadingSchedule}
                     />
+                     <div className="mt-6">
+                        <MaintenanceReportTable equipos={inventario || []} sedes={sedes || []} actas={actas} loading={loadingActas} />
+                    </div>
                 </TabsContent>
             </Tabs>
           </div>
-          <div className={cn("fixed inset-y-0 right-0 z-50 w-full lg:w-1/3 bg-background shadow-2xl transform transition-transform duration-300 ease-in-out border-l border-gray-200 overflow-y-auto", selectedItem ? 'translate-x-0' : 'translate-x-full')}>
+          <motion.div
+              initial={{ x: "100%" }}
+              animate={{ x: selectedItem ? "0%" : "100%" }}
+              transition={{ duration: 0.3, ease: "easeInOut" }}
+              className="fixed inset-y-0 right-0 z-50 w-full lg:w-1/3 bg-background shadow-2xl border-l overflow-y-auto"
+          >
               {selectedItem && (
                    <ViewModeDisplay
                       item={selectedItem}
@@ -1874,7 +2039,7 @@ const VisitDetailView = ({
                       onClose={() => setSelectedItem(null)}
                   />
               )}
-          </div>
+          </motion.div>
            <Dialog open={isScannerOpen} onOpenChange={setIsScannerOpen}>
                <DialogContent>
                   <DialogHeader><DialogTitle>Escanear Código</DialogTitle></DialogHeader>
