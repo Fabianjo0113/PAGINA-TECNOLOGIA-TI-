@@ -2,12 +2,10 @@
 import { Skeleton } from "@/components/ui/skeleton";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { AppShell } from "@/components/app-shell";
 import { PageHeader } from "@/components/page-header";
 
 export default function ReporteMantenimientoLoading() {
   return (
-    <AppShell>
       <div className="w-full space-y-6">
         <PageHeader title="Cargando Reporte..." description="Por favor, espera mientras procesamos los datos." />
         <Card>
@@ -43,6 +41,5 @@ export default function ReporteMantenimientoLoading() {
           </CardContent>
         </Card>
       </div>
-    </AppShell>
   );
 }

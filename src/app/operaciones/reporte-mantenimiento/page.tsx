@@ -7,7 +7,6 @@ import { getInventarioEquipos } from '@/lib/actions/inventory';
 import { getActas } from '@/lib/actions/actas';
 import type { SedeData, InventarioEquipoData, ActaData } from '@/lib/schema';
 
-import { AppShell } from "@/components/app-shell";
 import { PageHeader } from "@/components/page-header";
 import { Card, CardContent, CardHeader, CardTitle, CardFooter } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -96,69 +95,67 @@ export default function ReporteMantenimientoPage() {
     }
 
     return (
-        <AppShell>
-            <div className="w-full space-y-6">
-                <PageHeader title="Reporte de Cumplimiento de Mantenimientos" description="Visualiza el progreso de los mantenimientos preventivos por sede y semestre." />
-                <Card>
-                    <CardHeader>
-                        <div className="flex flex-col sm:flex-row gap-4">
-                            <Select value={String(selectedYear)} onValueChange={(val) => setSelectedYear(Number(val))}>
-                                <SelectTrigger className="w-full sm:w-[180px]"><SelectValue /></SelectTrigger>
-                                <SelectContent>{years.map(y => <SelectItem key={y} value={String(y)}>Año {y}</SelectItem>)}</SelectContent>
-                            </Select>
-                            <Select value={selectedSemester} onValueChange={(val) => setSelectedSemester(val as '1' | '2')}>
-                                <SelectTrigger className="w-full sm:w-[180px]"><SelectValue /></SelectTrigger>
-                                <SelectContent>
-                                    <SelectItem value="1">I Semestre</SelectItem>
-                                    <SelectItem value="2">II Semestre</SelectItem>
-                                </SelectContent>
-                            </Select>
-                        </div>
-                    </CardHeader>
-                    <CardContent className="overflow-x-auto">
-                        <Table>
-                            <TableHeader>
-                                <TableRow className="bg-muted/50">
-                                    <TableHead className="font-bold">SEDE</TableHead>
-                                    <TableHead className="font-bold text-center">CANT. EQUIPOS</TableHead>
+        <div className="w-full space-y-6">
+            <PageHeader title="Reporte de Cumplimiento de Mantenimientos" description="Visualiza el progreso de los mantenimientos preventivos por sede y semestre." />
+            <Card>
+                <CardHeader>
+                    <div className="flex flex-col sm:flex-row gap-4">
+                        <Select value={String(selectedYear)} onValueChange={(val) => setSelectedYear(Number(val))}>
+                            <SelectTrigger className="w-full sm:w-[180px]"><SelectValue /></SelectTrigger>
+                            <SelectContent>{years.map(y => <SelectItem key={y} value={String(y)}>Año {y}</SelectItem>)}</SelectContent>
+                        </Select>
+                        <Select value={selectedSemester} onValueChange={(val) => setSelectedSemester(val as '1' | '2')}>
+                            <SelectTrigger className="w-full sm:w-[180px]"><SelectValue /></SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="1">I Semestre</SelectItem>
+                                <SelectItem value="2">II Semestre</SelectItem>
+                            </SelectContent>
+                        </Select>
+                    </div>
+                </CardHeader>
+                <CardContent className="overflow-x-auto">
+                    <Table>
+                        <TableHeader>
+                            <TableRow className="bg-muted/50">
+                                <TableHead className="font-bold">SEDE</TableHead>
+                                <TableHead className="font-bold text-center">CANT. EQUIPOS</TableHead>
+                                {monthsToShow.map(monthIndex => (
+                                    <TableHead key={monthIndex} className="font-bold text-center">{monthLabels[monthIndex]}</TableHead>
+                                ))}
+                            </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                            {processedData.map((row, index) => (
+                                <TableRow key={index}>
+                                    <TableCell className="font-medium">{row.sede}</TableCell>
+                                    <TableCell className="text-center">{row.cantidadEquipos}</TableCell>
                                     {monthsToShow.map(monthIndex => (
-                                        <TableHead key={monthIndex} className="font-bold text-center">{monthLabels[monthIndex]}</TableHead>
+                                        <TableCell key={monthIndex} className="text-center">
+                                            {row.monthlyCounts[monthIndex] > 0 ? (
+                                                <span className="inline-block bg-green-100 text-green-800 text-xs font-semibold px-2 py-1 rounded-full">{row.monthlyCounts[monthIndex]}</span>
+                                            ) : 0}
+                                        </TableCell>
                                     ))}
                                 </TableRow>
-                            </TableHeader>
-                            <TableBody>
-                                {processedData.map((row, index) => (
-                                    <TableRow key={index}>
-                                        <TableCell className="font-medium">{row.sede}</TableCell>
-                                        <TableCell className="text-center">{row.cantidadEquipos}</TableCell>
-                                        {monthsToShow.map(monthIndex => (
-                                            <TableCell key={monthIndex} className="text-center">
-                                                {row.monthlyCounts[monthIndex] > 0 ? (
-                                                    <span className="inline-block bg-green-100 text-green-800 text-xs font-semibold px-2 py-1 rounded-full">{row.monthlyCounts[monthIndex]}</span>
-                                                ) : 0}
-                                            </TableCell>
-                                        ))}
-                                    </TableRow>
-                                ))}
-                            </TableBody>
-                            <TableRow className="bg-muted font-bold">
-                                <TableCell>TOTAL EJECUTADOS</TableCell>
-                                <TableCell></TableCell>
-                                {monthsToShow.map(monthIndex => (
-                                    <TableCell key={monthIndex} className="text-center">{totals.monthlyTotals[monthIndex]}</TableCell>
-                                ))}
-                            </TableRow>
-                             <TableRow className="bg-blue-50 font-bold text-blue-800">
-                                <TableCell>PORCENTAJE CUMPLIMIENTO</TableCell>
-                                <TableCell></TableCell>
-                                {monthsToShow.map(monthIndex => (
-                                    <TableCell key={monthIndex} className="text-center">{totals.percentages[monthIndex].toFixed(1)}%</TableCell>
-                                ))}
-                            </TableRow>
-                        </Table>
-                    </CardContent>
-                </Card>
-            </div>
-        </AppShell>
+                            ))}
+                        </TableBody>
+                        <TableRow className="bg-muted font-bold">
+                            <TableCell>TOTAL EJECUTADOS</TableCell>
+                            <TableCell></TableCell>
+                            {monthsToShow.map(monthIndex => (
+                                <TableCell key={monthIndex} className="text-center">{totals.monthlyTotals[monthIndex]}</TableCell>
+                            ))}
+                        </TableRow>
+                         <TableRow className="bg-blue-50 font-bold text-blue-800">
+                            <TableCell>PORCENTAJE CUMPLIMIENTO</TableCell>
+                            <TableCell></TableCell>
+                            {monthsToShow.map(monthIndex => (
+                                <TableCell key={monthIndex} className="text-center">{totals.percentages[monthIndex].toFixed(1)}%</TableCell>
+                            ))}
+                        </TableRow>
+                    </Table>
+                </CardContent>
+            </Card>
+        </div>
     );
 }
