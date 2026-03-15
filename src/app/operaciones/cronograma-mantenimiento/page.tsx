@@ -12,11 +12,10 @@ import {
 import { getActas, saveActa } from '@/lib/actions/actas';
 import type { InventarioEquipoData, MantenimientoProgramadoData, ActaData, SedeData } from '@/lib/schema';
 import { useInventory } from '@/contexts/inventory-context';
-import { AppShell } from '@/components/app-shell';
 import { PageHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
 import { PlusCircle, Loader2, Calendar, AlertTriangle } from 'lucide-react';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogClose } from '@/components/ui/dialog';
 import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/hooks/use-auth';
 import { Card, CardHeader, CardTitle, CardContent, CardDescription, CardFooter } from '@/components/ui/card';
@@ -41,12 +40,14 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Checkbox } from '@/components/ui/checkbox';
 import ReporteMantenimientoLoading from '@/app/operaciones/reporte-mantenimiento/loading';
+import { useRouter, Suspense } from 'next/navigation';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter as ShadcnAlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
+import { AppShell } from '@/components/app-shell';
 
-interface CronogramaPageComponentProps {
-    // No props needed as data is fetched internally
-}
 
-// Components from inventario-page-component.tsx moved here
+// --- COMPONENT DEFINITIONS ---
+
 interface MaintenanceScheduleProps {
   equipos: (InventarioEquipoData & { id: string })[];
   onSedeClick: (sede: string) => void;
@@ -390,15 +391,13 @@ const MaintenanceReportTable = ({ equipos, sedes, actas, loading }: { equipos: (
     );
 };
 
-const ScheduleVisitFormSchema = SaveMantenimientoProgramadoSchema;
-
 const ScheduleVisitForm = ({ onSuccess }: { onSuccess: () => void }) => {
     const { toast } = useToast();
     const [isSaving, setIsSaving] = useState(false);
     const { sedes, equipos } = useInventory();
   
-    const form = useForm<z.infer<typeof ScheduleVisitFormSchema>>({
-      resolver: zodResolver(ScheduleVisitFormSchema),
+    const form = useForm<z.infer<typeof SaveMantenimientoProgramadoSchema>>({
+      resolver: zodResolver(SaveMantenimientoProgramadoSchema),
       defaultValues: {
         title: '',
         status: 'Pendiente',
@@ -441,7 +440,7 @@ const ScheduleVisitForm = ({ onSuccess }: { onSuccess: () => void }) => {
             .sort((a, b) => a.label.localeCompare(b.label));
     }, [watchedRegional, sedes]);
   
-    const onSubmit = async (data: z.infer<typeof ScheduleVisitFormSchema>) => {
+    const onSubmit = async (data: z.infer<typeof SaveMantenimientoProgramadoSchema>) => {
       setIsSaving(true);
       const result = await saveMaintenanceVisit(data);
       if (result.success) {
@@ -485,7 +484,52 @@ const ScheduleVisitForm = ({ onSuccess }: { onSuccess: () => void }) => {
     );
 };
 
-export default function CronogramaMantenimientoPage() {
+const VisitDetailView = ({ visit, onClose, onCreateActa, onDelete }: { visit: MantenimientoProgramadoData & { id: string }, onClose: () => void, onCreateActa: (equipos: (InventarioEquipoData & { id: string })[]) => void, onDelete: () => void }) => {
+    const { equipos } = useInventory();
+    const equipmentForVisit = useMemo(() => {
+        if (!visit.equipmentIds || visit.equipmentIds.length === 0) {
+            return equipos.filter(e => e.ubicacion === visit.municipio);
+        }
+        return equipos.filter(e => visit.equipmentIds!.includes(e.id));
+    }, [visit.equipmentIds, visit.municipio, equipos]);
+
+    return (
+        <>
+            <DialogHeader>
+                <DialogTitle>{visit.title}</DialogTitle>
+                <DialogDescription>
+                    Programada del {visit.startDate ? format(new Date(visit.startDate as string), 'PPP', { locale: es }) : ''} al {visit.endDate ? format(new Date(visit.endDate as string), 'PPP', { locale: es }) : ''}.
+                    <br />
+                    Estado: <Badge>{visit.status}</Badge>
+                </DialogDescription>
+            </DialogHeader>
+            <div className="py-4">
+                <h4 className="font-semibold mb-2">Equipos en esta visita:</h4>
+                <ScrollArea className="h-40 border rounded-md p-2">
+                    {equipmentForVisit.length > 0 ? (
+                        equipmentForVisit.map(eq => (
+                            <div key={eq.id} className="text-sm p-1">{eq.nombreEquipo} ({eq.serial || 'S/N Desconocido'})</div>
+                        ))
+                    ) : <p className="text-sm text-muted-foreground p-2">No hay equipos específicos asignados a esta visita.</p>}
+                </ScrollArea>
+                {visit.observaciones && (
+                    <div className="mt-4">
+                        <h4 className="font-semibold">Observaciones:</h4>
+                        <p className="text-sm text-muted-foreground">{visit.observaciones}</p>
+                    </div>
+                )}
+            </div>
+            <DialogFooter className="flex-col sm:flex-row gap-2">
+                 <Button variant="destructive" onClick={onDelete}>Eliminar Visita</Button>
+                <div className="flex-grow"></div>
+                <DialogClose asChild><Button variant="outline">Cerrar</Button></DialogClose>
+                <Button onClick={() => onCreateActa(equipmentForVisit)}>Crear Acta de Mantenimiento</Button>
+            </DialogFooter>
+        </>
+    );
+};
+
+function CronogramaMantenimientoPageComponent() {
     const { equipos, sedes, loading: inventoryLoading, fetchAllData } = useInventory();
     const { toast } = useToast();
     const { user } = useAuth();
@@ -534,18 +578,6 @@ export default function CronogramaMantenimientoPage() {
     const handleOpenVisitManager = (visit: MantenimientoProgramadoData & { id: string }) => {
         setManagingVisit(visit);
     };
-
-    const handleUpdateVisit = async (data: Partial<MantenimientoProgramadoData>) => {
-        if (!managingVisit) return;
-        const result = await updateMantenimientoProgramado(managingVisit.id, data);
-        if(result.success) {
-            toast({ title: 'Visita Actualizada', description: 'Los cambios se han guardado.' });
-            setManagingVisit(null);
-            fetchData();
-        } else {
-            toast({ title: 'Error', description: result.error, variant: 'destructive'});
-        }
-    }
 
     const handleDeleteVisit = async (id: string) => {
         const result = await deleteMaintenanceVisit(id);
@@ -599,7 +631,6 @@ export default function CronogramaMantenimientoPage() {
     };
     
     return (
-        <AppShell>
             <div className="w-full space-y-6">
                 <PageHeader title="Cronograma de Mantenimiento" description="Planifica y visualiza las visitas de mantenimiento y el cumplimiento por sede.">
                     <Button onClick={() => setIsScheduleModalOpen(true)}>
@@ -620,24 +651,42 @@ export default function CronogramaMantenimientoPage() {
                 <div className="mt-6">
                     <MaintenanceReportTable equipos={equipos} sedes={sedes} actas={actas} loading={loading} />
                 </div>
+                
+                <Dialog open={isScheduleModalOpen} onOpenChange={setIsScheduleModalOpen}>
+                    <DialogContent className="max-w-2xl">
+                        <DialogHeader>
+                            <DialogTitle>Programar Nueva Visita</DialogTitle>
+                            <DialogDescription>Completa los detalles para añadir una nueva visita al cronograma.</DialogDescription>
+                        </DialogHeader>
+                        <ScheduleVisitForm onSuccess={() => { setIsScheduleModalOpen(false); fetchData(); }} />
+                    </DialogContent>
+                </Dialog>
+
+                 <Dialog open={!!managingVisit} onOpenChange={(open) => !open && setManagingVisit(null)}>
+                    <DialogContent className="max-w-3xl">
+                        {managingVisit && <VisitDetailView visit={managingVisit} onDelete={() => handleDeleteVisit(managingVisit.id)} onClose={() => setManagingVisit(null)} onCreateActa={handleCreateActaFromVisit} />}
+                    </DialogContent>
+                </Dialog>
+                
+                <Dialog open={isActaFormOpen} onOpenChange={setIsActaFormOpen}>
+                  <DialogContent className="max-w-5xl">
+                      <DialogHeader>
+                          <DialogTitle>Nueva Acta de Mantenimiento</DialogTitle>
+                          <DialogDescription>Diligencia la información para el equipo seleccionado.</DialogDescription>
+                      </DialogHeader>
+                      <ActaForm initialData={actaInitialData || {}} onSaveDraft={handleSaveActa} onFinalize={handleSaveActa} isLoading={isSavingActa} userNameForSignature={user?.displayName || ''} />
+                  </DialogContent>
+                  </Dialog>
             </div>
+    );
+}
 
-            <Dialog open={isScheduleModalOpen} onOpenChange={setIsScheduleModalOpen}>
-                <DialogContent className="max-w-2xl">
-                    <ScheduleVisitForm onSuccess={() => { setIsScheduleModalOpen(false); fetchData(); }} />
-                </DialogContent>
-            </Dialog>
-
-             <Dialog open={!!managingVisit} onOpenChange={(open) => !open && setManagingVisit(null)}>
-                <DialogContent className="max-w-3xl">
-                    {managingVisit && <VisitDetailView visit={managingVisit} onEdit={() => alert('Edit functionality to be implemented')} onDelete={() => handleDeleteVisit(managingVisit.id)} onClose={() => setManagingVisit(null)} onCreateActa={handleCreateActaFromVisit} />}
-                </DialogContent>
-            </Dialog>
-            
-            <Dialog open={isActaFormOpen} onOpenChange={setIsActaFormOpen}>
-              <DialogContent className="max-w-5xl">
-                  <DialogHeader>
-                      <DialogTitle>Nueva Acta de Mantenimiento</DialogTitle>
-                      <DialogDescription>Diligencia la información para el equipo seleccionado.</DialogDescription>
-                  </DialogHeader>
-                  <ActaForm initialData={actaInitialData || {}} onSaveDraft={handleSaveActa} onFinalize={handleSaveActa} isLoading={isSavingActa} userNameForSignature
+export default function CronogramaMantenimientoPage() {
+    return (
+        <AppShell>
+            <Suspense fallback={<ReporteMantenimientoLoading />}>
+                <CronogramaMantenimientoPageComponent />
+            </Suspense>
+        </AppShell>
+    );
+}
