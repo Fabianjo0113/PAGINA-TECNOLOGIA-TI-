@@ -393,7 +393,7 @@ const MaintenanceReportTable = ({ equipos, sedes, actas, loading }: { equipos: (
     );
 };
 
-const ScheduleVisitForm = ({ onSuccess }: { onSuccess: () => void; }) => {
+const ScheduleVisitForm = ({ onSuccess }: { onSuccess: (data: SaveMantenimientoProgramadoData) => void; }) => {
   const { toast } = useToast();
   const [isSaving, setIsSaving] = useState(false);
   const { sedes, equipos } = useInventory();
@@ -442,17 +442,9 @@ const ScheduleVisitForm = ({ onSuccess }: { onSuccess: () => void; }) => {
             .sort((a, b) => a.label.localeCompare(b.label));
     }, [watchedRegional, sedes]);
   
-    const onSubmit = async (data: z.infer<typeof SaveMantenimientoProgramadoSchema>) => {
-      setIsSaving(true);
-      const result = await saveMaintenanceVisit(data);
-      if (result.success) {
-        toast({ title: "Visita programada", description: "La nueva visita ha sido añadida al cronograma."});
-        reset(); // Reset form after successful submission
-        onSuccess();
-      } else {
-        toast({ title: "Error", description: result.error, variant: 'destructive'});
-      }
-      setIsSaving(false);
+    const onSubmit = (data: z.infer<typeof SaveMantenimientoProgramadoSchema>) => {
+      onSuccess(data);
+      reset();
     };
   
     const handleMunicipioChange = (municipio: string) => {
@@ -480,8 +472,8 @@ const ScheduleVisitForm = ({ onSuccess }: { onSuccess: () => void; }) => {
                <DialogClose asChild>
                   <Button type="button" variant="outline">Cancelar</Button>
               </DialogClose>
-              <Button type="submit" disabled={isSaving}>
-                  {isSaving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <PlusCircle className="mr-2 h-4 w-4" />}
+              <Button type="submit">
+                  <PlusCircle className="mr-2 h-4 w-4" />
                   Programar Visita
               </Button>
           </DialogFooter>
@@ -578,10 +570,16 @@ function CronogramaMantenimientoPageComponent() {
         fetchData(); 
     }, [fetchAllData, fetchData]);
 
-    const handleNewVisit = useCallback(async () => {
-        await fetchData();
-        setIsScheduleModalOpen(false);
-    }, [fetchData]);
+    const handleSaveVisit = async (data: SaveMantenimientoProgramadoData) => {
+        const result = await saveMaintenanceVisit(data);
+        if (result.success && result.newVisit) {
+            setScheduledVisits(prev => [...prev, result.newVisit!].sort((a,b) => (a.startDate ? new Date(a.startDate).getTime() : 0) - (b.startDate ? new Date(b.startDate).getTime() : 0)));
+            toast({ title: 'Visita Programada', description: 'La visita se ha añadido al cronograma.'});
+            setIsScheduleModalOpen(false);
+        } else {
+            toast({ title: 'Error', description: result.error, variant: 'destructive'});
+        }
+    };
 
     const handleSedeClick = (sede: string) => {
         router.push(`/inventario?search=${encodeURIComponent(sede)}`);
@@ -596,7 +594,7 @@ function CronogramaMantenimientoPageComponent() {
         if(result.success) {
             toast({ title: 'Visita Eliminada', description: 'La visita ha sido eliminada del cronograma.' });
             setManagingVisit(null);
-            await fetchData();
+            setScheduledVisits(prev => prev.filter(v => v.id !== id));
         } else {
             toast({ title: 'Error', description: result.error, variant: 'destructive'});
         }
@@ -677,7 +675,7 @@ function CronogramaMantenimientoPageComponent() {
                         <DialogDescription>Completa los detalles para añadir una nueva visita al cronograma.</DialogDescription>
                     </DialogHeader>
                     <div className="py-4 max-h-[70vh] overflow-y-auto px-1">
-                        <ScheduleVisitForm onSuccess={handleNewVisit} />
+                        <ScheduleVisitForm onSuccess={handleSaveVisit} />
                     </div>
                 </DialogContent>
             </Dialog>
