@@ -118,14 +118,11 @@ const MaintenanceSchedule = ({ equipos, onSedeClick, onVisitClick, panicMode, ov
                             const dayVisits = scheduledVisits.filter(v => {
                                 if (!v.startDate) return false;
                                 
-                                const eventStart = new Date(v.startDate as string);
-                                const eventEnd = v.endDate ? new Date(v.endDate as string) : eventStart;
+                                const eventStart = startOfDay(new Date(v.startDate as string));
+                                const eventEnd = v.endDate ? startOfDay(new Date(v.endDate as string)) : eventStart;
+                                const currentDay = startOfDay(day);
                             
-                                const startOfCurrentDay = startOfDay(day);
-                                const startOfEvent = startOfDay(eventStart);
-                                const endOfEvent = startOfDay(eventEnd);
-                            
-                                return startOfCurrentDay >= startOfEvent && startOfCurrentDay <= endOfEvent;
+                                return currentDay >= eventStart && currentDay <= eventEnd;
                             });
                             
                             const visitStatusStyle = {
@@ -399,7 +396,7 @@ const MaintenanceReportTable = ({ equipos, sedes, actas, loading }: { equipos: (
 };
 
 interface ScheduleVisitFormProps {
-    onSuccess: (newVisit: MantenimientoProgramadoData & { id: string }) => void;
+    onSuccess: () => void;
 }
 
 const ScheduleVisitForm = ({ onSuccess }: ScheduleVisitFormProps) => {
@@ -454,9 +451,9 @@ const ScheduleVisitForm = ({ onSuccess }: ScheduleVisitFormProps) => {
     const onSubmit = async (data: z.infer<typeof SaveMantenimientoProgramadoSchema>) => {
       setIsSaving(true);
       const result = await saveMaintenanceVisit(data);
-      if (result.success && result.newVisit) {
+      if (result.success) {
         toast({ title: "Visita programada", description: "La nueva visita ha sido añadida al cronograma."});
-        onSuccess(result.newVisit);
+        onSuccess();
       } else {
         toast({ title: "Error", description: result.error, variant: 'destructive'});
       }
@@ -592,9 +589,9 @@ function CronogramaMantenimientoPageComponent() {
         setManagingVisit(visit);
     };
 
-    const handleNewVisit = (newVisit: MantenimientoProgramadoData & { id: string }) => {
+    const handleNewVisit = () => {
         setIsScheduleModalOpen(false);
-        setScheduledVisits(prev => [...prev, newVisit].sort((a,b) => (a.startDate ? new Date(a.startDate as string).getTime() : 0) - (b.startDate ? new Date(b.startDate as string).getTime() : 0)));
+        fetchData();
     };
 
     const handleDeleteVisit = async (id: string) => {
@@ -602,7 +599,7 @@ function CronogramaMantenimientoPageComponent() {
         if(result.success) {
             toast({ title: 'Visita Eliminada', description: 'La visita ha sido eliminada del cronograma.' });
             setManagingVisit(null);
-            setScheduledVisits(prev => prev.filter(v => v.id !== id));
+            fetchData();
         } else {
             toast({ title: 'Error', description: result.error, variant: 'destructive'});
         }
@@ -701,8 +698,10 @@ function CronogramaMantenimientoPageComponent() {
 
 export default function CronogramaMantenimientoPage() {
     return (
-        <Suspense fallback={<ReporteMantenimientoLoading />}>
-            <CronogramaMantenimientoPageComponent />
-        </Suspense>
+        <AppShell>
+            <Suspense fallback={<ReporteMantenimientoLoading />}>
+                <CronogramaMantenimientoPageComponent />
+            </Suspense>
+        </AppShell>
     );
 }
