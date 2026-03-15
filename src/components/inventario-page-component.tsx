@@ -31,7 +31,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuCheckboxItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
-import { MoreHorizontal, PlusCircle, User, FileDown, FileUp, Pencil, Trash2, Loader2, Calendar, ChevronRight, Wrench, CheckCircle, Package, AlertTriangle, XCircle, SlidersHorizontal, MapPin, Building, ShieldCheck, Info, Barcode, Eye, QrCode, X, ChevronDown, List, LayoutGrid, Mail, Copy, Check, HeartPulse, Barcode as BarcodeIcon, FileText, Printer, BarChart, ChevronLeft, Boxes, Network, Laptop, Monitor, Scan, GripVertical, Save, HardDrive, Cpu } from 'lucide-react';
+import { MoreHorizontal, PlusCircle, User, FileDown, FileUp, Pencil, Trash2, Loader2, Calendar, ChevronRight, Wrench, CheckCircle, Package, AlertTriangle, XCircle, SlidersHorizontal, MapPin, Building, ShieldCheck, Info, Barcode, Eye, QrCode, X, ChevronDown, List, LayoutGrid, Mail, Copy, Check, HeartPulse, Barcode as BarcodeIcon, FileText, Printer, BarChart, ChevronLeft, Boxes, Network, Laptop, Monitor, Scan, GripVertical, Save, HardDrive } from 'lucide-react';
 import Link from 'next/link';
 import { useToast } from "@/hooks/use-toast";
 import {
@@ -112,6 +112,8 @@ import { DatePicker } from '@/components/ui/date-picker';
 import { useForm, FormProvider, useFormContext } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { imprimirSticker, mostrarNotificacion, imprimirStickerPeriferico, imprimirTodoLote } from '@/lib/app-global';
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
+import ReporteMantenimientoLoading from '@/app/operaciones/reporte-mantenimiento/loading';
 
 interface jsPDFWithAutoTable extends jsPDF {
   autoTable: (options: UserOptions) => jsPDF;
@@ -452,7 +454,7 @@ const DraggableColumnHeader = ({ header }: { header: Header<InventarioEquipoData
                 />
             </div>
             
-             <FormField control={form.control} name="title" render={({ field }) => (<FormItem><FormLabel>Título</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)} />
+             <FormField control={form.control} name="title" render={({ field }) => ( <FormItem><FormLabel>Título</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)} />
 
             <FormField
                 control={form.control}
@@ -464,9 +466,9 @@ const DraggableColumnHeader = ({ header }: { header: Header<InventarioEquipoData
                     Selecciona los equipos a los que se les realizará mantenimiento en esta visita.
                     </p>
                     <ScrollArea className="h-40 rounded-md border p-4">
-                    {equipmentInMunicipio.length > 0 ? (
+                      {equipmentInMunicipio.length > 0 ? (
                         equipmentInMunicipio.map((item) => (
-                        <FormField
+                          <FormField
                             key={item.id}
                             control={form.control}
                             name="equipmentIds"
@@ -499,7 +501,7 @@ const DraggableColumnHeader = ({ header }: { header: Header<InventarioEquipoData
                                 </FormItem>
                             )
                             }}
-                        />
+                          />
                         ))
                     ) : <p className="text-sm text-center text-muted-foreground py-4">{watchedMunicipio ? 'No hay equipos en esta sede.' : 'Selecciona un municipio para ver los equipos.'}</p>}
                     </ScrollArea>
@@ -801,8 +803,9 @@ const VisitManagerForm = ({
                             key={item.id}
                             control={form.control}
                             name="equipmentIds"
-                            render={({ field }) => (
-                              <FormItem key={item.id} className="flex flex-row items-start space-x-3 space-y-0 py-2">
+                            render={({ field }) => {
+                            return (
+                                <FormItem key={item.id} className="flex flex-row items-start space-x-3 space-y-0 py-2">
                                 <FormControl>
                                   <Checkbox
                                     checked={field.value?.includes(item.id)}
@@ -858,26 +861,23 @@ const VisitManagerForm = ({
     );
   }
   
-function MaintenanceReportTable({ equipos, sedes, actas, loading }: { equipos: (InventarioEquipoData & { id: string })[], sedes: (SedeData & { id: string })[], actas: ActaData[], loading: boolean }) {
+  function MaintenanceReportTable({ equipos, sedes, actas, loading }: { equipos: (InventarioEquipoData & { id: string })[], sedes: (SedeData & { id: string })[], actas: ActaData[], loading: boolean }) {
     const [selectedYear, setSelectedYear] = useState(new Date().getFullYear());
     const [selectedSemester, setSelectedSemester] = useState<'1' | '2'>(Math.floor(new Date().getMonth() / 6) + 1 === 1 ? '1' : '2');
 
     const processedData = useMemo(() => {
         if (loading) return [];
-
         const actasForYear = actas.filter(a => a.fechaMantenimiento && new Date(a.fechaMantenimiento as string).getFullYear() === selectedYear);
-        
         const equiposPorSede = new Map<string, number>();
         equipos.forEach(eq => {
             if (eq.ubicacion && eq.tipo && ['LAPTOP', 'ESCRITORIO', 'TODO EN UNO'].includes(eq.tipo.toUpperCase())) {
                 equiposPorSede.set(eq.ubicacion, (equiposPorSede.get(eq.ubicacion) || 0) + 1);
             }
         });
-        
         const actasPorSedeMes = new Map<string, number[]>();
         actasForYear.forEach(acta => {
             if (acta.sede) {
-                const month = new Date(acta.fechaMantenimiento as string).getMonth(); // 0-11
+                const month = new Date(acta.fechaMantenimiento as string).getMonth();
                 if (!actasPorSedeMes.has(acta.sede)) {
                     actasPorSedeMes.set(acta.sede, Array(12).fill(0));
                 }
@@ -885,7 +885,6 @@ function MaintenanceReportTable({ equipos, sedes, actas, loading }: { equipos: (
                 counts[month]++;
             }
         });
-        
         return sedes.map(sede => {
             const sedeName = sede.municipio;
             const totalEquipos = equiposPorSede.get(sedeName) || 0;
@@ -897,45 +896,60 @@ function MaintenanceReportTable({ equipos, sedes, actas, loading }: { equipos: (
                 monthlyCounts: monthlyCounts
             };
         }).filter(row => row.cantidadEquipos > 0).sort((a,b) => a.sede.localeCompare(b.sede));
-
     }, [sedes, equipos, actas, selectedYear, loading]);
 
     const monthsToShow = selectedSemester === '1' ? [0, 1, 2, 3, 4, 5] : [6, 7, 8, 9, 10, 11];
     const monthLabels = ["ENE", "FEB", "MAR", "ABR", "MAY", "JUN", "JUL", "AGO", "SEP", "OCT", "NOV", "DIC"];
+    const years = Array.from({ length: 5 }, (_, i) => new Date().getFullYear() - i);
 
-    const totals = useMemo(() => {
+    // Group data by regional for the accordion view
+    const dataByRegional = useMemo(() => {
+        return processedData.reduce((acc, row) => {
+            const regional = row.dependencia || 'Sin Regional';
+            if (!acc[regional]) {
+                acc[regional] = [];
+            }
+            acc[regional].push(row);
+            return acc;
+        }, {} as Record<string, typeof processedData>);
+    }, [processedData]);
+
+    // Calculate summary data for the general view
+    const regionalSummary = useMemo(() => {
+        return Object.entries(dataByRegional).map(([regional, sedesInRegional]) => {
+            const totalEquipos = sedesInRegional.reduce((sum, sede) => sum + sede.cantidadEquipos, 0);
+            const monthlyCounts = Array(12).fill(0);
+            sedesInRegional.forEach(sede => {
+                sede.monthlyCounts.forEach((count, index) => {
+                    monthlyCounts[index] += count;
+                });
+            });
+            return { regional, totalEquipos, monthlyCounts };
+        }).sort((a,b) => a.regional.localeCompare(b.regional));
+    }, [dataByRegional]);
+    
+    // Grand totals for all visible data
+    const grandTotals = useMemo(() => {
+        const totalEquipos = regionalSummary.reduce((sum, reg) => sum + reg.totalEquipos, 0);
         const monthlyTotals = Array(12).fill(0);
-        let totalEquiposGeneral = 0;
-        processedData.forEach(row => {
-            totalEquiposGeneral += row.cantidadEquipos;
-            row.monthlyCounts.forEach((count, index) => {
+        regionalSummary.forEach(reg => {
+            reg.monthlyCounts.forEach((count, index) => {
                 monthlyTotals[index] += count;
             });
         });
-        
-        const percentages = monthlyTotals.map(total => totalEquiposGeneral > 0 ? (total / totalEquiposGeneral) * 100 : 0);
-        return { monthlyTotals, percentages, totalEquiposGeneral };
-    }, [processedData]);
+        const percentages = monthlyTotals.map(total => totalEquipos > 0 ? (total / totalEquipos) * 100 : 0);
+        return { totalEquipos, monthlyTotals, percentages };
+    }, [regionalSummary]);
 
-    const years = Array.from({ length: 5 }, (_, i) => new Date().getFullYear() - i);
-    
     if (loading) {
-      return (
-        <Card>
-          <CardHeader>
-            <Skeleton className="h-8 w-1/2"/>
-          </CardHeader>
-          <CardContent>
-            <Skeleton className="h-64 w-full"/>
-          </CardContent>
-        </Card>
-      )
+        return <ReporteMantenimientoLoading />;
     }
 
     return (
         <Card>
             <CardHeader>
                 <CardTitle>Reporte de Cumplimiento de Mantenimientos</CardTitle>
+                <CardDescription>Visualiza el progreso de los mantenimientos preventivos.</CardDescription>
                 <div className="flex flex-col sm:flex-row gap-4 pt-4">
                     <Select value={String(selectedYear)} onValueChange={(val) => setSelectedYear(Number(val))}>
                         <SelectTrigger className="w-full sm:w-[180px]"><SelectValue /></SelectTrigger>
@@ -950,47 +964,112 @@ function MaintenanceReportTable({ equipos, sedes, actas, loading }: { equipos: (
                     </Select>
                 </div>
             </CardHeader>
-            <CardContent className="overflow-x-auto">
-                <Table>
-                    <TableHeader>
-                        <TableRow className="bg-muted/50">
-                            <TableHead className="font-bold">SEDE</TableHead>
-                            <TableHead className="font-bold text-center">CANT. EQUIPOS</TableHead>
-                            {monthsToShow.map(monthIndex => (
-                                <TableHead key={monthIndex} className="font-bold text-center">{monthLabels[monthIndex]}</TableHead>
-                            ))}
-                        </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                        {processedData.map((row, index) => (
-                            <TableRow key={index}>
-                                <TableCell className="font-medium">{row.sede}</TableCell>
-                                <TableCell className="text-center">{row.cantidadEquipos}</TableCell>
-                                {monthsToShow.map(monthIndex => (
-                                    <TableCell key={monthIndex} className="text-center">
-                                        {row.monthlyCounts[monthIndex] > 0 ? (
-                                            <span className="inline-block bg-green-100 text-green-800 text-xs font-semibold px-2 py-1 rounded-full">{row.monthlyCounts[monthIndex]}</span>
-                                        ) : 0}
-                                    </TableCell>
-                                ))}
-                            </TableRow>
-                        ))}
-                    </TableBody>
-                    <TableRow className="bg-muted font-bold">
-                        <TableCell>TOTAL EJECUTADOS</TableCell>
-                        <TableCell className="text-center">{totals.totalEquiposGeneral}</TableCell>
-                        {monthsToShow.map(monthIndex => (
-                            <TableCell key={monthIndex} className="text-center">{totals.monthlyTotals[monthIndex]}</TableCell>
-                        ))}
-                    </TableRow>
-                     <TableRow className="bg-blue-50 font-bold text-blue-800">
-                        <TableCell>PORCENTAJE CUMPLIMIENTO</TableCell>
-                        <TableCell></TableCell>
-                        {monthsToShow.map(monthIndex => (
-                            <TableCell key={monthIndex} className="text-center">{totals.percentages[monthIndex].toFixed(1)}%</TableCell>
-                        ))}
-                    </TableRow>
-                </Table>
+            <CardContent>
+                <Tabs defaultValue="resumen">
+                    <TabsList className="grid w-full grid-cols-2">
+                        <TabsTrigger value="resumen">Resumen por Regional</TabsTrigger>
+                        <TabsTrigger value="detalle">Detalle por Sede</TabsTrigger>
+                    </TabsList>
+                    
+                    <TabsContent value="resumen" className="mt-4">
+                        <div className="overflow-x-auto">
+                            <Table>
+                                <TableHeader>
+                                    <TableRow>
+                                        <TableHead className="font-bold">REGIONAL</TableHead>
+                                        <TableHead className="font-bold text-center">EQUIPOS</TableHead>
+                                        {monthsToShow.map(m => <TableHead key={m} className="font-bold text-center">{monthLabels[m]}</TableHead>)}
+                                    </TableRow>
+                                </TableHeader>
+                                <TableBody>
+                                    {regionalSummary.map(row => (
+                                        <TableRow key={row.regional}>
+                                            <TableCell className="font-medium">{row.regional}</TableCell>
+                                            <TableCell className="text-center">{row.totalEquipos}</TableCell>
+                                            {monthsToShow.map(m => <TableCell key={m} className="text-center">{row.monthlyCounts[m] > 0 ? <span className="inline-block bg-green-100 text-green-800 text-xs font-semibold px-2 py-1 rounded-full">{row.monthlyCounts[m]}</span> : 0}</TableCell>)}
+                                        </TableRow>
+                                    ))}
+                                </TableBody>
+                                 <TableRow className="bg-muted font-bold">
+                                    <TableCell>TOTAL GENERAL</TableCell>
+                                    <TableCell className="text-center">{grandTotals.totalEquipos}</TableCell>
+                                    {monthsToShow.map(monthIndex => (
+                                        <TableCell key={monthIndex} className="text-center">{grandTotals.monthlyTotals[monthIndex]}</TableCell>
+                                    ))}
+                                </TableRow>
+                                <TableRow className="bg-blue-50 font-bold text-blue-800">
+                                    <TableCell>CUMPLIMIENTO</TableCell>
+                                    <TableCell></TableCell>
+                                    {monthsToShow.map(monthIndex => (
+                                        <TableCell key={monthIndex} className="text-center">{grandTotals.percentages[monthIndex].toFixed(1)}%</TableCell>
+                                    ))}
+                                </TableRow>
+                            </Table>
+                        </div>
+                    </TabsContent>
+                    
+                    <TabsContent value="detalle" className="mt-4">
+                        <Accordion type="single" collapsible className="w-full">
+                            {Object.entries(dataByRegional).sort(([a], [b]) => a.localeCompare(b)).map(([regional, sedesInRegional]) => {
+                                const regionalTotalEquipos = sedesInRegional.reduce((sum, sede) => sum + sede.cantidadEquipos, 0);
+                                const regionalMonthlyTotals = Array(12).fill(0);
+                                sedesInRegional.forEach(sede => {
+                                    sede.monthlyCounts.forEach((count, i) => regionalMonthlyTotals[i] += count);
+                                });
+                                const regionalTotalGeneral = regionalMonthlyTotals.reduce((a,b) => a + b, 0);
+                                const regionalCumplimiento = regionalTotalEquipos > 0 ? (regionalTotalGeneral / (regionalTotalEquipos * 2)) * 100 : 0; // Assuming 2 maintenances per year
+
+                                return (
+                                <AccordionItem value={regional} key={regional}>
+                                    <AccordionTrigger>
+                                        <div className="flex justify-between w-full pr-4 items-center">
+                                            <span className="font-semibold">{regional}</span>
+                                            <div className="flex gap-4 text-xs">
+                                                <span>Equipos: <Badge>{regionalTotalEquipos}</Badge></span>
+                                                <span>Ejecutados: <Badge>{regionalTotalGeneral}</Badge></span>
+                                                <span>Cumplimiento: <Badge variant={regionalCumplimiento > 80 ? 'default' : 'destructive'}>{regionalCumplimiento.toFixed(1)}%</Badge></span>
+                                            </div>
+                                        </div>
+                                    </AccordionTrigger>
+                                    <AccordionContent>
+                                        <div className="overflow-x-auto">
+                                            <Table>
+                                                 <TableHeader>
+                                                    <TableRow>
+                                                        <TableHead>SEDE</TableHead>
+                                                        <TableHead className="text-center">EQUIPOS</TableHead>
+                                                        {monthsToShow.map(m => <TableHead key={m} className="text-center">{monthLabels[m]}</TableHead>)}
+                                                    </TableRow>
+                                                </TableHeader>
+                                                <TableBody>
+                                                     {sedesInRegional.map(row => (
+                                                        <TableRow key={row.sede}>
+                                                            <TableCell className="font-medium">{row.sede}</TableCell>
+                                                            <TableCell className="text-center">{row.cantidadEquipos}</TableCell>
+                                                            {monthsToShow.map(monthIndex => (
+                                                                <TableCell key={monthIndex} className="text-center">
+                                                                    {row.monthlyCounts[monthIndex] > 0 ? <span className="inline-block bg-green-100 text-green-800 text-xs font-semibold px-2 py-1 rounded-full">{row.monthlyCounts[monthIndex]}</span> : 0}
+                                                                </TableCell>
+                                                            ))}
+                                                        </TableRow>
+                                                    ))}
+                                                </TableBody>
+                                                 <TableRow className="bg-muted font-bold">
+                                                    <TableCell>TOTAL REGIONAL</TableCell>
+                                                    <TableCell className="text-center">{regionalTotalEquipos}</TableCell>
+                                                    {monthsToShow.map(monthIndex => (
+                                                        <TableCell key={monthIndex} className="text-center">{regionalMonthlyTotals[monthIndex]}</TableCell>
+                                                    ))}
+                                                </TableRow>
+                                            </Table>
+                                        </div>
+                                    </AccordionContent>
+                                </AccordionItem>
+                                )
+                            })}
+                        </Accordion>
+                    </TabsContent>
+                </Tabs>
             </CardContent>
         </Card>
     );

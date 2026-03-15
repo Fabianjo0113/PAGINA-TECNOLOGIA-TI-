@@ -125,14 +125,14 @@ export async function getMantenimientosProgramados(): Promise<(MantenimientoProg
             return {
                 id: doc.id,
                 ...data,
-                startDate: (data.startDate as Timestamp)?.toDate(),
-                endDate: (data.endDate as Timestamp)?.toDate(),
-                createdAt: (data.createdAt as Timestamp)?.toDate(),
-            } as MantenimientoProgramadoData & { id: string };
+                startDate: toISOStringOrNull(data.startDate),
+                endDate: toISOStringOrNull(data.endDate),
+                createdAt: toISOStringOrNull(data.createdAt),
+            } as unknown as MantenimientoProgramadoData & { id: string };
         });
 
         // Sort in code
-        data.sort((a,b) => (new Date(a.startDate).getTime() || 0) - (new Date(b.startDate).getTime() || 0));
+        data.sort((a,b) => (a.startDate ? new Date(a.startDate).getTime() : 0) - (b.startDate ? new Date(b.startDate).getTime() : 0));
         return data;
 
     } catch (error) {
