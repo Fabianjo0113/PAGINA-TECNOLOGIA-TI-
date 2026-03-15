@@ -117,11 +117,9 @@ const MaintenanceSchedule = ({ equipos, onSedeClick, onVisitClick, panicMode, ov
                             
                             const dayVisits = scheduledVisits.filter(v => {
                                 if (!v.startDate) return false;
-                                
                                 const eventStart = startOfDay(new Date(v.startDate as string));
                                 const eventEnd = v.endDate ? startOfDay(new Date(v.endDate as string)) : eventStart;
                                 const currentDay = startOfDay(day);
-                            
                                 return currentDay >= eventStart && currentDay <= eventEnd;
                             });
                             
@@ -469,23 +467,24 @@ const ScheduleVisitForm = ({ onSuccess }: { onSuccess: () => void; }) => {
     return (
       <Form {...form}>
         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <FormField control={form.control} name="regional" render={({ field }) => ( <FormItem><FormLabel>Regional</FormLabel><Select onValueChange={field.onChange} value={field.value || ''}><FormControl><SelectTrigger><SelectValue placeholder="Seleccionar regional..." /></SelectTrigger></FormControl><SelectContent><ScrollArea className="h-60">{regionalOptions.map(o => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}</ScrollArea></SelectContent></Select><FormMessage /></FormItem>)} />
-                <FormField control={form.control} name="municipio" render={({ field }) => ( <FormItem><FormLabel>Municipio</FormLabel><Select onValueChange={(value) => handleMunicipioChange(value)} value={field.value || ''} disabled={!watchedRegional}><FormControl><SelectTrigger><SelectValue placeholder={!watchedRegional ? 'Selecciona una regional primero' : 'Seleccionar municipio...'} /></SelectTrigger></FormControl><SelectContent><ScrollArea className="h-60">{municipioOptions.map(o => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}</ScrollArea></SelectContent></Select><FormMessage /></FormItem> )} />
-            </div>
-            <FormField control={form.control} name="title" render={({ field }) => ( <FormItem><FormLabel>Título</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)} />
-            <FormField control={form.control} name="equipmentIds" render={() => ( <FormItem><FormLabel>Equipos para la Visita</FormLabel><p className="text-xs text-muted-foreground">Selecciona los equipos a los que se les realizará mantenimiento en esta visita.</p><ScrollArea className="h-40 rounded-md border p-4">{equipmentInMunicipio.length > 0 ? ( equipmentInMunicipio.map((item) => ( <FormField key={item.id} control={form.control} name="equipmentIds" render={({ field }) => { return ( <FormItem key={item.id} className="flex flex-row items-start space-x-3 space-y-0 py-2"><FormControl><Checkbox checked={field.value?.includes(item.id)} onCheckedChange={(checked) => { return checked ? field.onChange([ ...(field.value || []), item.id, ]) : field.onChange( (field.value || []).filter( (value) => value !== item.id ) ) }} /></FormControl><FormLabel className="text-sm font-normal">{item.nombreEquipo} <span className="text-muted-foreground">({item.serial || item.placa})</span></FormLabel></FormItem> ) }}/> )) ) : <p className="text-sm text-center text-muted-foreground py-4">{watchedMunicipio ? 'No hay equipos en esta sede.' : 'Selecciona un municipio para ver los equipos.'}</p>}</ScrollArea><FormMessage /></FormItem>)}/>
-            <div className="grid grid-cols-2 gap-4">
+             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                <FormField control={form.control} name="regional" render={({ field }) => ( <FormItem><FormLabel>Regional</FormLabel><Select onValueChange={field.onChange} value={field.value || ''}><FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger></FormControl><SelectContent><ScrollArea className="h-60">{regionalOptions.map(o => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}</ScrollArea></SelectContent></Select><FormMessage /></FormItem>)} />
+                <FormField control={form.control} name="municipio" render={({ field }) => ( <FormItem><FormLabel>Municipio</FormLabel><Select onValueChange={(value) => handleMunicipioChange(value)} value={field.value || ''} disabled={!watchedRegional}><FormControl><SelectTrigger><SelectValue placeholder={!watchedRegional ? 'Selecciona regional' : 'Seleccionar...'} /></SelectTrigger></FormControl><SelectContent><ScrollArea className="h-60">{municipioOptions.map(o => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}</ScrollArea></SelectContent></Select><FormMessage /></FormItem> )} />
                 <FormField control={form.control} name="startDate" render={({ field }) => ( <FormItem><FormLabel>Fecha Inicio</FormLabel><DatePicker date={field.value as Date} setDate={field.onChange} /></FormItem> )} />
                 <FormField control={form.control} name="endDate" render={({ field }) => ( <FormItem><FormLabel>Fecha Fin</FormLabel><DatePicker date={field.value as Date} setDate={field.onChange} /></FormItem> )} />
-            </div>
+             </div>
+            <FormField control={form.control} name="title" render={({ field }) => ( <FormItem><FormLabel>Título</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)} />
+            <FormField control={form.control} name="equipmentIds" render={() => ( <FormItem><FormLabel>Equipos para la Visita</FormLabel><p className="text-xs text-muted-foreground">Selecciona los equipos a los que se les realizará mantenimiento en esta visita.</p><ScrollArea className="h-40 rounded-md border p-4">{equipmentInMunicipio.length > 0 ? ( equipmentInMunicipio.map((item) => ( <FormField key={item.id} control={form.control} name="equipmentIds" render={({ field }) => { return ( <FormItem key={item.id} className="flex flex-row items-start space-x-3 space-y-0 py-2"><FormControl><Checkbox checked={field.value?.includes(item.id)} onCheckedChange={(checked) => { return checked ? field.onChange([ ...(field.value || []), item.id, ]) : field.onChange( (field.value || []).filter( (value) => value !== item.id ) ) }} /></FormControl><FormLabel className="text-sm font-normal">{item.nombreEquipo} <span className="text-muted-foreground">({item.serial || item.placa})</span></FormLabel></FormItem> ) }}/> )) ) : <p className="text-sm text-center text-muted-foreground py-4">{watchedMunicipio ? 'No hay equipos en esta sede.' : 'Selecciona un municipio para ver los equipos.'}</p>}</ScrollArea><FormMessage /></FormItem>)}/>
             <FormField control={form.control} name="observaciones" render={({ field }) => (<FormItem><FormLabel>Observaciones</FormLabel><FormControl><Textarea {...field} /></FormControl><FormMessage /></FormItem>)} />
-             <div className="flex justify-end pt-4">
-                <Button type="submit" disabled={isSaving} className="w-full">
+             <DialogFooter className="pt-4">
+                 <DialogClose asChild>
+                    <Button type="button" variant="outline">Cancelar</Button>
+                </DialogClose>
+                <Button type="submit" disabled={isSaving}>
                     {isSaving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <PlusCircle className="mr-2 h-4 w-4" />}
                     Programar Visita
                 </Button>
-            </div>
+            </DialogFooter>
         </form>
       </Form>
     );
@@ -677,7 +676,7 @@ function CronogramaMantenimientoPageComponent() {
                         <DialogTitle>Programar Visita</DialogTitle>
                         <DialogDescription>Completa los detalles para añadir una nueva visita al cronograma.</DialogDescription>
                     </DialogHeader>
-                    <div className="py-4">
+                    <div className="py-4 max-h-[70vh] overflow-y-auto px-1">
                         <ScheduleVisitForm onSuccess={handleNewVisit} />
                     </div>
                 </DialogContent>
@@ -711,5 +710,3 @@ export default function CronogramaMantenimientoPage() {
       </AppShell>
     );
 }
-
-    
