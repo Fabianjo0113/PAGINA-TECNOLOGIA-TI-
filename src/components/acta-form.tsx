@@ -36,7 +36,6 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { DatePicker } from './ui/date-picker';
 import { useInventory } from '@/contexts/inventory-context';
 import type { Control } from 'react-hook-form';
-import StepsTop from '@/components/ui/StepsTop';
 import type { InventarioEquipoData } from '@/lib/schema';
 
 interface ActaFormProps {
@@ -110,24 +109,57 @@ const TaskGroup = ({ title, tasks, control, readOnly, taskListName }: { title: s
   </Card>
 );
 
-const Step1 = ({ isReadOnly }: { isReadOnly?: boolean }) => {
+const ActaStepsTop = ({ paso, setPaso }: { paso: number, setPaso: (paso: number) => void }) => {
+    const steps = [
+        { n: 1, t: 'Identificación', s: 'Usuario y búsqueda' },
+        { n: 2, t: 'Equipos', s: 'Hardware y componentes' },
+        { n: 3, t: 'Checklists', s: 'Tareas de mantenimiento' },
+        { n: 4, t: 'Finalización', s: 'Observaciones y firmas' }
+    ];
+  
+    const handleStepClick = (stepNumber: number) => {
+      if (stepNumber < paso) {
+        setPaso(stepNumber);
+      }
+    }
+  
+    return (
+      <nav className="flex gap-2 justify-between bg-card border border-border rounded-xl px-3 py-2 my-4">
+        {steps.map((x) => (
+          <div 
+            key={x.n} 
+            className={cn(
+              "flex-1 flex items-center gap-2 px-2 py-2 rounded-lg transition-all",
+              x.n < paso && "cursor-pointer hover:bg-muted",
+              paso === x.n ? 'ring-2 ring-primary ring-offset-2 ring-offset-card' : ''
+            )}
+            onClick={() => handleStepClick(x.n)}
+          >
+            <div className={cn(
+              "w-7 h-7 grid place-items-center border-2 rounded-full font-bold transition-all", 
+              paso > x.n 
+                ? "bg-green-500 border-green-500 text-white" 
+                : paso === x.n
+                ? "bg-primary border-primary text-primary-foreground"
+                : "bg-muted border-border text-muted-foreground"
+            )}>
+              {paso > x.n ? <Check className="h-4 w-4" /> : x.n}
+            </div>
+            <div className="leading-tight hidden md:block">
+              <b className="text-[13px] text-foreground">{x.t}</b>
+              <small className="block text-xs text-muted-foreground">{x.s}</small>
+            </div>
+          </div>
+        ))}
+      </nav>
+    )
+}
+
+const Step1_Identificacion = ({ isReadOnly }: { isReadOnly?: boolean }) => {
     const { control, setValue, getValues, watch, reset } = useFormContext<ActaData>();
     const { toast } = useToast();
     const [isSearching, setIsSearching] = useState(false);
     const [searchTerm, setSearchTerm] = useState('');
-
-     const { fields, append, remove } = useFieldArray({
-        control,
-        name: "equipos",
-    });
-    
-    const normalizeDeviceType = (type?: string): string => {
-        if (!type) return '';
-        const upperType = type.trim().toUpperCase();
-        if (upperType === 'PORTATIL' || upperType === 'PORTÁTIL') return 'LAPTOP';
-        const match = equipoTipos.find(t => t.toUpperCase() === upperType);
-        return match || 'OTRO';
-    };
 
     const handleSearch = async () => {
         const trimmedSearchTerm = searchTerm.trim();
@@ -142,70 +174,33 @@ const Step1 = ({ isReadOnly }: { isReadOnly?: boolean }) => {
         
         const equipoPorIdentificador = await findInventarioByIdentifier(trimmedSearchTerm);
         
-        // Scenario 1: Search by serial/placa and found a single equipment.
         if (equipoPorIdentificador) {
             const equipo = equipoPorIdentificador;
-            const dispositivos = (equipo.dispositivosAdicionales || []).map(d => ({
-                ...d,
-                tipo: normalizeDeviceType(d.tipo)
-            }));
             dataToSet = {
-                nombreUsuario: equipo.usuarioAsignado,
-                cedula: equipo.cedula,
-                cargo: equipo.cargo,
-                sede: equipo.ubicacion,
-                equipos: [{
-                    tipo: normalizeDeviceType(equipo.tipo),
-                    marca: equipo.marca || '',
-                    modelo: equipo.modelo || '',
-                    serial: equipo.serial || '',
-                    placa: equipo.placa || '',
-                }, ...dispositivos]
+                nombreUsuario: equipo.usuarioAsignado, cedula: equipo.cedula, cargo: equipo.cargo, sede: equipo.ubicacion,
+                equipos: [{ tipo: equipo.tipo, marca: equipo.marca, modelo: equipo.modelo, serial: equipo.serial, placa: equipo.placa }, ...(equipo.dispositivosAdicionales || [])]
             };
             toast({ title: "Equipo Encontrado", description: `Se cargó la información del equipo y sus periféricos.` });
-
         } else {
-            // Scenario 2: Search by cedula (or serial didn't match, so we assume it's a cedula)
             const equiposInventario = await getInventarioEquiposByCedula(trimmedSearchTerm);
             if (equiposInventario.length > 0) {
                 const eqPrincipal = equiposInventario.find(e => ["PORTATIL", "ESCRITORIO", "TODO EN UNO"].includes(e.tipo?.toUpperCase() || '')) || equiposInventario[0];
                 dataToSet = {
-                   nombreUsuario: eqPrincipal.usuarioAsignado,
-                   cedula: eqPrincipal.cedula,
-                   cargo: eqPrincipal.cargo,
-                   sede: eqPrincipal.ubicacion,
-                   equipos: equiposInventario.map(e => ({ 
-                       tipo: normalizeDeviceType(e.tipo),
-                       marca: e.marca, 
-                       modelo: e.modelo, 
-                       serial: e.serial, 
-                       placa: e.placa 
-                    }))
+                   nombreUsuario: eqPrincipal.usuarioAsignado, cedula: eqPrincipal.cedula, cargo: eqPrincipal.cargo, sede: eqPrincipal.ubicacion,
+                   equipos: equiposInventario.map(e => ({ tipo: e.tipo, marca: e.marca, modelo: e.modelo, serial: e.serial, placa: e.placa }))
                };
                toast({ title: "Datos de Usuario Encontrados", description: `Se encontraron ${equiposInventario.length} equipos para el usuario.` });
             } else {
-                // Scenario 3: Fallback to previous acta
                 const actaAnterior = await findLatestActaByCedula(trimmedSearchTerm);
                 if (actaAnterior) {
-                    dataToSet = {
-                        ...actaAnterior,
-                        equipos: (actaAnterior.equipos || []).map(e => ({
-                            ...e,
-                            tipo: normalizeDeviceType(e.tipo)
-                        }))
-                    };
+                    dataToSet = actaAnterior;
                     toast({ title: "Datos de Acta Anterior Cargados", description: `Se cargó la última acta para la cédula ${trimmedSearchTerm}.` });
                 }
             }
         }
         
         if (dataToSet) {
-            reset({
-              ...getValues(),
-              ...dataToSet,
-              fechaMantenimiento: getValues('fechaMantenimiento') || new Date(),
-              status: 'Borrador'
-            });
+            reset({ ...getValues(), ...dataToSet, fechaMantenimiento: getValues('fechaMantenimiento') || new Date(), status: 'Borrador' });
         } else {
             toast({ title: "Sin resultados", description: "No se encontró información para la búsqueda.", variant: "default" });
         }
@@ -216,8 +211,8 @@ const Step1 = ({ isReadOnly }: { isReadOnly?: boolean }) => {
         <div className="space-y-6">
             <Card>
                 <CardHeader>
-                    <CardTitle>Paso 1: Identificación</CardTitle>
-                    <CardDescription>Busca por cédula, serial o placa para autocompletar la información, o diligencia manualmente.</CardDescription>
+                    <CardTitle>Búsqueda de Activo</CardTitle>
+                    <CardDescription>Busca por cédula, serial o placa para autocompletar la información del usuario y el equipo.</CardDescription>
                 </CardHeader>
                 <CardContent>
                     <div className="flex flex-col sm:flex-row gap-2 items-end">
@@ -241,17 +236,24 @@ const Step1 = ({ isReadOnly }: { isReadOnly?: boolean }) => {
                      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
                         <FormField control={control} name="nombreUsuario" render={({ field }) => (<FormItem className="md:col-span-3"><FormLabel>Nombre de Usuario</FormLabel><FormControl><Input {...field} value={field.value || ''} /></FormControl><FormMessage/></FormItem>)}/>
                         <FormField control={control} name="cedula" render={({ field }) => (<FormItem className="md:col-span-1"><FormLabel>Cédula</FormLabel><FormControl><Input {...field} value={field.value || ''} /></FormControl><FormMessage/></FormItem>)}/>
-                        
                         <FormField control={control} name="cargo" render={({ field }) => (<FormItem className="md:col-span-2"><FormLabel>Cargo</FormLabel><FormControl><Input {...field} value={field.value || ''} /></FormControl><FormMessage/></FormItem>)}/>
                         <FormField control={control} name="nivel" render={({ field }) => (<FormItem className="md:col-span-2"><FormLabel>Nivel</FormLabel><FormControl><Input {...field} value={field.value || ''} /></FormControl><FormMessage/></FormItem>)}/>
-
                         <FormField control={control} name="sede" render={({ field }) => (<FormItem className="md:col-span-2"><FormLabel>Sede</FormLabel><FormControl><Input {...field} value={field.value || ''} /></FormControl><FormMessage/></FormItem>)}/>
                         <FormField control={control} name="piso" render={({ field }) => (<FormItem className="md:col-span-1"><FormLabel>Piso</FormLabel><FormControl><Input {...field} value={field.value || ''} /></FormControl><FormMessage/></FormItem>)}/>
                         <FormField control={control} name="tel" render={({ field }) => (<FormItem className="md:col-span-1"><FormLabel>Teléfono</FormLabel><FormControl><Input {...field} value={field.value || ''} /></FormControl><FormMessage/></FormItem>)}/>
                     </div>
                 </CardContent>
             </Card>
-            
+        </div>
+    );
+};
+
+const Step2_Equipos = ({ isReadOnly }: { isReadOnly?: boolean }) => {
+    const { control } = useFormContext<ActaData>();
+    const { fields, append, remove } = useFieldArray({ control, name: "equipos" });
+
+    return (
+        <div className="space-y-6">
             <Card>
                 <CardHeader>
                     <CardTitle>Equipos Asociados</CardTitle>
@@ -268,22 +270,10 @@ const Step1 = ({ isReadOnly }: { isReadOnly?: boolean }) => {
                             </div>
                             <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
                                  <FormField control={control} name={`equipos.${index}.tipo`} render={({ field: formField }) => (
-                                    <FormItem className="md:col-span-2">
-                                        <FormLabel className="text-xs">Tipo</FormLabel>
-                                        <Select onValueChange={formField.onChange} value={formField.value || ''}>
-                                            <FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..."/></SelectTrigger></FormControl>
-                                            <SelectContent>{equipoTipos.map(tipo => <SelectItem key={tipo} value={tipo}>{tipo}</SelectItem>)}</SelectContent>
-                                        </Select>
-                                    </FormItem>
+                                    <FormItem className="md:col-span-2"><FormLabel className="text-xs">Tipo</FormLabel><Select onValueChange={formField.onChange} value={formField.value || ''}><FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..."/></SelectTrigger></FormControl><SelectContent>{equipoTipos.map(tipo => <SelectItem key={tipo} value={tipo}>{tipo}</SelectItem>)}</SelectContent></Select></FormItem>
                                 )} />
                                 <FormField control={control} name={`equipos.${index}.marca`} render={({ field: formField }) => (
-                                    <FormItem className="md:col-span-2">
-                                        <FormLabel className="text-xs">Marca</FormLabel>
-                                         <Select onValueChange={formField.onChange} value={formField.value || ''}>
-                                            <FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..."/></SelectTrigger></FormControl>
-                                            <SelectContent>{equipoMarcas.map(marca => <SelectItem key={marca} value={marca}>{marca}</SelectItem>)}</SelectContent>
-                                        </Select>
-                                    </FormItem>
+                                    <FormItem className="md:col-span-2"><FormLabel className="text-xs">Marca</FormLabel><Select onValueChange={formField.onChange} value={formField.value || ''}><FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..."/></SelectTrigger></FormControl><SelectContent>{equipoMarcas.map(marca => <SelectItem key={marca} value={marca}>{marca}</SelectItem>)}</SelectContent></Select></FormItem>
                                 )} />
                                 <FormField control={control} name={`equipos.${index}.modelo`} render={({ field: formField }) => (<FormItem className="md:col-span-3"><FormLabel className="text-xs">Modelo</FormLabel><FormControl><Input {...formField} value={formField.value || ''} /></FormControl></FormItem>)} />
                                 <FormField control={control} name={`equipos.${index}.serial`} render={({ field: formField }) => (<FormItem className="md:col-span-3"><FormLabel className="text-xs">Serial</FormLabel><FormControl><Input {...formField} value={formField.value || ''} /></FormControl></FormItem>)} />
@@ -312,15 +302,9 @@ const Step1 = ({ isReadOnly }: { isReadOnly?: boolean }) => {
                                 render={({ field }) => (
                                     <FormItem className="flex flex-row items-center space-x-2 space-y-0 rounded-lg border bg-muted/30 p-3">
                                         <FormControl>
-                                            <Checkbox
-                                                checked={field.value}
-                                                onCheckedChange={field.onChange}
-                                                disabled={isReadOnly}
-                                            />
+                                            <Checkbox checked={field.value} onCheckedChange={field.onChange} disabled={isReadOnly} />
                                         </FormControl>
-                                        <FormLabel className="text-sm font-normal cursor-pointer">
-                                            {componente}
-                                        </FormLabel>
+                                        <FormLabel className="text-sm font-normal cursor-pointer">{componente}</FormLabel>
                                     </FormItem>
                                 )}
                             />
@@ -332,38 +316,37 @@ const Step1 = ({ isReadOnly }: { isReadOnly?: boolean }) => {
     );
 };
 
+const Step3_Checklists = ({ isReadOnly }: { isReadOnly?: boolean }) => {
+    const { control } = useFormContext<ActaData>();
+    return (
+        <div className="space-y-6">
+          <Tabs defaultValue="hardware" className="w-full">
+            <TabsList className="grid w-full grid-cols-2 md:grid-cols-4 h-auto">
+              <TabsTrigger value="hardware">Hardware/Software</TabsTrigger>
+              <TabsTrigger value="conectividad">Conectividad</TabsTrigger>
+              <TabsTrigger value="capacitacion">Capacitación</TabsTrigger>
+              <TabsTrigger value="evidencias">Evidencias</TabsTrigger>
+            </TabsList>
+            <TabsContent value="hardware" className="mt-4">
+              <TaskGroup title="" tasks={hardwareSoftwareTasksList} control={control} taskListName="hardwareSoftwareTasks" readOnly={isReadOnly} />
+            </TabsContent>
+            <TabsContent value="conectividad" className="mt-4">
+              <TaskGroup title="" tasks={conectividadTasksList} control={control} taskListName="conectividadTasks" readOnly={isReadOnly} />
+            </TabsContent>
+            <TabsContent value="capacitacion" className="mt-4">
+              <TaskGroup title="" tasks={capacitacionTasksList} control={control} taskListName="capacitacionTasks" readOnly={isReadOnly} />
+            </TabsContent>
+            <TabsContent value="evidencias" className="mt-4">
+              <TaskGroup title="" tasks={evidenciasTasksList} control={control} taskListName="evidenciasTasks" readOnly={isReadOnly} />
+            </TabsContent>
+          </Tabs>
+        </div>
+    );
+};
 
-const Step2 = ({ isReadOnly }: { isReadOnly?: boolean }) => {
-  const { control } = useFormContext<ActaData>();
-  return (
-    <div className="space-y-6">
-      <Tabs defaultValue="hardware" className="w-full">
-        <TabsList className="grid w-full grid-cols-2 md:grid-cols-4 h-auto">
-          <TabsTrigger value="hardware">Hardware/Software</TabsTrigger>
-          <TabsTrigger value="conectividad">Conectividad</TabsTrigger>
-          <TabsTrigger value="capacitacion">Capacitación</TabsTrigger>
-          <TabsTrigger value="evidencias">Evidencias</TabsTrigger>
-        </TabsList>
-        <TabsContent value="hardware" className="mt-4">
-          <TaskGroup title="" tasks={hardwareSoftwareTasksList} control={control} taskListName="hardwareSoftwareTasks" readOnly={isReadOnly} />
-        </TabsContent>
-        <TabsContent value="conectividad" className="mt-4">
-          <TaskGroup title="" tasks={conectividadTasksList} control={control} taskListName="conectividadTasks" readOnly={isReadOnly} />
-        </TabsContent>
-        <TabsContent value="capacitacion" className="mt-4">
-          <TaskGroup title="" tasks={capacitacionTasksList} control={control} taskListName="capacitacionTasks" readOnly={isReadOnly} />
-        </TabsContent>
-        <TabsContent value="evidencias" className="mt-4">
-          <TaskGroup title="" tasks={evidenciasTasksList} control={control} taskListName="evidenciasTasks" readOnly={isReadOnly} />
-        </TabsContent>
-      </Tabs>
-    </div>
-  )
-}
-
-const Step3 = ({ isReadOnly }: { isReadOnly?: boolean }) => {
-  const { control } = useFormContext<ActaData>();
-  return (
+const Step4_Finalizacion = ({ isReadOnly }: { isReadOnly?: boolean }) => {
+    const { control } = useFormContext<ActaData>();
+    return (
       <div className="space-y-6">
           <Card>
               <CardHeader><CardTitle>Observaciones</CardTitle></CardHeader>
@@ -379,9 +362,8 @@ const Step3 = ({ isReadOnly }: { isReadOnly?: boolean }) => {
               </CardContent>
           </Card>
       </div>
-  )
-}
-
+    );
+};
 
 export function ActaForm({ initialData, readOnly, onSaveDraft, onFinalize, isLoading = false, userNameForSignature, actaId }: ActaFormProps) {
   const [step, setStep] = useState(0);
@@ -420,17 +402,19 @@ export function ActaForm({ initialData, readOnly, onSaveDraft, onFinalize, isLoa
     }
   };
 
-  const nextStep = async () => {
-    const fieldsToValidate: (keyof ActaData)[][] = [
-      ['nombreUsuario', 'cedula', 'cargo', 'sede'],
-      ['hardwareSoftwareTasks', 'conectividadTasks', 'capacitacionTasks', 'evidenciasTasks'],
-      ['observaciones', 'firmaRecibiFirma']
-    ];
+  const stepsFields: (keyof ActaData)[][] = [
+    ['nombreUsuario', 'cedula', 'sede'], // Step 1: Identificación
+    ['equipos', 'componentes'],          // Step 2: Equipos
+    [],                                  // Step 3: Checklists (validation is granular inside)
+    ['firmaRecibiFirma']                 // Step 4: Finalización
+  ];
 
-    const isValid = await form.trigger(fieldsToValidate[step] as any);
+  const nextStep = async () => {
+    const fieldsToValidate = stepsFields[step];
+    const isValid = await form.trigger(fieldsToValidate as any);
 
     if (isValid) {
-      setStep(s => Math.min(s + 1, 2));
+      setStep(s => Math.min(s + 1, 3));
     } else {
       toast({
         title: "Campos Incompletos",
@@ -441,7 +425,7 @@ export function ActaForm({ initialData, readOnly, onSaveDraft, onFinalize, isLoa
   };
   
   const handleStepClick = (newStep: number) => {
-    if (newStep < step) {
+    if (newStep <= step) {
         setStep(newStep - 1);
     }
   }
@@ -449,15 +433,14 @@ export function ActaForm({ initialData, readOnly, onSaveDraft, onFinalize, isLoa
   return (
     <FormProvider {...form}>
       <form onSubmit={form.handleSubmit(handleFormSubmit)}>
-        <div className="flex justify-between items-center mb-6">
-          <h2 className="text-2xl font-bold">{actaId ? `Editando Acta: ${form.getValues('consecutivo')}` : 'Crear Nueva Acta de Mantenimiento'}</h2>
-        </div>
-        <StepsTop paso={step + 1} setPaso={handleStepClick} />
+        <ActaStepsTop paso={step + 1} setPaso={handleStepClick} />
+        <Progress value={(step + 1) * 25} className="mt-2 h-2" />
 
         <div className="min-h-[500px] mt-6">
-            {step === 0 && <Step1 isReadOnly={readOnly} />}
-            {step === 1 && <Step2 isReadOnly={readOnly} />}
-            {step === 2 && <Step3 isReadOnly={readOnly} />}
+            {step === 0 && <Step1_Identificacion isReadOnly={readOnly} />}
+            {step === 1 && <Step2_Equipos isReadOnly={readOnly} />}
+            {step === 2 && <Step3_Checklists isReadOnly={readOnly} />}
+            {step === 3 && <Step4_Finalizacion isReadOnly={readOnly} />}
         </div>
         
         <div className="flex justify-between mt-8">
@@ -472,7 +455,7 @@ export function ActaForm({ initialData, readOnly, onSaveDraft, onFinalize, isLoa
                         <Save className="mr-2 h-4 w-4"/> Guardar Borrador
                     </Button>
                 )}
-                 {step < 2 ? (
+                 {step < 3 ? (
                     <Button type="button" onClick={nextStep}>
                         Siguiente <ArrowRight className="ml-2 h-4 w-4"/>
                     </Button>
@@ -492,13 +475,13 @@ export function ActaForm({ initialData, readOnly, onSaveDraft, onFinalize, isLoa
                                       Una vez finalizada, el acta no podrá ser editada y se generará un registro permanente.
                                   </AlertDialogDescription>
                               </AlertDialogHeader>
-                              <AlertDialogFooter>
+                              <ShadcnAlertDialogFooter>
                                   <AlertDialogCancel>Cancelar</AlertDialogCancel>
                                   <AlertDialogAction onClick={form.handleSubmit(handleFormSubmit)} disabled={isLoading}>
                                       {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                                       Confirmar y Finalizar
                                   </AlertDialogAction>
-                              </AlertDialogFooter>
+                              </ShadcnAlertDialogFooter>
                           </AlertDialogContent>
                       </AlertDialog>
                     )
