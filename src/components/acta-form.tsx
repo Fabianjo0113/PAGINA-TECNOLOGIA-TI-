@@ -238,12 +238,13 @@ const Step1 = ({ isReadOnly }: { isReadOnly?: boolean }) => {
                     <CardTitle>Información del Usuario</CardTitle>
                 </CardHeader>
                 <CardContent>
-                     <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
-                        <FormField control={control} name="nombreUsuario" render={({ field }) => (<FormItem className="md:col-span-2"><FormLabel>Nombre de Usuario</FormLabel><FormControl><Input {...field} value={field.value || ''} /></FormControl><FormMessage/></FormItem>)}/>
+                     <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+                        <FormField control={control} name="nombreUsuario" render={({ field }) => (<FormItem className="md:col-span-3"><FormLabel>Nombre de Usuario</FormLabel><FormControl><Input {...field} value={field.value || ''} /></FormControl><FormMessage/></FormItem>)}/>
                         <FormField control={control} name="cedula" render={({ field }) => (<FormItem className="md:col-span-1"><FormLabel>Cédula</FormLabel><FormControl><Input {...field} value={field.value || ''} /></FormControl><FormMessage/></FormItem>)}/>
-                        <FormField control={control} name="cargo" render={({ field }) => (<FormItem className="md:col-span-2"><FormLabel>Cargo</FormLabel><FormControl><Input {...field} value={field.value || ''} /></FormControl><FormMessage/></FormItem>)}/>
                         
-                        <FormField control={control} name="nivel" render={({ field }) => (<FormItem className="md:col-span-1"><FormLabel>Nivel</FormLabel><FormControl><Input {...field} value={field.value || ''} /></FormControl><FormMessage/></FormItem>)}/>
+                        <FormField control={control} name="cargo" render={({ field }) => (<FormItem className="md:col-span-2"><FormLabel>Cargo</FormLabel><FormControl><Input {...field} value={field.value || ''} /></FormControl><FormMessage/></FormItem>)}/>
+                        <FormField control={control} name="nivel" render={({ field }) => (<FormItem className="md:col-span-2"><FormLabel>Nivel</FormLabel><FormControl><Input {...field} value={field.value || ''} /></FormControl><FormMessage/></FormItem>)}/>
+
                         <FormField control={control} name="sede" render={({ field }) => (<FormItem className="md:col-span-2"><FormLabel>Sede</FormLabel><FormControl><Input {...field} value={field.value || ''} /></FormControl><FormMessage/></FormItem>)}/>
                         <FormField control={control} name="piso" render={({ field }) => (<FormItem className="md:col-span-1"><FormLabel>Piso</FormLabel><FormControl><Input {...field} value={field.value || ''} /></FormControl><FormMessage/></FormItem>)}/>
                         <FormField control={control} name="tel" render={({ field }) => (<FormItem className="md:col-span-1"><FormLabel>Teléfono</FormLabel><FormControl><Input {...field} value={field.value || ''} /></FormControl><FormMessage/></FormItem>)}/>
@@ -265,9 +266,9 @@ const Step1 = ({ isReadOnly }: { isReadOnly?: boolean }) => {
                                     <Trash2 className="h-4 w-4" />
                                 </Button>
                             </div>
-                            <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
+                            <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
                                  <FormField control={control} name={`equipos.${index}.tipo`} render={({ field: formField }) => (
-                                    <FormItem>
+                                    <FormItem className="md:col-span-2">
                                         <FormLabel className="text-xs">Tipo</FormLabel>
                                         <Select onValueChange={formField.onChange} value={formField.value || ''}>
                                             <FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..."/></SelectTrigger></FormControl>
@@ -276,7 +277,7 @@ const Step1 = ({ isReadOnly }: { isReadOnly?: boolean }) => {
                                     </FormItem>
                                 )} />
                                 <FormField control={control} name={`equipos.${index}.marca`} render={({ field: formField }) => (
-                                    <FormItem>
+                                    <FormItem className="md:col-span-2">
                                         <FormLabel className="text-xs">Marca</FormLabel>
                                          <Select onValueChange={formField.onChange} value={formField.value || ''}>
                                             <FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..."/></SelectTrigger></FormControl>
@@ -284,9 +285,9 @@ const Step1 = ({ isReadOnly }: { isReadOnly?: boolean }) => {
                                         </Select>
                                     </FormItem>
                                 )} />
-                                <FormField control={control} name={`equipos.${index}.modelo`} render={({ field: formField }) => (<FormItem><FormLabel className="text-xs">Modelo</FormLabel><FormControl><Input {...formField} value={formField.value || ''} /></FormControl></FormItem>)} />
-                                <FormField control={control} name={`equipos.${index}.serial`} render={({ field: formField }) => (<FormItem><FormLabel className="text-xs">Serial</FormLabel><FormControl><Input {...formField} value={formField.value || ''} /></FormControl></FormItem>)} />
-                                <FormField control={control} name={`equipos.${index}.placa`} render={({ field: formField }) => (<FormItem><FormLabel className="text-xs">Placa</FormLabel><FormControl><Input {...formField} value={formField.value || ''} /></FormControl></FormItem>)} />
+                                <FormField control={control} name={`equipos.${index}.modelo`} render={({ field: formField }) => (<FormItem className="md:col-span-3"><FormLabel className="text-xs">Modelo</FormLabel><FormControl><Input {...formField} value={formField.value || ''} /></FormControl></FormItem>)} />
+                                <FormField control={control} name={`equipos.${index}.serial`} render={({ field: formField }) => (<FormItem className="md:col-span-3"><FormLabel className="text-xs">Serial</FormLabel><FormControl><Input {...formField} value={formField.value || ''} /></FormControl></FormItem>)} />
+                                <FormField control={control} name={`equipos.${index}.placa`} render={({ field: formField }) => (<FormItem className="md:col-span-2"><FormLabel className="text-xs">Placa</FormLabel><FormControl><Input {...formField} value={formField.value || ''} /></FormControl></FormItem>)} />
                             </div>
                         </div>
                     )) : <p className="text-sm text-muted-foreground text-center py-4">No hay equipos cargados.</p>}
