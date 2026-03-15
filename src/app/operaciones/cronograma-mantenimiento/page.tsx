@@ -395,11 +395,7 @@ const MaintenanceReportTable = ({ equipos, sedes, actas, loading }: { equipos: (
     );
 };
 
-interface ScheduleVisitFormProps {
-    onSuccess: () => void;
-}
-
-const ScheduleVisitForm = ({ onSuccess }: ScheduleVisitFormProps) => {
+const ScheduleVisitForm = ({ onSuccess }: { onSuccess: () => void; }) => {
     const { toast } = useToast();
     const [isSaving, setIsSaving] = useState(false);
     const { sedes, equipos } = useInventory();
@@ -418,7 +414,7 @@ const ScheduleVisitForm = ({ onSuccess }: ScheduleVisitFormProps) => {
       }
     });
   
-    const { watch, control, setValue } = form;
+    const { watch, control, setValue, reset } = form;
     const watchedRegional = watch('regional');
     const watchedMunicipio = watch('municipio');
 
@@ -453,6 +449,7 @@ const ScheduleVisitForm = ({ onSuccess }: ScheduleVisitFormProps) => {
       const result = await saveMaintenanceVisit(data);
       if (result.success) {
         toast({ title: "Visita programada", description: "La nueva visita ha sido añadida al cronograma."});
+        reset(); // Reset form after successful submission
         onSuccess();
       } else {
         toast({ title: "Error", description: result.error, variant: 'destructive'});
@@ -471,7 +468,7 @@ const ScheduleVisitForm = ({ onSuccess }: ScheduleVisitFormProps) => {
     
     return (
       <Form {...form}>
-        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4 py-4">
+        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <FormField control={form.control} name="regional" render={({ field }) => ( <FormItem><FormLabel>Regional</FormLabel><Select onValueChange={field.onChange} value={field.value || ''}><FormControl><SelectTrigger><SelectValue placeholder="Seleccionar regional..." /></SelectTrigger></FormControl><SelectContent><ScrollArea className="h-60">{regionalOptions.map(o => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}</ScrollArea></SelectContent></Select><FormMessage /></FormItem>)} />
                 <FormField control={form.control} name="municipio" render={({ field }) => ( <FormItem><FormLabel>Municipio</FormLabel><Select onValueChange={(value) => handleMunicipioChange(value)} value={field.value || ''} disabled={!watchedRegional}><FormControl><SelectTrigger><SelectValue placeholder={!watchedRegional ? 'Selecciona una regional primero' : 'Seleccionar municipio...'} /></SelectTrigger></FormControl><SelectContent><ScrollArea className="h-60">{municipioOptions.map(o => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}</ScrollArea></SelectContent></Select><FormMessage /></FormItem> )} />
@@ -483,12 +480,12 @@ const ScheduleVisitForm = ({ onSuccess }: ScheduleVisitFormProps) => {
                 <FormField control={form.control} name="endDate" render={({ field }) => ( <FormItem><FormLabel>Fecha Fin</FormLabel><DatePicker date={field.value as Date} setDate={field.onChange} /></FormItem> )} />
             </div>
             <FormField control={form.control} name="observaciones" render={({ field }) => (<FormItem><FormLabel>Observaciones</FormLabel><FormControl><Textarea {...field} /></FormControl><FormMessage /></FormItem>)} />
-            <DialogFooter>
-                <DialogClose asChild>
-                  <Button type="button" variant="ghost">Cancelar</Button>
-                </DialogClose>
-                <Button type="submit" disabled={isSaving}>{isSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Guardar Visita</Button>
-            </DialogFooter>
+             <div className="flex justify-end pt-4">
+                <Button type="submit" disabled={isSaving} className="w-full">
+                    {isSaving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <PlusCircle className="mr-2 h-4 w-4" />}
+                    Programar Visita
+                </Button>
+            </div>
         </form>
       </Form>
     );
@@ -549,7 +546,6 @@ function CronogramaMantenimientoPageComponent() {
     const [scheduledVisits, setScheduledVisits] = useState<(MantenimientoProgramadoData & { id: string })[]>([]);
     const [overdueMaintenance, setOverdueMaintenance] = useState<(InventarioEquipoData & { id: string })[]>([]);
     const [loading, setLoading] = useState(true);
-    const [isScheduleModalOpen, setIsScheduleModalOpen] = useState(false);
     const [managingVisit, setManagingVisit] = useState<(MantenimientoProgramadoData & { id: string }) | null>(null);
     
     const [isActaFormOpen, setIsActaFormOpen] = useState(false);
@@ -577,8 +573,8 @@ function CronogramaMantenimientoPageComponent() {
     }, [toast]);
 
     useEffect(() => {
-        fetchAllData(); // from context
-        fetchData(); // from this component
+        fetchAllData(); 
+        fetchData(); 
     }, [fetchAllData, fetchData]);
 
     const handleSedeClick = (sede: string) => {
@@ -590,7 +586,6 @@ function CronogramaMantenimientoPageComponent() {
     };
 
     const handleNewVisit = () => {
-        setIsScheduleModalOpen(false);
         fetchData();
     };
 
@@ -646,37 +641,42 @@ function CronogramaMantenimientoPageComponent() {
     };
     
     return (
-        <div className="w-full space-y-6">
-            <PageHeader title="Cronograma de Mantenimiento" description="Planifica y visualiza las visitas de mantenimiento y el cumplimiento por sede.">
-                <Button onClick={() => setIsScheduleModalOpen(true)}>
-                    <PlusCircle className="mr-2 h-4 w-4" /> Programar Nueva Visita
-                </Button>
-            </PageHeader>
-            
-            <MaintenanceSchedule
-                equipos={equipos}
-                onSedeClick={handleSedeClick}
-                onVisitClick={handleOpenVisitManager}
-                panicMode={overdueMaintenance.length > 0}
-                overdueItems={overdueMaintenance.map(item => item.id)}
-                scheduledVisits={scheduledVisits}
-                loadingSchedule={loading}
-            />
-            
-            <div className="mt-6">
-                <MaintenanceReportTable equipos={equipos} sedes={sedes} actas={actas} loading={loading} />
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+            <div className="lg:col-span-4 xl:col-span-3">
+                <Card className="sticky top-24">
+                     <CardHeader>
+                        <CardTitle>Programar Visita</CardTitle>
+                        <CardDescription>Completa los detalles para añadir una nueva visita al cronograma.</CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                        <ScheduleVisitForm onSuccess={handleNewVisit} />
+                    </CardContent>
+                </Card>
+            </div>
+        
+            <div className="lg:col-span-8 xl:col-span-9 space-y-6">
+                 <PageHeader title="Cronograma de Mantenimiento" description="Planifica y visualiza las visitas de mantenimiento y el cumplimiento por sede."/>
+
+                <MaintenanceSchedule
+                    equipos={equipos}
+                    onSedeClick={handleSedeClick}
+                    onVisitClick={handleOpenVisitManager}
+                    panicMode={overdueMaintenance.length > 0}
+                    overdueItems={overdueMaintenance.map(item => item.id)}
+                    scheduledVisits={scheduledVisits}
+                    loadingSchedule={loading}
+                />
+                
+                <div className="mt-6">
+                    <MaintenanceReportTable 
+                        equipos={equipos} 
+                        sedes={sedes} 
+                        actas={actas} 
+                        loading={loading} 
+                    />
+                </div>
             </div>
             
-            <Dialog open={isScheduleModalOpen} onOpenChange={setIsScheduleModalOpen}>
-                <DialogContent className="max-w-2xl">
-                    <DialogHeader>
-                        <DialogTitle>Programar Nueva Visita</DialogTitle>
-                        <DialogDescription>Completa los detalles para añadir una nueva visita al cronograma.</DialogDescription>
-                    </DialogHeader>
-                    <ScheduleVisitForm onSuccess={handleNewVisit} />
-                </DialogContent>
-            </Dialog>
-
             <Dialog open={!!managingVisit} onOpenChange={(open) => !open && setManagingVisit(null)}>
                 <DialogContent className="max-w-3xl">
                     {managingVisit && <VisitDetailView visit={managingVisit} onDelete={() => handleDeleteVisit(managingVisit.id)} onClose={() => setManagingVisit(null)} onCreateActa={handleCreateActaFromVisit} />}
@@ -689,7 +689,7 @@ function CronogramaMantenimientoPageComponent() {
                     <DialogTitle>Nueva Acta de Mantenimiento</DialogTitle>
                     <DialogDescription>Diligencia la información para el equipo seleccionado.</DialogDescription>
                 </DialogHeader>
-                <ActaForm initialData={actaInitialData || {}} onSaveDraft={handleSaveActa} onFinalize={handleSaveActa} isLoading={isSavingActa} userNameForSignature={user?.displayName || ''} />
+                <ActaForm initialData={actaInitialData || {}} onSaveDraft={handleSaveActa} onFinalize={handleSaveActa} isLoading={isSavingActa} userNameForSignature={user?.displayName} />
             </DialogContent>
             </Dialog>
         </div>
@@ -698,10 +698,10 @@ function CronogramaMantenimientoPageComponent() {
 
 export default function CronogramaMantenimientoPage() {
     return (
-        <AppShell>
-            <Suspense fallback={<ReporteMantenimientoLoading />}>
-                <CronogramaMantenimientoPageComponent />
-            </Suspense>
-        </AppShell>
+      <AppShell>
+        <Suspense fallback={<ReporteMantenimientoLoading />}>
+            <CronogramaMantenimientoPageComponent />
+        </Suspense>
+      </AppShell>
     );
 }
