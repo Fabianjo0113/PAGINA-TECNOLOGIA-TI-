@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
@@ -648,19 +649,19 @@ const VisitDetailView = ({
       );
   };
   
-  const VisitManagerFormSchema = SaveMantenimientoProgramadoSchema;
+const VisitManagerFormSchema = SaveMantenimientoProgramadoSchema;
   
-  const VisitManagerForm = ({
-    visit,
-    onSave,
-    onDelete,
-    onClose,
-  }: {
-    visit: MantenimientoProgramadoData & { id: string };
-    onSave: (data: Partial<MantenimientoProgramadoData>) => Promise<void>;
-    onDelete: (id: string) => Promise<void>;
-    onClose: () => void;
-  }) => {
+const VisitManagerForm = ({
+  visit,
+  onSave,
+  onDelete,
+  onClose,
+}: {
+  visit: MantenimientoProgramadoData & { id: string };
+  onSave: (data: Partial<MantenimientoProgramadoData>) => Promise<void>;
+  onDelete: (id: string) => Promise<void>;
+  onClose: () => void;
+}) => {
     const { toast } = useToast();
     const [isSaving, setIsSaving] = useState(false);
     const [isDeleting, setIsDeleting] = useState(false);
@@ -1268,12 +1269,12 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
     const [columnOrder, setColumnOrder] = useState<string[]>(getInitialColumnOrder);
     const [isMultiDeleteOpen, setIsMultiDeleteOpen] = useState(false);
-  
+
     useEffect(() => {
       const state = { sorting, columnFilters, columnVisibility, columnOrder, rowSelection };
       localStorage.setItem(TABLE_STATE_KEY, JSON.stringify(state));
     }, [sorting, columnFilters, columnVisibility, columnOrder, rowSelection]);
-  
+
     const fetchOverdue = useCallback(async () => {
       const result = await checkOverdueMaintenance();
       if(result?.success) {
@@ -1285,18 +1286,17 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     }, []);
   
     useEffect(() => {
-      const search = searchParams.get('search');
-      if (search) {
-          setGlobalFilter(search);
-      }
-      const view = searchParams.get('view');
-      if (view === 'schedule' && viewMode !== 'schedule') {
-          setViewMode('schedule');
-      }
-      refreshProducts();
-      fetchOverdue();
-      fetchActasAndSchedule();
-    }, [searchParams, refreshProducts, fetchOverdue, fetchActasAndSchedule, viewMode]);
+        const search = searchParams.get('search');
+        if (search) {
+            setGlobalFilter(search);
+        }
+        const view = searchParams.get('view');
+        if (view === 'schedule' && viewMode !== 'schedule') {
+            setViewMode('schedule');
+        }
+        fetchOverdue();
+        fetchActasAndSchedule();
+    }, [searchParams, fetchOverdue, fetchActasAndSchedule, viewMode]);
   
     const uniqueEstados = useMemo(() => ['Todos', ...Array.from(new Set((inventario || []).map(item => item.estado).filter(Boolean))).sort()], [inventario]);
   
