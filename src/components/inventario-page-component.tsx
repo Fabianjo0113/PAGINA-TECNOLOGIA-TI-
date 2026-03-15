@@ -6,7 +6,7 @@ import dynamic from 'next/dynamic';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { motion } from 'framer-motion';
 import { DndContext, closestCenter, KeyboardSensor, PointerSensor, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core';
-import { arrayMove, SortableContext, horizontalListSortingStrategy, useSortable } from '@dnd-kit/sortable';
+import { arrayMove, SortableContext, horizontalListSortingStrategy, useSortable, sortableKeyboardCoordinates } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import {
     deleteInventarioEquipo,
@@ -843,7 +843,7 @@ const MaintenanceReportTable = ({ equipos, sedes, actas, loading }: { equipos: (
         const actasPorSedeMes = new Map<string, number[]>();
         actasForYear.forEach(acta => {
             if (acta.sede) {
-                const month = new Date(acta.fechaMantenimiento as string).getMonth();
+                const month = new Date(acta.fechaMantenimiento as string).getMonth(); // 0-11
                 if (!actasPorSedeMes.has(acta.sede)) {
                     actasPorSedeMes.set(acta.sede, Array(12).fill(0));
                 }
@@ -2131,3 +2131,5 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     );
 }
 
+
+    
