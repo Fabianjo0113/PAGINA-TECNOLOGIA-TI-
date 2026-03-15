@@ -1,6 +1,6 @@
 
 
-import { Home, Package, Truck, Wrench, FileText, User, Users, Settings, Briefcase, BarChart, DollarSign, ShoppingCart, KeyRound, LandPlot, Building, ClipboardCheck, Recycle, Shield, ArrowLeftRight, PackagePlus, PackageMinus, Handshake, Plane, List, UserPlus, FileUp, FileDown, Bot, Workflow, BrainCircuit, BookOpen, Calendar, Map, FileSignature, FileHeart, FileClock, ShoppingBag, FolderGit2, MapPinned, Inbox } from 'lucide-react';
+import { Home, Package, Truck, Wrench, FileText, User, Users, Settings, Briefcase, BarChart, DollarSign, ShoppingCart, KeyRound, LandPlot, Building, ClipboardCheck, Recycle, Shield, ArrowLeftRight, PackagePlus, PackageMinus, Handshake, Plane, List, UserPlus, FileUp, FileDown, Bot, Workflow, BrainCircuit, BookOpen, Calendar, Map, FileSignature, FileHeart, FileClock, ShoppingBag, FolderGit2, MapPinned, Inbox, Headset, Archive, Store, Boxes, Receipt, Component } from 'lucide-react';
 
 export const navConfig = [
     { label: 'Dashboard Principal', href: '/dashboard', icon: 'LayoutDashboard', permissions: 'view:dashboard' },
@@ -15,6 +15,7 @@ export const navConfig = [
         icon: 'Wrench',
         permissions: 'group:operaciones',
         subItems: [
+            { label: 'Cronograma de Mantenimiento', href: '/operaciones/cronograma-mantenimiento', icon: 'Calendar', permissions: 'view:inventory:schedule' },
             { label: 'Programador IA', href: '/operaciones/programador-ia', permissions: 'view:operaciones:programador' },
             { label: 'Registro de Actividades', href: '/operaciones/activity-log', permissions: 'view:operaciones:activity-log' },
         ],
@@ -112,7 +113,6 @@ export const navConfig = [
                 subItems: [
                     { label: 'Inventario General', href: '/inventario', permissions: 'view:inventory' },
                     { label: 'Inventario Telco', href: '/inventario/telecom', permissions: 'view:inventory:telecom' },
-                    { label: 'Cronograma de Mantenimiento', href: '/inventario?view=schedule', permissions: 'view:inventory:schedule' },
                 ]
             },
             {

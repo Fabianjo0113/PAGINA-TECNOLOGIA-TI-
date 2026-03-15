@@ -1,0 +1,643 @@
+
+"use client";
+
+import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
+import {
+    getMantenimientosProgramados,
+    updateMantenimientoProgramado,
+    saveMaintenanceVisit,
+    deleteMaintenanceVisit,
+    checkOverdueMaintenance
+} from '@/lib/actions/maintenance-schedule';
+import { getActas, saveActa } from '@/lib/actions/actas';
+import type { InventarioEquipoData, MantenimientoProgramadoData, ActaData, SedeData } from '@/lib/schema';
+import { useInventory } from '@/contexts/inventory-context';
+import { AppShell } from '@/components/app-shell';
+import { PageHeader } from '@/components/page-header';
+import { Button } from '@/components/ui/button';
+import { PlusCircle, Loader2, Calendar, AlertTriangle } from 'lucide-react';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
+import { useToast } from '@/hooks/use-toast';
+import { useAuth } from '@/hooks/use-auth';
+import { Card, CardHeader, CardTitle, CardContent, CardDescription, CardFooter } from '@/components/ui/card';
+import { format, addMonths, subMonths, startOfWeek, endOfWeek, startOfMonth, endOfMonth, eachDayOfInterval, isSameMonth, isSameDay, isWithinInterval, startOfDay } from 'date-fns';
+import { es } from 'date-fns/locale';
+import { cn } from '@/lib/utils';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
+import { ActaForm } from '@/components/acta-form';
+import { Skeleton } from '@/components/ui/skeleton';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
+import { useForm, FormProvider } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { z } from 'zod';
+import { SaveMantenimientoProgramadoSchema } from '@/lib/schema';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { ScrollArea } from '@/components/ui/scroll-area';
+import { DatePicker } from '@/components/ui/date-picker';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import { Checkbox } from '@/components/ui/checkbox';
+import ReporteMantenimientoLoading from '@/app/operaciones/reporte-mantenimiento/loading';
+
+interface CronogramaPageComponentProps {
+    // No props needed as data is fetched internally
+}
+
+// Components from inventario-page-component.tsx moved here
+interface MaintenanceScheduleProps {
+  equipos: (InventarioEquipoData & { id: string })[];
+  onSedeClick: (sede: string) => void;
+  onVisitClick: (visit: MantenimientoProgramadoData & { id: string }) => void;
+  panicMode: boolean;
+  overdueItems: string[];
+  scheduledVisits: (MantenimientoProgramadoData & { id: string })[];
+  loadingSchedule: boolean;
+}
+
+const MaintenanceSchedule = ({ equipos, onSedeClick, onVisitClick, panicMode, overdueItems, scheduledVisits, loadingSchedule }: MaintenanceScheduleProps) => {
+  const [currentDate, setCurrentDate] = useState(new Date());
+
+  const start = startOfWeek(startOfMonth(currentDate), { weekStartsOn: 1 });
+  const end = endOfWeek(endOfMonth(currentDate), { weekStartsOn: 1 });
+  const days = eachDayOfInterval({ start, end });
+  const weekdays = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"];
+
+  const changeMonth = (amount: number) => {
+    setCurrentDate(prev => addMonths(prev, amount));
+  };
+
+  if (loadingSchedule) {
+    return <Skeleton className="h-[500px] w-full" />;
+  }
+
+  const overdueByLocation = overdueItems.reduce((acc, itemId) => {
+    const item = equipos.find(e => e.id === itemId);
+    if (item && item.ubicacion) {
+        if (!acc[item.ubicacion]) {
+            acc[item.ubicacion] = 0;
+        }
+        acc[item.ubicacion]++;
+    }
+    return acc;
+  }, {} as Record<string, number>);
+
+  return (
+    <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div className="md:col-span-2">
+            <Card>
+                <CardHeader>
+                    <div className="flex justify-between items-center">
+                        <div>
+                            <CardTitle>Cronograma de Mantenimiento</CardTitle>
+                            <CardDescription>Visualización de visitas programadas.</CardDescription>
+                        </div>
+                         <div className="flex items-center gap-2">
+                            <Button variant="outline" size="icon" onClick={() => changeMonth(-1)}><ChevronLeft className="h-4 w-4" /></Button>
+                            <h2 className="text-lg font-semibold capitalize w-36 text-center">
+                                {format(currentDate, 'MMMM yyyy', { locale: es })}
+                            </h2>
+                            <Button variant="outline" size="icon" onClick={() => changeMonth(1)}><ChevronRight className="h-4 w-4" /></Button>
+                        </div>
+                    </div>
+                </CardHeader>
+                <CardContent>
+                    <div className="grid grid-cols-7 border-t border-l">
+                        {weekdays.map(day => (
+                            <div key={day} className="text-center font-semibold text-xs p-2 border-b border-r bg-muted">
+                                {day}
+                            </div>
+                        ))}
+                        {days.map(day => {
+                            const isCurrentMonth = isSameMonth(day, currentDate);
+                            const isTodayFlag = isSameDay(day, new Date());
+                            const dayVisits = scheduledVisits.filter(v => {
+                                if (!v.startDate) return false;
+                                const start = new Date(v.startDate as string);
+                                const end = v.endDate ? new Date(v.endDate as string) : start;
+                                return isWithinInterval(day, { start: startOfDay(start), end: startOfDay(end) });
+                            });
+                            
+                            const visitStatusStyle = {
+                                'Pendiente': 'bg-yellow-100 text-yellow-800 hover:bg-yellow-200 border border-yellow-200',
+                                'En Curso': 'bg-blue-100 text-blue-800 hover:bg-blue-200 border border-blue-200',
+                                'Completado': 'bg-green-100 text-green-800 hover:bg-green-200 border border-green-200',
+                                'Cancelado': 'bg-red-100 text-red-800 hover:bg-red-200 border border-red-200',
+                            };
+
+                            return (
+                                <div key={day.toString()} className={cn("h-24 border-b border-r p-1 flex flex-col gap-1 overflow-y-auto text-xs", !isCurrentMonth && "bg-gray-50 text-muted-foreground")}>
+                                     <span className={cn("font-medium", isTodayFlag && "bg-primary text-primary-foreground rounded-full w-5 h-5 flex items-center justify-center")}>
+                                        {format(day, 'd')}
+                                    </span>
+                                    <div className="space-y-1">
+                                        {dayVisits.map(visit => {
+                                            const currentStyle = visitStatusStyle[visit.status as keyof typeof visitStatusStyle] || 'bg-gray-100 text-gray-800 hover:bg-gray-200 border border-gray-200';
+                                            return (
+                                                <div key={visit.id} className={cn("p-1 rounded-md text-[10px] truncate cursor-pointer", currentStyle)} onClick={() => onVisitClick(visit)}>
+                                                    {visit.title}
+                                                </div>
+                                            )
+                                        })}
+                                    </div>
+                                </div>
+                            );
+                        })}
+                    </div>
+                </CardContent>
+                 <CardFooter className="p-4 border-t">
+                    <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs">
+                        <div className="flex items-center gap-2"><span className="h-3 w-3 rounded-full bg-yellow-100 border border-yellow-300"></span>Pendiente</div>
+                        <div className="flex items-center gap-2"><span className="h-3 w-3 rounded-full bg-blue-100 border border-blue-300"></span>En Curso</div>
+                        <div className="flex items-center gap-2"><span className="h-3 w-3 rounded-full bg-green-100 border border-green-300"></span>Completado</div>
+                        <div className="flex items-center gap-2"><span className="h-3 w-3 rounded-full bg-red-100 border border-red-300"></span>Cancelado</div>
+                    </div>
+                </CardFooter>
+            </Card>
+        </div>
+        <div className="md:col-span-1">
+             <Card className={cn(panicMode && 'panic-mode')}>
+                <CardHeader>
+                    <CardTitle className="flex items-center gap-2 text-destructive"><AlertTriangle/> Alertas de Mantenimiento</CardTitle>
+                </CardHeader>
+                <CardContent>
+                    <p className="text-sm mb-4">Sedes con equipos que tienen más de 180 días sin mantenimiento.</p>
+                    <div className="space-y-2">
+                        {Object.entries(overdueByLocation).length > 0 ? Object.entries(overdueByLocation).map(([sede, count]) => (
+                            <div key={sede} onClick={() => onSedeClick(sede)} className="flex justify-between items-center p-2 rounded-md bg-red-50 hover:bg-red-100 cursor-pointer">
+                                <span className="font-semibold text-red-800">{sede}</span>
+                                <Badge variant="destructive">{count} {count > 1 ? 'equipos' : 'equipo'}</Badge>
+                            </div>
+                        )) : <p className="text-sm text-muted-foreground text-center py-4">¡Todo al día! No hay equipos con mantenimiento vencido.</p>}
+                    </div>
+                </CardContent>
+            </Card>
+        </div>
+    </div>
+  );
+};
+
+const MaintenanceReportTable = ({ equipos, sedes, actas, loading }: { equipos: (InventarioEquipoData & { id: string })[], sedes: (SedeData & { id: string })[], actas: ActaData[], loading: boolean }) => {
+    const [selectedYear, setSelectedYear] = useState(new Date().getFullYear());
+    const [selectedSemester, setSelectedSemester] = useState<'1' | '2'>(Math.floor(new Date().getMonth() / 6) + 1 === 1 ? '1' : '2');
+
+    const processedData = useMemo(() => {
+        if (loading) return [];
+        const actasForYear = actas.filter(a => a.fechaMantenimiento && new Date(a.fechaMantenimiento as string).getFullYear() === selectedYear);
+        const equiposPorSede = new Map<string, number>();
+        equipos.forEach(eq => {
+            if (eq.ubicacion && eq.tipo && ['LAPTOP', 'ESCRITORIO', 'TODO EN UNO'].includes(eq.tipo.toUpperCase())) {
+                equiposPorSede.set(eq.ubicacion, (equiposPorSede.get(eq.ubicacion) || 0) + 1);
+            }
+        });
+        const actasPorSedeMes = new Map<string, number[]>();
+        actasForYear.forEach(acta => {
+            if (acta.sede) {
+                const month = new Date(acta.fechaMantenimiento as string).getMonth(); // 0-11
+                if (!actasPorSedeMes.has(acta.sede)) {
+                    actasPorSedeMes.set(acta.sede, Array(12).fill(0));
+                }
+                const counts = actasPorSedeMes.get(acta.sede)!;
+                counts[month]++;
+            }
+        });
+        return sedes.map(sede => {
+            const sedeName = sede.municipio;
+            const totalEquipos = equiposPorSede.get(sedeName) || 0;
+            const monthlyCounts = actasPorSedeMes.get(sedeName) || Array(12).fill(0);
+            return {
+                sede: sedeName,
+                dependencia: sede.regional,
+                cantidadEquipos: totalEquipos,
+                monthlyCounts: monthlyCounts
+            };
+        }).filter(row => row.cantidadEquipos > 0).sort((a,b) => a.sede.localeCompare(b.sede));
+    }, [sedes, equipos, actas, selectedYear, loading]);
+
+    const monthsToShow = selectedSemester === '1' ? [0, 1, 2, 3, 4, 5] : [6, 7, 8, 9, 10, 11];
+    const monthLabels = ["ENE", "FEB", "MAR", "ABR", "MAY", "JUN", "JUL", "AGO", "SEP", "OCT", "NOV", "DIC"];
+    const years = Array.from({ length: 5 }, (_, i) => new Date().getFullYear() - i);
+
+    const dataByRegional = useMemo(() => {
+        return processedData.reduce((acc, row) => {
+            const regional = row.dependencia || 'Sin Regional';
+            if (!acc[regional]) {
+                acc[regional] = [];
+            }
+            acc[regional].push(row);
+            return acc;
+        }, {} as Record<string, typeof processedData>);
+    }, [processedData]);
+
+    const regionalSummary = useMemo(() => {
+        return Object.entries(dataByRegional).map(([regional, sedesInRegional]) => {
+            const totalEquipos = sedesInRegional.reduce((sum, sede) => sum + sede.cantidadEquipos, 0);
+            const monthlyCounts = Array(12).fill(0);
+            sedesInRegional.forEach(sede => {
+                sede.monthlyCounts.forEach((count, index) => {
+                    monthlyCounts[index] += count;
+                });
+            });
+            return { regional, totalEquipos, monthlyCounts };
+        }).sort((a,b) => a.regional.localeCompare(b.regional));
+    }, [dataByRegional]);
+    
+    const grandTotals = useMemo(() => {
+        const totalEquipos = regionalSummary.reduce((sum, reg) => sum + reg.totalEquipos, 0);
+        const monthlyTotals = Array(12).fill(0);
+        regionalSummary.forEach(reg => {
+            reg.monthlyCounts.forEach((count, index) => {
+                monthlyTotals[index] += count;
+            });
+        });
+        const percentages = monthlyTotals.map(total => totalEquipos > 0 ? (total / totalEquipos) * 100 : 0);
+        return { totalEquipos, monthlyTotals, percentages };
+    }, [regionalSummary]);
+
+    if (loading) {
+        return <ReporteMantenimientoLoading />;
+    }
+
+    return (
+        <Card>
+            <CardHeader>
+                <CardTitle>Reporte de Cumplimiento de Mantenimientos</CardTitle>
+                <CardDescription>Visualiza el progreso de los mantenimientos preventivos.</CardDescription>
+                <div className="flex flex-col sm:flex-row gap-4 pt-4">
+                    <Select value={String(selectedYear)} onValueChange={(val) => setSelectedYear(Number(val))}>
+                        <SelectTrigger className="w-full sm:w-[180px]"><SelectValue /></SelectTrigger>
+                        <SelectContent>{years.map(y => <SelectItem key={y} value={String(y)}>Año {y}</SelectItem>)}</SelectContent>
+                    </Select>
+                    <Select value={selectedSemester} onValueChange={(val) => setSelectedSemester(val as '1' | '2')}>
+                        <SelectTrigger className="w-full sm:w-[180px]"><SelectValue /></SelectTrigger>
+                        <SelectContent>
+                            <SelectItem value="1">I Semestre</SelectItem>
+                            <SelectItem value="2">II Semestre</SelectItem>
+                        </SelectContent>
+                    </Select>
+                </div>
+            </CardHeader>
+            <CardContent>
+                <Tabs defaultValue="resumen">
+                    <TabsList className="grid w-full grid-cols-2">
+                        <TabsTrigger value="resumen">Resumen por Regional</TabsTrigger>
+                        <TabsTrigger value="detalle">Detalle por Sede</TabsTrigger>
+                    </TabsList>
+                    
+                    <TabsContent value="resumen" className="mt-4">
+                        <div className="overflow-x-auto">
+                            <Table>
+                                <TableHeader>
+                                    <TableRow>
+                                        <TableHead className="font-bold">REGIONAL</TableHead>
+                                        <TableHead className="font-bold text-center">EQUIPOS</TableHead>
+                                        {monthsToShow.map(m => <TableHead key={m} className="font-bold text-center">{monthLabels[m]}</TableHead>)}
+                                    </TableRow>
+                                </TableHeader>
+                                <TableBody>
+                                    {regionalSummary.map(row => (
+                                        <TableRow key={row.regional}>
+                                            <TableCell className="font-medium">{row.regional}</TableCell>
+                                            <TableCell className="text-center">{row.totalEquipos}</TableCell>
+                                            {monthsToShow.map(m => <TableCell key={m} className="text-center">{row.monthlyCounts[m] > 0 ? <span className="inline-block bg-green-100 text-green-800 text-xs font-semibold px-2 py-1 rounded-full">{row.monthlyCounts[m]}</span> : 0}</TableCell>)}
+                                        </TableRow>
+                                    ))}
+                                </TableBody>
+                                 <TableRow className="bg-muted font-bold">
+                                    <TableCell>TOTAL GENERAL</TableCell>
+                                    <TableCell className="text-center">{grandTotals.totalEquipos}</TableCell>
+                                    {monthsToShow.map(monthIndex => (
+                                        <TableCell key={monthIndex} className="text-center">{grandTotals.monthlyTotals[monthIndex]}</TableCell>
+                                    ))}
+                                </TableRow>
+                                <TableRow className="bg-blue-50 font-bold text-blue-800">
+                                    <TableCell>CUMPLIMIENTO</TableCell>
+                                    <TableCell></TableCell>
+                                    {monthsToShow.map(monthIndex => (
+                                        <TableCell key={monthIndex} className="text-center">{grandTotals.percentages[monthIndex].toFixed(1)}%</TableCell>
+                                    ))}
+                                </TableRow>
+                            </Table>
+                        </div>
+                    </TabsContent>
+                    
+                    <TabsContent value="detalle" className="mt-4">
+                        <Accordion type="single" collapsible className="w-full">
+                            {Object.entries(dataByRegional).sort(([a], [b]) => a.localeCompare(b)).map(([regional, sedesInRegional]) => {
+                                const regionalTotalEquipos = sedesInRegional.reduce((sum, sede) => sum + sede.cantidadEquipos, 0);
+                                const regionalMonthlyTotals = Array(12).fill(0);
+                                sedesInRegional.forEach(sede => {
+                                    sede.monthlyCounts.forEach((count, i) => regionalMonthlyTotals[i] += count);
+                                });
+                                const regionalTotalGeneral = regionalMonthlyTotals.reduce((a,b) => a + b, 0);
+                                const regionalCumplimiento = regionalTotalEquipos > 0 ? (regionalTotalGeneral / (regionalTotalEquipos * 2)) * 100 : 0; // Assuming 2 maintenances per year
+
+                                return (
+                                <AccordionItem value={regional} key={regional}>
+                                    <AccordionTrigger>
+                                        <div className="flex justify-between w-full pr-4 items-center">
+                                            <span className="font-semibold">{regional}</span>
+                                            <div className="flex gap-4 text-xs">
+                                                <span>Equipos: <Badge>{regionalTotalEquipos}</Badge></span>
+                                                <span>Ejecutados: <Badge>{regionalTotalGeneral}</Badge></span>
+                                                <span>Cumplimiento: <Badge variant={regionalCumplimiento > 80 ? 'default' : 'destructive'}>{regionalCumplimiento.toFixed(1)}%</Badge></span>
+                                            </div>
+                                        </div>
+                                    </AccordionTrigger>
+                                    <AccordionContent>
+                                        <div className="overflow-x-auto">
+                                            <Table>
+                                                 <TableHeader>
+                                                    <TableRow>
+                                                        <TableHead>SEDE</TableHead>
+                                                        <TableHead className="text-center">EQUIPOS</TableHead>
+                                                        {monthsToShow.map(m => <TableHead key={m} className="text-center">{monthLabels[m]}</TableHead>)}
+                                                    </TableRow>
+                                                </TableHeader>
+                                                <TableBody>
+                                                     {sedesInRegional.map(row => (
+                                                        <TableRow key={row.sede}>
+                                                            <TableCell className="font-medium">{row.sede}</TableCell>
+                                                            <TableCell className="text-center">{row.cantidadEquipos}</TableCell>
+                                                            {monthsToShow.map(monthIndex => (
+                                                                <TableCell key={monthIndex} className="text-center">
+                                                                    {row.monthlyCounts[monthIndex] > 0 ? <span className="inline-block bg-green-100 text-green-800 text-xs font-semibold px-2 py-1 rounded-full">{row.monthlyCounts[monthIndex]}</span> : 0}
+                                                                </TableCell>
+                                                            ))}
+                                                        </TableRow>
+                                                    ))}
+                                                </TableBody>
+                                                 <TableRow className="bg-muted font-bold">
+                                                    <TableCell>TOTAL REGIONAL</TableCell>
+                                                    <TableCell className="text-center">{regionalTotalEquipos}</TableCell>
+                                                    {monthsToShow.map(monthIndex => (
+                                                        <TableCell key={monthIndex} className="text-center">{regionalMonthlyTotals[monthIndex]}</TableCell>
+                                                    ))}
+                                                </TableRow>
+                                            </Table>
+                                        </div>
+                                    </AccordionContent>
+                                </AccordionItem>
+                                )
+                            })}
+                        </Accordion>
+                    </TabsContent>
+                </Tabs>
+            </CardContent>
+        </Card>
+    );
+};
+
+const ScheduleVisitFormSchema = SaveMantenimientoProgramadoSchema;
+
+const ScheduleVisitForm = ({ onSuccess }: { onSuccess: () => void }) => {
+    const { toast } = useToast();
+    const [isSaving, setIsSaving] = useState(false);
+    const { sedes, equipos } = useInventory();
+  
+    const form = useForm<z.infer<typeof ScheduleVisitFormSchema>>({
+      resolver: zodResolver(ScheduleVisitFormSchema),
+      defaultValues: {
+        title: '',
+        status: 'Pendiente',
+        observaciones: '',
+        municipio: '',
+        regional: '',
+        startDate: new Date(),
+        endDate: new Date(),
+        equipmentIds: [],
+      }
+    });
+  
+    const { watch, control, setValue } = form;
+    const watchedRegional = watch('regional');
+    const watchedMunicipio = watch('municipio');
+
+    const equipmentInMunicipio = useMemo(() => {
+      if (!watchedMunicipio) return [];
+      const lowerCaseMunicipio = watchedMunicipio.toLowerCase();
+      return equipos.filter(e => e.ubicacion?.toLowerCase() === lowerCaseMunicipio);
+    }, [watchedMunicipio, equipos]);
+  
+    const regionalOptions = useMemo(() => {
+        return [...new Set((sedes || []).map(s => s.regional).filter(Boolean))].sort().map(r => ({ label: r, value: r }));
+    }, [sedes]);
+    
+    const prevRegional = useRef(watchedRegional);
+    useEffect(() => {
+        if (prevRegional.current !== watchedRegional) {
+            setValue('municipio', '');
+        }
+        prevRegional.current = watchedRegional;
+    }, [watchedRegional, setValue]);
+
+    const municipioOptions = useMemo(() => {
+        if (!watchedRegional || !sedes) return [];
+        return (sedes || [])
+            .filter(s => s.regional === watchedRegional && s.municipio)
+            .map(s => ({ label: `${s.regional} - ${s.municipio}`, value: s.municipio }))
+            .sort((a, b) => a.label.localeCompare(b.label));
+    }, [watchedRegional, sedes]);
+  
+    const onSubmit = async (data: z.infer<typeof ScheduleVisitFormSchema>) => {
+      setIsSaving(true);
+      const result = await saveMaintenanceVisit(data);
+      if (result.success) {
+        toast({ title: "Visita programada", description: "La nueva visita ha sido añadida al cronograma."});
+        onSuccess();
+      } else {
+        toast({ title: "Error", description: result.error, variant: 'destructive'});
+      }
+      setIsSaving(false);
+    };
+  
+    const handleMunicipioChange = (municipio: string) => {
+      form.setValue('municipio', municipio);
+      form.setValue('equipmentIds', []);
+      const sedeInfo = sedes.find(s => s.municipio === municipio);
+      if (sedeInfo) {
+        form.setValue('title', `Mantenimiento General - ${municipio}`);
+      }
+    };
+    
+    return (
+      <Form {...form}>
+        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4 py-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <FormField control={form.control} name="regional" render={({ field }) => ( <FormItem><FormLabel>Regional</FormLabel><Select onValueChange={field.onChange} value={field.value || ''}><FormControl><SelectTrigger><SelectValue placeholder="Seleccionar regional..." /></SelectTrigger></FormControl><SelectContent><ScrollArea className="h-60">{regionalOptions.map(o => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}</ScrollArea></SelectContent></Select><FormMessage /></FormItem>)} />
+                <FormField control={form.control} name="municipio" render={({ field }) => ( <FormItem><FormLabel>Municipio</FormLabel><Select onValueChange={(value) => handleMunicipioChange(value)} value={field.value || ''} disabled={!watchedRegional}><FormControl><SelectTrigger><SelectValue placeholder={!watchedRegional ? 'Selecciona una regional' : 'Seleccionar municipio...'} /></SelectTrigger></FormControl><SelectContent><ScrollArea className="h-60">{municipioOptions.map(o => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}</ScrollArea></SelectContent></Select><FormMessage /></FormItem> )} />
+            </div>
+            <FormField control={form.control} name="title" render={({ field }) => ( <FormItem><FormLabel>Título</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)} />
+            <FormField control={form.control} name="equipmentIds" render={() => ( <FormItem><FormLabel>Equipos para la Visita</FormLabel><p className="text-xs text-muted-foreground">Selecciona los equipos a los que se les realizará mantenimiento en esta visita.</p><ScrollArea className="h-40 rounded-md border p-4">{equipmentInMunicipio.length > 0 ? ( equipmentInMunicipio.map((item) => ( <FormField key={item.id} control={form.control} name="equipmentIds" render={({ field }) => { return ( <FormItem key={item.id} className="flex flex-row items-start space-x-3 space-y-0 py-2"><FormControl><Checkbox checked={field.value?.includes(item.id)} onCheckedChange={(checked) => { return checked ? field.onChange([ ...(field.value || []), item.id, ]) : field.onChange( (field.value || []).filter( (value) => value !== item.id ) ) }} /></FormControl><FormLabel className="text-sm font-normal">{item.nombreEquipo} <span className="text-muted-foreground">({item.serial || item.placa})</span></FormLabel></FormItem> ) }}/> )) ) : <p className="text-sm text-center text-muted-foreground py-4">{watchedMunicipio ? 'No hay equipos en esta sede.' : 'Selecciona un municipio para ver los equipos.'}</p>}</ScrollArea><FormMessage /></FormItem>)}/>
+            <div className="grid grid-cols-2 gap-4">
+                <FormField control={form.control} name="startDate" render={({ field }) => ( <FormItem><FormLabel>Fecha Inicio</FormLabel><DatePicker date={field.value as Date} setDate={field.onChange} /></FormItem> )} />
+                <FormField control={form.control} name="endDate" render={({ field }) => ( <FormItem><FormLabel>Fecha Fin</FormLabel><DatePicker date={field.value as Date} setDate={field.onChange} /></FormItem> )} />
+            </div>
+            <FormField control={form.control} name="observaciones" render={({ field }) => (<FormItem><FormLabel>Observaciones</FormLabel><FormControl><Textarea {...field} /></FormControl><FormMessage /></FormItem>)} />
+            <DialogFooter>
+                <Button type="button" variant="ghost" onClick={onSuccess}>Cancelar</Button>
+                <Button type="submit" disabled={isSaving}>{isSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Guardar Visita</Button>
+            </DialogFooter>
+        </form>
+      </Form>
+    );
+};
+
+export default function CronogramaMantenimientoPage() {
+    const { equipos, sedes, loading: inventoryLoading, fetchAllData } = useInventory();
+    const { toast } = useToast();
+    const { user } = useAuth();
+    const router = useRouter();
+
+    const [actas, setActas] = useState<ActaData[]>([]);
+    const [scheduledVisits, setScheduledVisits] = useState<(MantenimientoProgramadoData & { id: string })[]>([]);
+    const [overdueMaintenance, setOverdueMaintenance] = useState<(InventarioEquipoData & { id: string })[]>([]);
+    const [loading, setLoading] = useState(true);
+    const [isScheduleModalOpen, setIsScheduleModalOpen] = useState(false);
+    const [managingVisit, setManagingVisit] = useState<(MantenimientoProgramadoData & { id: string }) | null>(null);
+    
+    const [isActaFormOpen, setIsActaFormOpen] = useState(false);
+    const [actaInitialData, setActaInitialData] = useState<Partial<ActaData> | null>(null);
+    const [isSavingActa, setIsSavingActa] = useState(false);
+
+    const fetchData = useCallback(async () => {
+        setLoading(true);
+        try {
+            const [actasData, visitsData, overdueResult] = await Promise.all([
+                getActas(),
+                getMantenimientosProgramados(),
+                checkOverdueMaintenance(),
+            ]);
+            setActas(actasData);
+            setScheduledVisits(visitsData);
+            if (overdueResult.success) {
+                setOverdueMaintenance(overdueResult.overdueItems);
+            }
+        } catch (error) {
+            toast({ title: 'Error', description: 'No se pudieron cargar todos los datos del cronograma.', variant: 'destructive'});
+        } finally {
+            setLoading(false);
+        }
+    }, [toast]);
+
+    useEffect(() => {
+        fetchAllData(); // from context
+        fetchData(); // from this component
+    }, [fetchAllData, fetchData]);
+
+    const handleSedeClick = (sede: string) => {
+        router.push(`/inventario?search=${encodeURIComponent(sede)}`);
+    };
+
+    const handleOpenVisitManager = (visit: MantenimientoProgramadoData & { id: string }) => {
+        setManagingVisit(visit);
+    };
+
+    const handleUpdateVisit = async (data: Partial<MantenimientoProgramadoData>) => {
+        if (!managingVisit) return;
+        const result = await updateMantenimientoProgramado(managingVisit.id, data);
+        if(result.success) {
+            toast({ title: 'Visita Actualizada', description: 'Los cambios se han guardado.' });
+            setManagingVisit(null);
+            fetchData();
+        } else {
+            toast({ title: 'Error', description: result.error, variant: 'destructive'});
+        }
+    }
+
+    const handleDeleteVisit = async (id: string) => {
+        const result = await deleteMaintenanceVisit(id);
+        if(result.success) {
+            toast({ title: 'Visita Eliminada', description: 'La visita ha sido eliminada del cronograma.' });
+            setManagingVisit(null);
+            fetchData();
+        } else {
+            toast({ title: 'Error', description: result.error, variant: 'destructive'});
+        }
+    }
+    
+    const handleCreateActaFromVisit = (equiposSeleccionados: (InventarioEquipoData & { id: string })[]) => {
+      if (!equiposSeleccionados || equiposSeleccionados.length === 0) {
+          toast({ title: "Sin equipos", description: "No hay equipos seleccionados para crear un acta.", variant: "destructive" });
+          return;
+      }
+      const primerEquipo = equiposSeleccionados[0];
+  
+      const initialDataForActa: Partial<ActaData> = {
+          nombreUsuario: primerEquipo.usuarioAsignado || '',
+          cedula: primerEquipo.cedula || '',
+          cargo: primerEquipo.cargo || '',
+          sede: primerEquipo.ubicacion || '',
+          equipos: equiposSeleccionados.map(eq => ({
+              tipo: eq.tipo || '',
+              marca: eq.marca || '',
+              modelo: eq.modelo || '',
+              serial: eq.serial || '',
+              placa: eq.placa || '',
+          })),
+          sourceTaskId: managingVisit?.id,
+      };
+      
+      setActaInitialData(initialDataForActa);
+      setIsActaFormOpen(true);
+      setManagingVisit(null);
+    };
+
+    const handleSaveActa = async (data: ActaData, status: 'Borrador' | 'Finalizado') => {
+        setIsSavingActa(true);
+        const result = await saveActa(data);
+        setIsSavingActa(false);
+        if(result.id) {
+            toast({ title: `Acta ${status === 'Borrador' ? 'guardada como borrador' : 'finalizada'}`, description: 'El acta se ha creado exitosamente.' });
+            setIsActaFormOpen(false);
+            fetchData();
+        } else {
+            toast({ title: "Error", description: result.error || 'No se pudo guardar el acta.', variant: 'destructive' });
+        }
+    };
+    
+    return (
+        <AppShell>
+            <div className="w-full space-y-6">
+                <PageHeader title="Cronograma de Mantenimiento" description="Planifica y visualiza las visitas de mantenimiento y el cumplimiento por sede.">
+                    <Button onClick={() => setIsScheduleModalOpen(true)}>
+                        <PlusCircle className="mr-2 h-4 w-4" /> Programar Nueva Visita
+                    </Button>
+                </PageHeader>
+                
+                <MaintenanceSchedule
+                    equipos={equipos}
+                    onSedeClick={handleSedeClick}
+                    onVisitClick={handleOpenVisitManager}
+                    panicMode={overdueMaintenance.length > 0}
+                    overdueItems={overdueMaintenance.map(item => item.id)}
+                    scheduledVisits={scheduledVisits}
+                    loadingSchedule={loading}
+                />
+                
+                <div className="mt-6">
+                    <MaintenanceReportTable equipos={equipos} sedes={sedes} actas={actas} loading={loading} />
+                </div>
+            </div>
+
+            <Dialog open={isScheduleModalOpen} onOpenChange={setIsScheduleModalOpen}>
+                <DialogContent className="max-w-2xl">
+                    <ScheduleVisitForm onSuccess={() => { setIsScheduleModalOpen(false); fetchData(); }} />
+                </DialogContent>
+            </Dialog>
+
+             <Dialog open={!!managingVisit} onOpenChange={(open) => !open && setManagingVisit(null)}>
+                <DialogContent className="max-w-3xl">
+                    {managingVisit && <VisitDetailView visit={managingVisit} onEdit={() => alert('Edit functionality to be implemented')} onDelete={() => handleDeleteVisit(managingVisit.id)} onClose={() => setManagingVisit(null)} onCreateActa={handleCreateActaFromVisit} />}
+                </DialogContent>
+            </Dialog>
+            
+            <Dialog open={isActaFormOpen} onOpenChange={setIsActaFormOpen}>
+              <DialogContent className="max-w-5xl">
+                  <DialogHeader>
+                      <DialogTitle>Nueva Acta de Mantenimiento</DialogTitle>
+                      <DialogDescription>Diligencia la información para el equipo seleccionado.</DialogDescription>
+                  </DialogHeader>
+                  <ActaForm initialData={actaInitialData || {}} onSaveDraft={handleSaveActa} onFinalize={handleSaveActa} isLoading={isSavingActa} userNameForSignature
