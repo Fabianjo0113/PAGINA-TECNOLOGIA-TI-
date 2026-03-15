@@ -92,22 +92,36 @@ export async function saveMantenimientosBatch(tasks: Omit<MantenimientoProgramad
 
 /**
  * Saves a single scheduled maintenance visit to Firestore.
- * @param {Omit<MaintenanceVisitData, 'id' | 'createdAt'>} task - The task object to be saved.
- * @returns {Promise<{ success: boolean; error?: string; id?: string }>} An object indicating success and the new document ID, or an error.
+ * @param {Omit<MantenimientoProgramadoData, 'id' | 'createdAt'>} task - The task object to be saved.
+ * @returns {Promise<{ success: boolean; error?: string; id?: string; newVisit?: MantenimientoProgramadoData & { id: string } }>} An object indicating success and the new document ID, or an error.
  */
-export async function saveMaintenanceVisit(task: Omit<MantenimientoProgramadoData, 'id' | 'createdAt'>): Promise<{ success: boolean; error?: string; id?: string }> {
+export async function saveMaintenanceVisit(task: Omit<MantenimientoProgramadoData, 'id' | 'createdAt'>): Promise<{ success: boolean; error?: string; id?: string; newVisit?: MantenimientoProgramadoData & { id: string } }> {
     const validation = SaveMantenimientoProgramadoSchema.safeParse(task);
     if (!validation.success) {
         return { success: false, error: "Validation failed" };
     }
     try {
-        const docRef = await addDoc(collection(db, 'maintenanceVisits'), {
+        const payload = {
             ...validation.data,
-            createdAt: Timestamp.now()
-        });
+            createdAt: Timestamp.now(),
+            startDate: validation.data.startDate ? Timestamp.fromDate(new Date(validation.data.startDate as string)) : null,
+            endDate: validation.data.endDate ? Timestamp.fromDate(new Date(validation.data.endDate as string)) : null,
+        };
+
+        const docRef = await addDoc(collection(db, 'maintenanceVisits'), payload);
+        
         revalidatePath('/operaciones/cronograma-mantenimiento');
         revalidatePath('/operaciones/planeador');
-        return { success: true, id: docRef.id };
+
+        const newVisitForClient: MantenimientoProgramadoData & { id: string } = {
+            ...validation.data,
+            id: docRef.id,
+            createdAt: payload.createdAt.toDate().toISOString(),
+            startDate: payload.startDate ? payload.startDate.toDate().toISOString() : undefined,
+            endDate: payload.endDate ? payload.endDate.toDate().toISOString() : undefined,
+        }
+
+        return { success: true, id: docRef.id, newVisit: newVisitForClient };
     } catch (error: any) {
         console.error("Error saving scheduled maintenance:", error);
         return { success: false, error: error.message };
