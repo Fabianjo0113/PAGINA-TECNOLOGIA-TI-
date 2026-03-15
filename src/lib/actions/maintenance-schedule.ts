@@ -81,6 +81,7 @@ export async function saveMantenimientosBatch(tasks: Omit<MantenimientoProgramad
 
     try {
         await batch.commit();
+        revalidatePath('/operaciones/cronograma-mantenimiento');
         revalidatePath('/operaciones/planeador');
         return { success: true, count };
     } catch (error: any) {
@@ -104,6 +105,7 @@ export async function saveMaintenanceVisit(task: Omit<MantenimientoProgramadoDat
             ...validation.data,
             createdAt: Timestamp.now()
         });
+        revalidatePath('/operaciones/cronograma-mantenimiento');
         revalidatePath('/operaciones/planeador');
         return { success: true, id: docRef.id };
     } catch (error: any) {
@@ -160,6 +162,7 @@ export async function updateMantenimientoProgramado(id: string, data: Partial<Ma
         }
 
         await updateDoc(docRef, payload);
+        revalidatePath('/operaciones/cronograma-mantenimiento');
         revalidatePath('/operaciones/planeador');
         return { success: true };
     } catch (error: any) {
@@ -177,6 +180,7 @@ export async function deleteMaintenanceVisit(id: string): Promise<{ success: boo
     try {
         const docRef = doc(db, 'maintenanceVisits', id);
         await deleteDoc(docRef);
+        revalidatePath('/operaciones/cronograma-mantenimiento');
         revalidatePath('/operaciones/planeador');
         return { success: true };
     } catch (error: any) {
