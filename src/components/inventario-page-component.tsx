@@ -378,7 +378,7 @@ const MaintenanceSchedule = ({ equipos, onSedeClick, onVisitClick, panicMode, ov
     }, [watchedMunicipio, equipos]);
   
     const regionalOptions = useMemo(() => {
-        return [...new Set(sedes.map(s => s.regional).filter(Boolean))].sort().map(r => ({ label: r, value: r }));
+        return [...new Set((sedes || []).map(s => s.regional).filter(Boolean))].sort().map(r => ({ label: r, value: r }));
     }, [sedes]);
     
     const prevRegional = useRef(watchedRegional);
@@ -391,7 +391,7 @@ const MaintenanceSchedule = ({ equipos, onSedeClick, onVisitClick, panicMode, ov
 
     const municipioOptions = useMemo(() => {
         if (!watchedRegional || !sedes) return [];
-        return sedes
+        return (sedes || [])
             .filter(s => s.regional === watchedRegional && s.municipio)
             .map(s => ({ label: `${s.regional} - ${s.municipio}`, value: s.municipio }))
             .sort((a, b) => a.label.localeCompare(b.label));
@@ -443,7 +443,7 @@ const MaintenanceSchedule = ({ equipos, onSedeClick, onVisitClick, panicMode, ov
                     <FormItem>
                     <FormLabel>Municipio</FormLabel>
                     <Select onValueChange={(value) => handleMunicipioChange(value)} value={field.value || ''} disabled={!watchedRegional}>
-                        <FormControl><SelectTrigger><SelectValue placeholder={!watchedRegional ? "Seleccione una regional primero" : "Seleccionar municipio..."} /></SelectTrigger></FormControl>
+                        <FormControl><SelectTrigger><SelectValue placeholder={!watchedRegional ? 'Selecciona una regional' : 'Seleccionar municipio...'} /></SelectTrigger></FormControl>
                         <SelectContent><ScrollArea className="h-60">{municipioOptions.map(o => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}</ScrollArea></SelectContent>
                     </Select>
                     <FormMessage />
@@ -1235,12 +1235,12 @@ const VisitDetailView = ({
               municipios = municipiosForRegion;
           } else {
               // Fallback for regions that are not subregions
-              municipios = sedes
+              municipios = (sedes || [])
                   .filter(s => s.regional?.toUpperCase() === selectedRegional.toUpperCase())
                   .map(s => s.municipio);
           }
       } else {
-          municipios = [...new Set(sedes.map(s => s.municipio).filter(Boolean))];
+          municipios = [...new Set((sedes || []).map(s => s.municipio).filter(Boolean))];
       }
   
       return [
