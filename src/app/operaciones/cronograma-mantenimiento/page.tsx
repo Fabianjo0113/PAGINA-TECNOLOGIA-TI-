@@ -116,7 +116,7 @@ const MaintenanceSchedule = ({ equipos, onSedeClick, onVisitClick, panicMode, ov
                             const isCurrentMonth = isSameMonth(day, currentDate);
                             const isTodayFlag = isSameDay(day, new Date());
                             
-                            const dayVisits = scheduledVisits.filter(v => {
+                            const dayVisits = (scheduledVisits || []).filter(v => {
                                 if (!v.startDate) return false;
                                 const eventStart = startOfDay(new Date(v.startDate as string));
                                 const eventEnd = v.endDate ? startOfDay(new Date(v.endDate as string)) : eventStart;
@@ -701,7 +701,7 @@ function CronogramaMantenimientoPageComponent() {
         if(result.id) {
             toast({ title: `Acta ${status === 'Borrador' ? 'guardada como borrador' : 'finalizada'}`, description: 'El acta se ha creado exitosamente.' });
             setIsActaFormOpen(false);
-            await fetchData();
+            fetchData();
         } else {
             toast({ title: "Error", description: result.error || 'No se pudo guardar el acta.', variant: 'destructive' });
         }
