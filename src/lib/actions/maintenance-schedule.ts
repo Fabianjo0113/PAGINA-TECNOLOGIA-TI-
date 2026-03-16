@@ -4,7 +4,7 @@
 
 import { db } from '@/lib/firebase';
 import { MantenimientoProgramadoObjectSchema, type MantenimientoProgramadoData, type InventarioEquipoData, SaveMantenimientoProgramadoSchema } from '@/lib/schema';
-import { collection, addDoc, getDocs, doc, Timestamp, orderBy, query, updateDoc, deleteDoc, writeBatch, where } from 'firebase/firestore';
+import { collection, addDoc, getDocs, doc, Timestamp, orderBy, query, updateDoc, deleteDoc, writeBatch, where, getDoc } from 'firebase/firestore';
 import { revalidatePath } from 'next/cache';
 import { getColombianHolidays } from '../holidays';
 import { addMonths, getDay, addDays, isPast, differenceInDays, isValid } from 'date-fns';
@@ -81,6 +81,7 @@ export async function saveMantenimientosBatch(tasks: Omit<MantenimientoProgramad
 
     try {
         await batch.commit();
+        revalidatePath('/operaciones/cronograma-mantenimiento');
         return { success: true, count };
     } catch (error: any) {
         console.error("Error saving maintenance batch:", error);
@@ -107,10 +108,18 @@ export async function saveMaintenanceVisit(task: Omit<MantenimientoProgramadoDat
         };
 
         const docRef = await addDoc(collection(db, 'maintenanceVisits'), payload);
+        const newDocSnap = await getDoc(docRef);
+        const newVisitData = {
+            id: newDocSnap.id,
+            ...newDocSnap.data(),
+            startDate: toISOStringOrNull(newDocSnap.data()!.startDate),
+            endDate: toISOStringOrNull(newDocSnap.data()!.endDate),
+            createdAt: toISOStringOrNull(newDocSnap.data()!.createdAt),
+        } as unknown as MantenimientoProgramadoData & { id: string };
         
         revalidatePath('/operaciones/cronograma-mantenimiento');
         
-        return { success: true, id: docRef.id };
+        return { success: true, id: docRef.id, newVisit: newVisitData };
     } catch (error: any) {
         console.error("Error saving scheduled maintenance:", error);
         return { success: false, error: error.message };

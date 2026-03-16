@@ -394,7 +394,7 @@ const MaintenanceReportTable = ({ equipos, sedes, actas, loading }: { equipos: (
     );
 };
 
-const ScheduleVisitForm = ({ onSuccess, onCancel }: { onSuccess: (data: SaveMantenimientoProgramadoData) => void; onCancel: () => void; }) => {
+const ScheduleVisitForm = ({ onSuccess, onCancel }: { onSuccess: (newVisit: MantenimientoProgramadoData & { id: string }) => void; onCancel: () => void; }) => {
   const { toast } = useToast();
   const [isSaving, setIsSaving] = useState(false);
   const { sedes, equipos } = useInventory();
@@ -443,9 +443,16 @@ const ScheduleVisitForm = ({ onSuccess, onCancel }: { onSuccess: (data: SaveMant
             .sort((a, b) => a.label.localeCompare(b.label));
     }, [watchedRegional, sedes]);
   
-    const onSubmit = (data: z.infer<typeof SaveMantenimientoProgramadoSchema>) => {
-      onSuccess(data);
-      reset();
+    const onSubmit = async (data: z.infer<typeof SaveMantenimientoProgramadoSchema>) => {
+        setIsSaving(true);
+        const result = await saveMaintenanceVisit(data);
+        setIsSaving(false);
+        if (result.success && result.newVisit) {
+            toast({ title: 'Visita Programada', description: 'La visita se ha añadido al cronograma.' });
+            onSuccess(result.newVisit);
+        } else {
+            toast({ title: 'Error', description: result.error, variant: 'destructive' });
+        }
     };
   
     const handleMunicipioChange = (municipio: string) => {
@@ -537,8 +544,8 @@ const ScheduleVisitForm = ({ onSuccess, onCancel }: { onSuccess: (data: SaveMant
           <FormField control={form.control} name="observaciones" render={({ field }) => (<FormItem><FormLabel>Observaciones</FormLabel><FormControl><Textarea {...field} /></FormControl><FormMessage /></FormItem>)} />
            <DialogFooter className="pt-4">
                <Button type="button" variant="outline" onClick={onCancel}>Cancelar</Button>
-              <Button type="submit">
-                  <PlusCircle className="mr-2 h-4 w-4" />
+              <Button type="submit" disabled={isSaving}>
+                  {isSaving ? <Loader2 className="mr-2 h-4 w-4 animate-spin"/> : <PlusCircle className="mr-2 h-4 w-4" />}
                   Programar Visita
               </Button>
           </DialogFooter>
@@ -635,15 +642,9 @@ function CronogramaMantenimientoPageComponent() {
         fetchData(); 
     }, [fetchData]);
 
-    const handleSaveVisit = async (data: SaveMantenimientoProgramadoData) => {
-        const result = await saveMaintenanceVisit(data);
-        if (result.success) {
-            toast({ title: 'Visita Programada', description: 'La visita se ha añadido al cronograma.'});
-            setIsScheduleModalOpen(false);
-            await fetchData();
-        } else {
-            toast({ title: 'Error', description: result.error, variant: 'destructive'});
-        }
+    const handleSaveVisit = (newVisit: MantenimientoProgramadoData & { id: string }) => {
+        setScheduledVisits(prev => [...prev, newVisit].sort((a,b) => (a.startDate ? new Date(a.startDate).getTime() : 0) - (b.startDate ? new Date(b.startDate).getTime() : 0)));
+        setIsScheduleModalOpen(false);
     };
 
     const handleSedeClick = (sede: string) => {
@@ -654,14 +655,15 @@ function CronogramaMantenimientoPageComponent() {
         setManagingVisit(visit);
     };
 
-    const handleDeleteVisit = async (id: string) => {
-        const result = await deleteMaintenanceVisit(id);
-        if(result.success) {
+    const handleDeleteVisit = async () => {
+        if (!managingVisit) return;
+        const result = await deleteMaintenanceVisit(managingVisit.id);
+        if (result.success) {
             toast({ title: 'Visita Eliminada', description: 'La visita ha sido eliminada del cronograma.' });
+            setScheduledVisits(prev => prev.filter(visit => visit.id !== managingVisit.id));
             setManagingVisit(null);
-            await fetchData();
         } else {
-            toast({ title: 'Error', description: result.error, variant: 'destructive'});
+            toast({ title: 'Error', description: result.error, variant: 'destructive' });
         }
     }
     
@@ -748,7 +750,7 @@ function CronogramaMantenimientoPageComponent() {
                 
                 <Dialog open={!!managingVisit} onOpenChange={(open) => !open && setManagingVisit(null)}>
                     <DialogContent className="max-w-3xl">
-                        {managingVisit && <VisitDetailView visit={managingVisit} onDelete={() => handleDeleteVisit(managingVisit.id)} onClose={() => setManagingVisit(null)} onCreateActa={handleCreateActaFromVisit} />}
+                        {managingVisit && <VisitDetailView visit={managingVisit} onDelete={handleDeleteVisit} onClose={() => setManagingVisit(null)} onCreateActa={handleCreateActaFromVisit} />}
                     </DialogContent>
                 </Dialog>
                 
