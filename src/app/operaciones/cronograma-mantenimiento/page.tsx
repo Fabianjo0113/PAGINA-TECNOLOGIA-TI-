@@ -97,19 +97,21 @@ const MaintenanceSchedule = ({ equipos, onSedeClick, onVisitClick, panicMode, ov
   }, [overdueItems, equipos]);
 
   const allVisits = useMemo(() => {
-      const scheduled = scheduledVisits || [];
-      const implicit = implicitVisits || [];
-      
-      const explicitVisitEquipmentIds = new Set(
-          scheduled.flatMap(v => v?.equipmentIds || [])
-      );
-      
-      const filteredImplicit = implicit.filter(v => 
-          v && !explicitVisitEquipmentIds.has(v.equipmentIds?.[0] || '')
-      );
-      
-      return [...scheduled, ...filteredImplicit];
-  }, [scheduledVisits, implicitVisits]);
+    const scheduled = Array.isArray(scheduledVisits) ? scheduledVisits : [];
+    const implicit = Array.isArray(implicitVisits) ? implicitVisits : [];
+
+    const explicitVisitEquipmentIds = new Set(
+        scheduled
+            .filter(v => v && Array.isArray(v.equipmentIds)) // Ensure v and equipmentIds are valid
+            .flatMap(v => v.equipmentIds!) // Now it's safe to use !
+    );
+
+    const filteredImplicit = implicit.filter(v => 
+        v && Array.isArray(v.equipmentIds) && v.equipmentIds.length > 0 && !explicitVisitEquipmentIds.has(v.equipmentIds[0])
+    );
+    
+    return [...scheduled, ...filteredImplicit];
+}, [scheduledVisits, implicitVisits]);
 
   const start = startOfWeek(startOfMonth(currentDate), { weekStartsOn: 1 });
   const end = endOfWeek(endOfMonth(currentDate), { weekStartsOn: 1 });
@@ -163,6 +165,8 @@ const MaintenanceSchedule = ({ equipos, onSedeClick, onVisitClick, panicMode, ov
                                 </div>
                             ))}
                             {days.map(day => {
+                                if (!isValid(day)) return <div key={day.toString()} className="h-24 border-b border-r bg-red-50"></div>;
+                                
                                 const isCurrentMonth = isSameMonth(day, currentDate);
                                 const isTodayFlag = isSameDay(day, new Date());
                                 
