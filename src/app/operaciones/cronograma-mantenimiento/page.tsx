@@ -237,14 +237,12 @@ const MaintenanceReportTable = ({ equipos, sedes, actas, loading }: { equipos: (
     const dataByRegional = useMemo(() => {
         const regionalMap: Record<string, typeof processedData> = {};
 
-        // Initialize all regionals from the 'sedes' list
         sedes.forEach(sede => {
             if (sede.regional && !regionalMap[sede.regional]) {
                 regionalMap[sede.regional] = [];
             }
         });
         
-        // Populate with data
         processedData.forEach(row => {
             const regional = row.dependencia || 'Sin Regional';
             if (!regionalMap[regional]) {
@@ -420,7 +418,7 @@ const MaintenanceReportTable = ({ equipos, sedes, actas, loading }: { equipos: (
     );
 };
 
-const ScheduleVisitForm = ({ onSuccess, onCancel }: { onSuccess: () => void; onCancel: () => void; }) => {
+const ScheduleVisitForm = ({ onSuccess, onCancel }: { onSuccess: (newVisit: MantenimientoProgramadoData & { id: string }) => void; onCancel: () => void; }) => {
   const { toast } = useToast();
   const [isSaving, setIsSaving] = useState(false);
   const { sedes, equipos } = useInventory();
@@ -473,9 +471,9 @@ const ScheduleVisitForm = ({ onSuccess, onCancel }: { onSuccess: () => void; onC
         setIsSaving(true);
         const result = await saveMaintenanceVisit(data);
         setIsSaving(false);
-        if (result.success && result.id) {
+        if (result.success && result.newVisit) {
             toast({ title: 'Visita Programada', description: 'La visita se ha añadido al cronograma.' });
-            onSuccess();
+            onSuccess(result.newVisit);
         } else {
             toast({ title: 'Error', description: result.error, variant: 'destructive' });
         }
@@ -643,9 +641,10 @@ function CronogramaMantenimientoPageComponent() {
 
     const [isScheduleModalOpen, setIsScheduleModalOpen] = useState(false);
     const [isGeneratingTasks, setIsGeneratingTasks] = useState(false);
-
-    const fetchData = useCallback(async () => {
+    
+    const fetchData = useCallback(async (showLoadingToast = false) => {
         setLoading(true);
+        if(showLoadingToast) toast({ title: "Actualizando calendario..." });
         try {
             await fetchAllData();
             const [actasData, visitsData, overdueResult] = await Promise.all([
@@ -669,21 +668,23 @@ function CronogramaMantenimientoPageComponent() {
         fetchData(); 
     }, [fetchData]);
 
-    const handleSaveSuccess = async () => {
+    const handleSaveSuccess = async (newVisit: MantenimientoProgramadoData & { id: string }) => {
         setIsScheduleModalOpen(false);
-        toast({ title: 'Actualizando calendario...' });
-        await fetchData(); // Refetch all data to ensure calendar is up-to-date
+        setScheduledVisits(prev => [...prev, newVisit]);
+        toast({ title: 'Visita Programada', description: 'La visita se ha añadido al cronograma.' });
     };
 
     const handleDeleteVisit = async () => {
         if (!managingVisit) return;
-        const result = await deleteMaintenanceVisit(managingVisit.id);
+        const visitIdToDelete = managingVisit.id;
+        setManagingVisit(null);
+        setScheduledVisits(prev => prev.filter(v => v.id !== visitIdToDelete));
+        const result = await deleteMaintenanceVisit(visitIdToDelete);
         if (result.success) {
             toast({ title: 'Visita Eliminada', description: 'La visita ha sido eliminada del cronograma.' });
-            setManagingVisit(null);
-            await fetchData();
         } else {
             toast({ title: 'Error', description: result.error, variant: 'destructive' });
+            fetchData();
         }
     }
     
@@ -721,7 +722,7 @@ function CronogramaMantenimientoPageComponent() {
         if(result.id) {
             toast({ title: `Acta ${status === 'Borrador' ? 'guardada como borrador' : 'finalizada'}`, description: 'El acta se ha creado exitosamente.' });
             setIsActaFormOpen(false);
-            await fetchData();
+            fetchData();
         } else {
             toast({ title: "Error", description: result.error || 'No se pudo guardar el acta.', variant: 'destructive' });
         }
@@ -747,7 +748,7 @@ function CronogramaMantenimientoPageComponent() {
 
         if (result.success) {
             toast({ title: '¡Éxito!', description: `${result.count} tareas de mantenimiento fueron creadas y asignadas automáticamente.`});
-            await fetchData(); // Refresh the data to clear the overdue list
+            fetchData(); // Refresh the data to clear the overdue list
         } else {
             toast({ title: 'Error', description: result.error || 'No se pudieron generar las tareas.', variant: 'destructive'});
         }
