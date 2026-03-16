@@ -164,7 +164,14 @@ export const navConfig = [
             { label: 'Tutoriales y Guías', href: '/tutoriales', permissions: 'view:tutorials' },
             { label: 'Asistente IA', href: '/knowledge-base', permissions: 'view:knowledge_base' },
             { label: 'Documentación Técnica', href: '/documentacion', permissions: 'view:documentation' },
-            { label: 'Presentaciones', href: '/presentacion', permissions: 'view:presentations' },
+            { 
+                label: 'Presentaciones', 
+                href: '/presentacion', 
+                permissions: 'view:presentations',
+                subItems: [
+                    { label: 'Visión y Roadmap', href: '/presentacion/vision-y-roadmap', permissions: 'view:presentations' },
+                ]
+            },
         ]
     },
     {

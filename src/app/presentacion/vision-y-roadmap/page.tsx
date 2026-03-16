@@ -1,4 +1,3 @@
-
 "use client";
 
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -8,81 +7,9 @@ import { ArrowLeft, Workflow, BookOpen, Database, ShoppingCart, Settings, CheckC
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { PageHeader } from "@/components/page-header";
 import { useEffect, useRef, useState } from "react";
-import mermaid from "mermaid";
 import { Skeleton } from "@/components/ui/skeleton";
 
-const workflowDiagram = `
-graph TD
-    subgraph "Disparadores Automáticos"
-        A[📅 >180 días desde último Mant.]
-        B[🚨 Equipo reportado "En Falla"]
-        C[🔧 Nuevo equipo ingresado]
-    end
-
-    subgraph "Módulo de Tareas Proactivo"
-        style D fill:#818cf8,stroke:#4f46e5
-        D{🤖 Generador de Tareas IA}
-        E[📋 Kanban de Tareas]
-        F[👤 Asignación a Técnico]
-    end
-
-    subgraph "Integración con Módulos Existentes"
-        G[✈️ Pre-diligenciar Viático]
-        H[📝 Crear Acta de Mantenimiento]
-        I[📦 Solicitar Repuesto en e-lab]
-    end
-
-    A --> D
-    B --> D
-    C --> D
-    D --> E
-    E -- Arrastrar --> F
-    F --> G
-    F --> H
-    F --> I
-
-    classDef default fill:#fff,stroke:#4b5563,stroke-width:2px;
-`;
-
 export default function VisionYRoadmapPage() {
-    const [loadingDiagram, setLoadingDiagram] = useState(true);
-    const diagramRef = useRef<HTMLDivElement>(null);
-    
-    useEffect(() => {
-        mermaid.initialize({
-            startOnLoad: false,
-            theme: 'base',
-            themeVariables: {
-              background: '#ffffff',
-              primaryColor: '#F8F9FA', 
-              primaryTextColor: '#1C2B3A', 
-              primaryBorderColor: '#DEE2E6', 
-              lineColor: '#3B82F6', 
-              textColor: '#030712', 
-              fontSize: '14px',
-              clusterBkg: '#FFFFFF', 
-              clusterBorder: '#DEE2E6', 
-            }
-        });
-
-        const renderDiagram = async () => {
-            if (diagramRef.current) {
-                try {
-                    const { svg } = await mermaid.render('workflow-diagram-vision-svg', workflowDiagram);
-                    diagramRef.current.innerHTML = svg;
-                } catch (error) {
-                    console.error("Error rendering mermaid diagram:", error);
-                    if (diagramRef.current) diagramRef.current.innerHTML = '<p class="text-destructive">Error al cargar el diagrama.</p>';
-                } finally {
-                    setLoadingDiagram(false);
-                }
-            }
-        };
-        
-        const timer = setTimeout(renderDiagram, 100);
-        return () => clearTimeout(timer);
-    }, []);
-
     return (
         <div className="w-full space-y-6">
             <PageHeader 
@@ -113,11 +40,7 @@ export default function VisionYRoadmapPage() {
                         <Card>
                             <CardHeader><CardTitle className="flex items-center gap-2"><Workflow className="text-primary"/><span>Diagrama del Flujo Proactivo</span></CardTitle></CardHeader>
                             <CardContent className="flex justify-center items-center p-6 bg-gray-50 rounded-b-lg">
-                                {loadingDiagram ? (
-                                    <Skeleton className="h-[400px] w-full" />
-                                ) : (
-                                    <div ref={diagramRef} className="w-full mermaid-container" />
-                                )}
+                                <Skeleton className="h-[400px] w-full" />
                             </CardContent>
                         </Card>
                         <Card>
