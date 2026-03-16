@@ -110,12 +110,15 @@ export async function saveMaintenanceVisit(task: Omit<MantenimientoProgramadoDat
         
         revalidatePath('/operaciones/cronograma-mantenimiento');
         
+        const newVisitSnapshot = await getDoc(docRef);
+        const newVisitData = newVisitSnapshot.data();
+
         const newVisit = {
             id: docRef.id,
-            ...validation.data,
-            createdAt: toISOStringOrNull(payload.createdAt),
-            startDate: toISOStringOrNull(payload.startDate),
-            endDate: toISOStringOrNull(payload.endDate),
+            ...newVisitData,
+            createdAt: toISOStringOrNull(newVisitData?.createdAt),
+            startDate: toISOStringOrNull(newVisitData?.startDate),
+            endDate: toISOStringOrNull(newVisitData?.endDate),
         } as MantenimientoProgramadoData & { id: string };
 
         return { success: true, id: docRef.id, newVisit: newVisit };

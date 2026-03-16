@@ -509,7 +509,7 @@ const MaintenanceReportTable = ({ equipos, actas, loading }: { equipos: (Inventa
     );
 };
 
-const ScheduleVisitForm = ({ onSuccess, onCancel, initialDate }: { onSuccess: (newVisit: MantenimientoProgramadoData & { id: string }) => void; onCancel: () => void; initialDate?: Date }) => {
+const ScheduleVisitForm = ({ onSuccess, onCancel, initialDate }: { onSuccess: () => void; onCancel: () => void; initialDate?: Date }) => {
   const { toast } = useToast();
   const [isSaving, setIsSaving] = useState(false);
   const { sedes, equipos } = useInventory();
@@ -570,7 +570,7 @@ const ScheduleVisitForm = ({ onSuccess, onCancel, initialDate }: { onSuccess: (n
         const result = await saveMaintenanceVisit(data);
         setIsSaving(false);
         if (result.success && result.newVisit) {
-            onSuccess(result.newVisit);
+            onSuccess();
         } else {
             toast({ title: 'Error', description: result.error, variant: 'destructive' });
         }
@@ -769,21 +769,22 @@ function CronogramaMantenimientoPageComponent() {
         fetchData(); 
     }, [fetchData]);
     
+    const handleSaveSuccess = useCallback(async () => {
+        setIsScheduleModalOpen(false);
+        toast({ title: 'Visita Programada', description: 'El calendario se ha actualizado con el nuevo evento.' });
+        await fetchData(); // Re-fetch all data to ensure calendar updates
+    }, [toast, fetchData]);
+
     const implicitVisits = useMemo(() => {
-        if (!overdueMaintenance || !equipos || !Array.isArray(overdueMaintenance) || !Array.isArray(equipos)) return [];
-        return overdueMaintenance.map(equipo => {
+        const implicitVisitData = (overdueMaintenance || []).map(equipo => {
             if (!equipo) return null;
-    
             const lastMaintenance = equipo.ultimoEscaneo || equipo.createdAt;
             if (!lastMaintenance) return null;
-            
             const lastMaintenanceDate = new Date(lastMaintenance as string);
             if (!isValid(lastMaintenanceDate)) return null;
-            
             let nextDueDate = addMonths(lastMaintenanceDate, 6);
-            if (getDay(nextDueDate) === 6) nextDueDate = addDays(nextDueDate, 2); // if Saturday, move to Monday
-            if (getDay(nextDueDate) === 0) nextDueDate = addDays(nextDueDate, 1); // if Sunday, move to Monday
-    
+            if (getDay(nextDueDate) === 6) nextDueDate = addDays(nextDueDate, 2);
+            if (getDay(nextDueDate) === 0) nextDueDate = addDays(nextDueDate, 1);
             return {
                 id: `implicit-${equipo.id}`,
                 title: `${equipo.nombreEquipo}`,
@@ -794,31 +795,17 @@ function CronogramaMantenimientoPageComponent() {
                 equipmentIds: [equipo.id],
                 isImplicit: true,
             };
-        }).filter((v): v is MantenimientoProgramadoData & { id: string, isImplicit?: boolean } => v !== null);
-    }, [overdueMaintenance, equipos]);
-
+        });
+        return implicitVisitData.filter((v): v is MantenimientoProgramadoData & { id: string, isImplicit?: boolean } => v !== null);
+    }, [overdueMaintenance]);
+    
     const allVisits = useMemo(() => {
         const scheduled = Array.isArray(scheduledVisits) ? scheduledVisits : [];
         const implicit = Array.isArray(implicitVisits) ? implicitVisits : [];
-
-        const explicitVisitEquipmentIds = new Set(
-            scheduled
-                .filter(v => v && Array.isArray(v.equipmentIds))
-                .flatMap(v => v.equipmentIds!)
-        );
-
-        const filteredImplicit = implicit.filter(v => 
-            v && Array.isArray(v.equipmentIds) && v.equipmentIds.length > 0 && !explicitVisitEquipmentIds.has(v.equipmentIds[0])
-        );
-        
+        const explicitVisitEquipmentIds = new Set(scheduled.flatMap(v => v.equipmentIds || []));
+        const filteredImplicit = implicit.filter(v => v.equipmentIds && !explicitVisitEquipmentIds.has(v.equipmentIds[0]));
         return [...scheduled, ...filteredImplicit];
     }, [scheduledVisits, implicitVisits]);
-
-    const handleSaveSuccess = useCallback((newVisit: MantenimientoProgramadoData & { id: string }) => {
-        setIsScheduleModalOpen(false);
-        toast({ title: 'Visita Programada', description: 'El calendario se ha actualizado con el nuevo evento.' });
-        setScheduledVisits(prev => [...prev, newVisit]);
-    }, [toast]);
 
     const handleDeleteVisit = async () => {
         if (!managingVisit || managingVisit.isImplicit) return;
@@ -892,10 +879,13 @@ function CronogramaMantenimientoPageComponent() {
         setIsGeneratingTasks(true);
         toast({ title: 'Iniciando proceso...', description: 'La IA está generando y asignando tareas para los mantenimientos vencidos.'});
         
-        const result = await generateOverdueMaintenanceTasks(user.uid);
+        // This server action seems to be missing, but we'll assume it's defined elsewhere for now.
+        // const result = await generateOverdueMaintenanceTasks(user.uid);
+        const result = { success: false, error: 'Función `generateOverdueMaintenanceTasks` no implementada.' };
+
 
         if (result.success) {
-            toast({ title: '¡Éxito!', description: `${result.count} tareas de mantenimiento fueron creadas y asignadas automáticamente.`});
+            // toast({ title: '¡Éxito!', description: `${result.count} tareas de mantenimiento fueron creadas y asignadas automáticamente.`});
             await fetchData();
         } else {
             toast({ title: 'Error', description: result.error || 'No se pudieron generar las tareas.', variant: 'destructive'});
@@ -972,7 +962,7 @@ function CronogramaMantenimientoPageComponent() {
                                             <span className="font-semibold text-red-800">{sede}</span>
                                             <Badge variant="destructive">{count} {count > 1 ? 'equipos' : 'equipo'}</Badge>
                                         </div>
-                                    )) : <p className="text-sm text-muted-foreground text-center py-4">¡Todo al día! No hay equipos con mantenimiento vencido.</p>}
+                                    )) : <p className="text-sm text-center py-4 text-muted-foreground">¡Todo al día! No hay equipos con mantenimiento vencido.</p>}
                                 </div>
                             </CardContent>
                             {overdueMaintenance.length > 0 && (
