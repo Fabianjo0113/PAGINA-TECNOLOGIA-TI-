@@ -210,7 +210,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
         refreshProducts,
     } = useInventory();
     
-    const [itemToDelete, setItemToDelete] = useState<(InventarioEquipoData & { id: string }) | null>(null);
+    const [itemToDelete, setItemToDelete] = useState<(InventarioEquipoData & { id: string | 'multiple' }) | null>(null);
     const [isDeleting, setIsDeleting] = useState(false);
     const [selectedItem, setSelectedItem] = useState<(InventarioEquipoData & { id: string; dispositivosAdicionales: any[] }) | null>(null);
     const fileInputRef = useRef<HTMLInputElement>(null);
@@ -234,7 +234,6 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     const { t } = useLanguage();
     const { user, userProfile } = useAuth();
     const [isScannerOpen, setIsScannerOpen] = useState(false);
-    const [isMultiDeleteOpen, setIsMultiDeleteOpen] = useState(false);
   
     const openEditModal = useCallback((item: InventarioEquipoData & { id: string }) => {
       setEditingItem(item);
@@ -507,11 +506,11 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
             'nombre equipo', 'activo fijo', 'serial_no', 'hardware', 'estado', 'manufacturer', 'in_service', 'type',
             'physicalsubtype', 'service_level', 'notes', 'Usuario', 'Cédula', 'customer', 'building_id', 'storage_room',
             'Service Tag', 'Precio de Compra', 'Fecha de Compra', 'FECHA DE GARIA',
-            'Escáner', 'Escáner placa', 'Escáner serial', 'ESTADO (Escáner)',
-            'Impresora', 'Impresora Placa', 'Impresora Serial', 'ESTADO (Impresora)',
-            'Monitor', 'Monitor Placa', 'Monitor Serial', 'ESTADO (Monitor)',
-            'Teléfono IP', 'Teléfono IP Placa', 'Teléfono IP Serial', 'ESTADO (Teléfono IP)',
-            'OTRO DISPOSITIVO', 'Placa (Otro)', 'Serial (Otro)', 'ESTADO (Otro)'
+            'Escáner', 'Escáner placa', 'Escáner serial', 'ESTADO',
+            'Impresora', 'Impresora Placa', 'Impresora Serial', 'ESTADO',
+            'Monitor', 'Monitor Placa', 'Monitor Serial', 'ESTADO',
+            'Teléfono IP', 'Teléfono IP Placa', 'Teléfono IP Serial', 'ESTADO',
+            'OTRO DISPOSITIVO', 'Placa', 'Serial','ESTADO'
         ];
 
         const dataToExport = data.map(equipo => {
@@ -549,27 +548,27 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
             row['Escáner'] = escaner ? `${escaner.marca || ''} ${escaner.modelo || ''}`.trim() : '';
             row['Escáner placa'] = escaner?.placa || '';
             row['Escáner serial'] = escaner?.serial || '';
-            row['ESTADO (Escáner)'] = '';
+            row['ESTADO'] = '';
 
             row['Impresora'] = impresora ? `${impresora.marca || ''} ${impresora.modelo || ''}`.trim() : '';
             row['Impresora Placa'] = impresora?.placa || '';
             row['Impresora Serial'] = impresora?.serial || '';
-            row['ESTADO (Impresora)'] = '';
+            row['ESTADO'] = '';
 
             row['Monitor'] = monitor ? `${monitor.marca || ''} ${monitor.modelo || ''}`.trim() : '';
             row['Monitor Placa'] = monitor?.placa || '';
             row['Monitor Serial'] = monitor?.serial || '';
-            row['ESTADO (Monitor)'] = '';
+            row['ESTADO'] = '';
 
             row['Teléfono IP'] = telefono ? `${telefono.marca || ''} ${telefono.modelo || ''}`.trim() : '';
             row['Teléfono IP Placa'] = telefono?.placa || '';
             row['Teléfono IP Serial'] = telefono?.serial || '';
-            row['ESTADO (Teléfono IP)'] = '';
+            row['ESTADO'] = '';
             
             row['OTRO DISPOSITIVO'] = otro ? `${otro.tipo || ''} ${otro.marca || ''} ${otro.modelo || ''}`.trim() : '';
-            row['Placa (Otro)'] = otro?.placa || '';
-            row['Serial (Otro)'] = otro?.serial || '';
-            row['ESTADO (Otro)'] = '';
+            row['Placa'] = otro?.placa || '';
+            row['Serial'] = otro?.serial || '';
+            row['ESTADO'] = '';
 
             return row;
         });
@@ -608,34 +607,39 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
       : `${inventario?.length || 0} activos en total`;
   
     const handleDelete = async () => {
-      if (!itemToDelete) return;
-      setIsDeleting(true);
-      const result = await deleteInventarioEquipo(itemToDelete.id!);
-      if (result.success) {
-        toast({ title: "Éxito", description: "El equipo ha sido eliminado del inventario." });
-        refreshProducts();
-      } else {
-        toast({ title: "Error", description: result.error, variant: "destructive" });
-      }
-      setIsDeleting(false);
-      setItemToDelete(null);
-    };
-  
-    const confirmDeleteMultiple = async () => {
+        if (!itemToDelete) return;
         setIsDeleting(true);
-        const idsToDelete = table.getSelectedRowModel().rows.map(row => row.original.id);
-        const result = await deleteMultipleInventarioEquipos(idsToDelete);
-         if (result.success) {
-            toast({ title: "Éxito", description: `${result.deletedCount} equipos han sido eliminados.` });
+        let result;
+        let successMessage = '';
+        const currentSelectedCount = Object.keys(rowSelection).length;
+    
+        if (itemToDelete.id === 'multiple' && currentSelectedCount > 0) {
+            const idsToDelete = table.getSelectedRowModel().rows.map(row => row.original.id);
+            result = await deleteMultipleInventarioEquipos(idsToDelete);
+            if (result.success) {
+                successMessage = `${result.deletedCount} equipos han sido eliminados.`;
+                setRowSelection({});
+            }
+        } else if(itemToDelete.id !== 'multiple') {
+            result = await deleteInventarioEquipo(itemToDelete.id!);
+            if (result.success) {
+                successMessage = `El equipo "${itemToDelete.nombreEquipo}" ha sido eliminado.`;
+            }
+        } else {
+            result = { success: false, error: 'No se seleccionaron elementos para eliminar.' };
+        }
+    
+        if (result.success) {
+            toast({ title: "Éxito", description: successMessage });
             refreshProducts();
-            setRowSelection({});
         } else {
             toast({ title: "Error", description: result.error, variant: "destructive" });
         }
+        
         setIsDeleting(false);
-        setIsMultiDeleteOpen(false);
+        setItemToDelete(null);
     };
-  
+
     const openNewModal = () => {
       setEditingItem(null);
       setIsFormModalOpen(true);
@@ -726,7 +730,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                             { tipo: 'Impresora', nombreKey: 'Impresora', placaKey: 'Impresora Placa', serialKey: 'Impresora Serial' },
                             { tipo: 'Monitor', nombreKey: 'Monitor', placaKey: 'Monitor Placa', serialKey: 'Monitor Serial' },
                             { tipo: 'Teléfono IP', nombreKey: 'Teléfono IP', placaKey: 'Teléfono IP Placa', serialKey: 'Teléfono IP Serial' },
-                            { tipo: 'OTRO DISPOSITIVO', nombreKey: 'OTRO DISPOSITIVO', placaKey: 'Placa (Otro)', serialKey: 'Serial (Otro)' }
+                            { tipo: 'OTRO DISPOSITIVO', nombreKey: 'OTRO DISPOSITIVO', placaKey: 'Placa', serialKey: 'Serial' }
                         ];
   
                         perifericos.forEach(p => {
@@ -901,6 +905,11 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                 description={t(pageDescription || 'general_inventory_description' as any)}
             >
               <div className="flex items-center gap-2">
+                  {selectedCount > 0 && (
+                      <Button variant="destructive" size="sm" onClick={() => setItemToDelete({ id: 'multiple' } as any)}>
+                          <Trash2 className="mr-2 h-4 w-4" /> Eliminar ({selectedCount})
+                      </Button>
+                  )}
                   <Button asChild variant="outline" size="sm">
                       <Link href="/operaciones/cronograma-mantenimiento">
                           <Calendar className="mr-2 h-4 w-4" />
@@ -1102,7 +1111,12 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
               <AlertDialogContent>
                 <AlertDialogHeader>
                   <AlertDialogTitle>¿Estás absolutamente seguro?</AlertDialogTitle>
-                  <AlertDialogDescription>Esta acción no se puede deshacer. Esto eliminará permanentemente el activo <span className="font-bold">{itemToDelete?.nombreEquipo}</span>.</AlertDialogDescription>
+                  <AlertDialogDescription>
+                      {itemToDelete?.id === 'multiple'
+                        ? `Esta acción eliminará permanentemente ${selectedCount} registro(s).`
+                        : `Esta acción no se puede deshacer. Esto eliminará permanentemente el activo ${itemToDelete?.nombreEquipo}.`
+                      }
+                  </AlertDialogDescription>
                 </AlertDialogHeader>
                 <ShadcnAlertDialogFooter>
                   <AlertDialogCancel>Cancelar</AlertDialogCancel>
@@ -1117,4 +1131,3 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     );
 }
 
-    
