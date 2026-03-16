@@ -197,19 +197,26 @@ const MaintenanceSchedule = ({ equipos, onSedeClick, onVisitClick, panicMode, ov
   );
 };
 
-const MaintenanceReportTable = ({ equipos, sedes, actas, loading }: { equipos: (InventarioEquipoData & { id: string })[], sedes: (SedeData & { id: string })[], actas: ActaData[], loading: boolean }) => {
+const MaintenanceReportTable = ({ equipos, actas, loading }: { equipos: (InventarioEquipoData & { id: string })[], actas: ActaData[], loading: boolean }) => {
     const [selectedYear, setSelectedYear] = useState(new Date().getFullYear());
     const [selectedSemester, setSelectedSemester] = useState<'1' | '2'>(Math.floor(new Date().getMonth() / 6) + 1 === 1 ? '1' : '2');
 
     const processedData = useMemo(() => {
         if (loading) return [];
         const actasForYear = actas.filter(a => a.fechaMantenimiento && new Date(a.fechaMantenimiento as string).getFullYear() === selectedYear);
-        const equiposPorSede = new Map<string, number>();
+        
+        const equiposPorSede = new Map<string, { total: number; regional: string }>();
         equipos.forEach(eq => {
             if (eq.ubicacion) {
-                equiposPorSede.set(eq.ubicacion, (equiposPorSede.get(eq.ubicacion) || 0) + 1);
+                const current = equiposPorSede.get(eq.ubicacion) || { total: 0, regional: eq.regional || 'Sin Regional' };
+                current.total++;
+                 if (current.regional === 'Sin Regional' && eq.regional) {
+                    current.regional = eq.regional;
+                }
+                equiposPorSede.set(eq.ubicacion, current);
             }
         });
+
         const actasPorSedeMes = new Map<string, number[]>();
         actasForYear.forEach(acta => {
             if (acta.sede) {
@@ -221,27 +228,24 @@ const MaintenanceReportTable = ({ equipos, sedes, actas, loading }: { equipos: (
                 counts[month]++;
             }
         });
-        return sedes.map(sede => {
-            const sedeName = sede.municipio;
-            const totalEquipos = equiposPorSede.get(sedeName) || 0;
+
+        const allSedesFromInventory = Array.from(equiposPorSede.keys());
+
+        return allSedesFromInventory.map(sedeName => {
+            const info = equiposPorSede.get(sedeName)!;
+            const totalEquipos = info.total;
             const monthlyCounts = actasPorSedeMes.get(sedeName) || Array(12).fill(0);
             return {
                 sede: sedeName,
-                dependencia: sede.regional,
+                dependencia: info.regional,
                 cantidadEquipos: totalEquipos,
                 monthlyCounts: monthlyCounts
             };
         }).sort((a,b) => a.sede.localeCompare(b.sede));
-    }, [sedes, equipos, actas, selectedYear, loading]);
+    }, [equipos, actas, selectedYear, loading]);
 
     const dataByRegional = useMemo(() => {
         const regionalMap: Record<string, typeof processedData> = {};
-
-        sedes.forEach(sede => {
-            if (sede.regional && !regionalMap[sede.regional]) {
-                regionalMap[sede.regional] = [];
-            }
-        });
         
         processedData.forEach(row => {
             const regional = row.dependencia || 'Sin Regional';
@@ -252,7 +256,7 @@ const MaintenanceReportTable = ({ equipos, sedes, actas, loading }: { equipos: (
         });
 
         return regionalMap;
-    }, [processedData, sedes]);
+    }, [processedData]);
 
     const regionalSummary = useMemo(() => {
         return Object.entries(dataByRegional).map(([regional, sedesInRegional]) => {
@@ -670,24 +674,22 @@ function CronogramaMantenimientoPageComponent() {
     const handleSaveSuccess = async (newVisit: MantenimientoProgramadoData & { id: string }) => {
         setScheduledVisits(prev => [...prev, newVisit]);
         setIsScheduleModalOpen(false);
+        await fetchData(); // Force re-fetch after add
     };
 
     const handleDeleteVisit = async () => {
         if (!managingVisit) return;
         const visitIdToDelete = managingVisit.id;
-        const originalVisits = [...scheduledVisits];
         
-        setScheduledVisits(prev => prev.filter(v => v.id !== visitIdToDelete));
         setManagingVisit(null);
     
         const result = await deleteMaintenanceVisit(visitIdToDelete);
         
-        if (!result.success) {
-            toast({ title: 'Error al eliminar', description: result.error, variant: 'destructive' });
-            // Revert optimistic update
-            setScheduledVisits(originalVisits);
-        } else {
+        if (result.success) {
              toast({ title: 'Visita Eliminada', description: 'La visita ha sido eliminada del cronograma.' });
+             await fetchData(); // Force re-fetch after delete
+        } else {
+             toast({ title: 'Error al eliminar', description: result.error, variant: 'destructive' });
         }
     }
     
@@ -725,7 +727,7 @@ function CronogramaMantenimientoPageComponent() {
         if(result.id) {
             toast({ title: `Acta ${status === 'Borrador' ? 'guardada como borrador' : 'finalizada'}`, description: 'El acta se ha creado exitosamente.' });
             setIsActaFormOpen(false);
-            fetchData();
+            await fetchData();
         } else {
             toast({ title: "Error", description: result.error || 'No se pudo guardar el acta.', variant: 'destructive' });
         }
@@ -751,7 +753,7 @@ function CronogramaMantenimientoPageComponent() {
 
         if (result.success) {
             toast({ title: '¡Éxito!', description: `${result.count} tareas de mantenimiento fueron creadas y asignadas automáticamente.`});
-            fetchData(); // Refresh the data to clear the overdue list
+            await fetchData(); // Refresh the data to clear the overdue list
         } else {
             toast({ title: 'Error', description: result.error || 'No se pudieron generar las tareas.', variant: 'destructive'});
         }
@@ -834,6 +836,7 @@ export default function CronogramaMantenimientoPage() {
         </Suspense>
     );
 }
+
 
 
 
