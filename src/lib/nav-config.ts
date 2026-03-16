@@ -170,6 +170,7 @@ export const navConfig = [
                 permissions: 'view:presentations',
                 subItems: [
                     { label: 'Visión y Roadmap', href: '/presentacion/vision-y-roadmap', permissions: 'view:presentations' },
+                    { label: 'Flujo de Trabajo en Campo', href: '/presentacion/gestion-operaciones', permissions: 'view:presentations' },
                 ]
             },
         ]
