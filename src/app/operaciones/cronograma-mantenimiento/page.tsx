@@ -21,7 +21,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, Di
 import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/hooks/use-auth';
 import { Card, CardHeader, CardTitle, CardContent, CardDescription, CardFooter } from '@/components/ui/card';
-import { format, addMonths, subMonths, startOfWeek, endOfWeek, startOfMonth, endOfMonth, eachDayOfInterval, isSameMonth, isSameDay, isWithinInterval, startOfDay } from 'date-fns';
+import { format, addMonths, subMonths, startOfWeek, endOfWeek, startOfMonth, endOfMonth, eachDayOfInterval, isSameMonth, isSameDay, isWithinInterval, startOfDay, getDay, isPast, isValid } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { cn } from '@/lib/utils';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
@@ -54,7 +54,7 @@ import { Label } from '@/components/ui/label';
 interface MaintenanceScheduleProps {
   equipos: (InventarioEquipoData & { id: string })[];
   onSedeClick: (sede: string) => void;
-  onVisitClick: (visit: MantenimientoProgramadoData & { id: string }) => void;
+  onVisitClick: (visit: (MantenimientoProgramadoData & { id: string, isImplicit?: boolean })) => void;
   panicMode: boolean;
   overdueItems: string[];
   scheduledVisits: (MantenimientoProgramadoData & { id: string })[];
@@ -65,6 +65,40 @@ interface MaintenanceScheduleProps {
 
 const MaintenanceSchedule = ({ equipos, onSedeClick, onVisitClick, panicMode, overdueItems, scheduledVisits, loadingSchedule, onGenerateTasks, isGeneratingTasks }: MaintenanceScheduleProps) => {
   const [currentDate, setCurrentDate] = useState(new Date());
+
+  const implicitVisits = useMemo(() => {
+      return overdueItems.map(itemId => {
+          const equipo = equipos.find(e => e.id === itemId);
+          if (!equipo) return null;
+
+          const lastMaintenance = equipo.ultimoEscaneo || equipo.createdAt;
+          if (!lastMaintenance) return null;
+          
+          const lastMaintenanceDate = new Date(lastMaintenance as string);
+          if (!isValid(lastMaintenanceDate)) return null;
+          
+          let nextDueDate = addMonths(lastMaintenanceDate, 6);
+          if (getDay(nextDueDate) === 6) nextDueDate = addDays(nextDueDate, 2);
+          if (getDay(nextDueDate) === 0) nextDueDate = addDays(nextDueDate, 1);
+
+          return {
+              id: `implicit-${equipo.id}`,
+              title: `${equipo.nombreEquipo}`,
+              startDate: nextDueDate.toISOString(),
+              endDate: nextDueDate.toISOString(),
+              status: 'Vencido',
+              municipio: equipo.ubicacion,
+              equipmentIds: [equipo.id],
+              isImplicit: true,
+          };
+      }).filter((v): v is MantenimientoProgramadoData & { id: string, isImplicit?: boolean } => v !== null);
+  }, [overdueItems, equipos]);
+
+  const allVisits = useMemo(() => {
+      const explicitVisitEquipmentIds = new Set(scheduledVisits.flatMap(v => v.equipmentIds || []));
+      const filteredImplicit = implicitVisits.filter(v => !explicitVisitEquipmentIds.has(v.equipmentIds?.[0] || ''));
+      return [...scheduledVisits, ...filteredImplicit];
+  }, [scheduledVisits, implicitVisits]);
 
   const start = startOfWeek(startOfMonth(currentDate), { weekStartsOn: 1 });
   const end = endOfWeek(endOfMonth(currentDate), { weekStartsOn: 1 });
@@ -94,7 +128,7 @@ const MaintenanceSchedule = ({ equipos, onSedeClick, onVisitClick, panicMode, ov
                     <div className="flex justify-between items-center">
                         <div>
                             <CardTitle>Cronograma de Mantenimiento</CardTitle>
-                            <CardDescription>Visualización de visitas programadas.</CardDescription>
+                            <CardDescription>Visualización de visitas programadas y mantenimientos vencidos.</CardDescription>
                         </div>
                          <div className="flex items-center gap-2">
                             <Button variant="outline" size="icon" onClick={() => changeMonth(-1)}><ChevronLeft className="h-4 w-4" /></Button>
@@ -121,7 +155,7 @@ const MaintenanceSchedule = ({ equipos, onSedeClick, onVisitClick, panicMode, ov
                                 const isCurrentMonth = isSameMonth(day, currentDate);
                                 const isTodayFlag = isSameDay(day, new Date());
                                 
-                                const dayVisits = scheduledVisits.filter(v => {
+                                const dayVisits = allVisits.filter(v => {
                                     if (!v.startDate) return false;
                                     const eventStart = startOfDay(new Date(v.startDate as string));
                                     const eventEnd = v.endDate ? startOfDay(new Date(v.endDate as string)) : eventStart;
@@ -134,6 +168,7 @@ const MaintenanceSchedule = ({ equipos, onSedeClick, onVisitClick, panicMode, ov
                                     'En Curso': 'bg-blue-100 text-blue-800 hover:bg-blue-200 border border-blue-200',
                                     'Completado': 'bg-green-100 text-green-800 hover:bg-green-200 border border-green-200',
                                     'Cancelado': 'bg-red-100 text-red-800 hover:bg-red-200 border border-red-200',
+                                    'Vencido': 'bg-destructive/10 text-destructive hover:bg-destructive/20 border border-destructive/20',
                                 };
 
                                 return (
@@ -143,7 +178,9 @@ const MaintenanceSchedule = ({ equipos, onSedeClick, onVisitClick, panicMode, ov
                                         </span>
                                         <div className="space-y-1">
                                             {dayVisits.map(visit => {
-                                                const currentStyle = visitStatusStyle[visit.status as keyof typeof visitStatusStyle] || 'bg-gray-100 text-gray-800 hover:bg-gray-200 border border-gray-200';
+                                                const currentStyle = visit.isImplicit
+                                                    ? visitStatusStyle['Vencido']
+                                                    : visitStatusStyle[visit.status as keyof typeof visitStatusStyle] || 'bg-gray-100 text-gray-800 hover:bg-gray-200 border border-gray-200';
                                                 return (
                                                     <div key={visit.id} className={cn("p-1 rounded-md text-[10px] truncate cursor-pointer", currentStyle)} onClick={() => onVisitClick(visit)}>
                                                         {visit.title}
@@ -163,6 +200,7 @@ const MaintenanceSchedule = ({ equipos, onSedeClick, onVisitClick, panicMode, ov
                         <div className="flex items-center gap-2"><span className="h-3 w-3 rounded-full bg-blue-100 border border-blue-300"></span>En Curso</div>
                         <div className="flex items-center gap-2"><span className="h-3 w-3 rounded-full bg-green-100 border border-green-300"></span>Completado</div>
                         <div className="flex items-center gap-2"><span className="h-3 w-3 rounded-full bg-red-100 border border-red-300"></span>Cancelado</div>
+                        <div className="flex items-center gap-2"><span className="h-3 w-3 rounded-full bg-destructive/10 border border-destructive/20"></span>Vencido</div>
                     </div>
                 </CardFooter>
             </Card>
@@ -208,7 +246,7 @@ const MaintenanceReportTable = ({ equipos, actas, loading }: { equipos: (Inventa
         const equiposPorSede = new Map<string, { total: number; regional: string }>();
         equipos.forEach(eq => {
             if (eq.ubicacion) {
-                const current = equiposPorSede.get(eq.ubicacion) || { total: 0, regional: eq.regional || 'Sin Regional' };
+                const current = equiposPorSede.get(eq.ubicacion) || { total: 0, regional: 'Sin Regional' };
                 current.total++;
                  if (current.regional === 'Sin Regional' && eq.regional) {
                     current.regional = eq.regional;
@@ -600,7 +638,7 @@ const ScheduleVisitForm = ({ onSuccess, onCancel }: { onSuccess: () => void; onC
   );
 };
 
-const VisitDetailView = ({ visit, onClose, onCreateActa, onDelete }: { visit: MantenimientoProgramadoData & { id: string }, onClose: () => void, onCreateActa: (equipos: (InventarioEquipoData & { id: string })[]) => void, onDelete: () => void }) => {
+const VisitDetailView = ({ visit, onClose, onCreateActa, onDelete }: { visit: MantenimientoProgramadoData & { id: string, isImplicit?: boolean }, onClose: () => void, onCreateActa: (equipos: (InventarioEquipoData & { id: string })[]) => void, onDelete: () => void }) => {
     const { equipos } = useInventory();
     const equipmentForVisit = useMemo(() => {
         if (!visit.equipmentIds || visit.equipmentIds.length === 0) {
@@ -614,7 +652,10 @@ const VisitDetailView = ({ visit, onClose, onCreateActa, onDelete }: { visit: Ma
             <DialogHeader>
                 <DialogTitle>{visit.title}</DialogTitle>
                 <DialogDescription>
-                    Programada del {visit.startDate ? format(new Date(visit.startDate as string), 'PPP', { locale: es }) : ''} al {visit.endDate ? format(new Date(visit.endDate as string), 'PPP', { locale: es }) : ''}.
+                    {visit.isImplicit
+                        ? "Mantenimiento preventivo vencido."
+                        : `Programada del ${visit.startDate ? format(new Date(visit.startDate as string), 'PPP', { locale: es }) : ''} al ${visit.endDate ? format(new Date(visit.endDate as string), 'PPP', { locale: es }) : ''}.`
+                    }
                     <br />
                     Estado: <Badge>{visit.status}</Badge>
                 </DialogDescription>
@@ -636,7 +677,7 @@ const VisitDetailView = ({ visit, onClose, onCreateActa, onDelete }: { visit: Ma
                 )}
             </div>
             <DialogFooter className="flex-col sm:flex-row gap-2">
-                 <Button variant="destructive" onClick={onDelete}>Eliminar Visita</Button>
+                 {!visit.isImplicit && <Button variant="destructive" onClick={onDelete}>Eliminar Visita</Button>}
                 <div className="flex-grow"></div>
                 <DialogClose asChild><Button variant="outline">Cerrar</Button></DialogClose>
                 <Button onClick={() => onCreateActa(equipmentForVisit)}>Crear Acta de Mantenimiento</Button>
@@ -655,7 +696,7 @@ function CronogramaMantenimientoPageComponent() {
     const [scheduledVisits, setScheduledVisits] = useState<(MantenimientoProgramadoData & { id: string })[]>([]);
     const [overdueMaintenance, setOverdueMaintenance] = useState<(InventarioEquipoData & { id: string })[]>([]);
     const [loadingData, setLoadingData] = useState(true);
-    const [managingVisit, setManagingVisit] = useState<(MantenimientoProgramadoData & { id: string }) | null>(null);
+    const [managingVisit, setManagingVisit] = useState<(MantenimientoProgramadoData & { id: string, isImplicit?: boolean }) | null>(null);
     
     const [isActaFormOpen, setIsActaFormOpen] = useState(false);
     const [actaInitialData, setActaInitialData] = useState<Partial<ActaData> | null>(null);
@@ -696,7 +737,7 @@ function CronogramaMantenimientoPageComponent() {
     }, [fetchData, toast]);
 
     const handleDeleteVisit = async () => {
-        if (!managingVisit) return;
+        if (!managingVisit || managingVisit.isImplicit) return;
         const visitIdToDelete = managingVisit.id;
         
         setManagingVisit(null);
@@ -755,7 +796,7 @@ function CronogramaMantenimientoPageComponent() {
         router.push(`/inventario?search=${encodeURIComponent(sede)}`);
     };
 
-    const handleOpenVisitManager = (visit: MantenimientoProgramadoData & { id: string }) => {
+    const handleOpenVisitManager = (visit: (MantenimientoProgramadoData & { id: string, isImplicit?: boolean })) => {
         setManagingVisit(visit);
     };
     
@@ -853,5 +894,3 @@ export default function CronogramaMantenimientoPage() {
         </Suspense>
     );
 }
-
-    
