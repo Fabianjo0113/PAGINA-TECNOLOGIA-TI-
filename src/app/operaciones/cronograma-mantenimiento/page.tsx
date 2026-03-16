@@ -262,7 +262,11 @@ const MaintenanceReportTable = ({ equipos, actas, loading }: { equipos: (Inventa
 
     const processedData = useMemo(() => {
         if (loading || !equipos || !actas) return [];
-        const actasForYear = actas.filter(a => a.fechaMantenimiento && new Date(a.fechaMantenimiento as string).getFullYear() === selectedYear);
+        const actasForYear = actas.filter(a => {
+            if (!a.fechaMantenimiento) return false;
+            const fecha = new Date(a.fechaMantenimiento as string);
+            return isValid(fecha) && fecha.getFullYear() === selectedYear;
+        });
         
         const equiposPorSede = new Map<string, { total: number; regional: string }>();
         equipos.forEach(eq => {
@@ -279,7 +283,7 @@ const MaintenanceReportTable = ({ equipos, actas, loading }: { equipos: (Inventa
         const actasPorSedeMes = new Map<string, number[]>();
         actasForYear.forEach(acta => {
             if (acta.sede) {
-                const month = new Date(acta.fechaMantenimiento as string).getMonth(); // 0-11
+               const month = new Date(acta.fechaMantenimiento as string).getMonth();
                 if (!actasPorSedeMes.has(acta.sede)) {
                     actasPorSedeMes.set(acta.sede, Array(12).fill(0));
                 }
