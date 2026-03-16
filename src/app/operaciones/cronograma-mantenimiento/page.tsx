@@ -117,15 +117,15 @@ const MaintenanceSchedule = ({ equipos, onSedeClick, onVisitClick, panicMode, ov
                                     {day}
                                 </div>
                             ))}
-                            {days.map(day => {
-                                const isCurrentMonth = isSameMonth(day, currentDate);
-                                const isTodayFlag = isSameDay(day, new Date());
+                            {(scheduledVisits || []).filter(v => v).map(day => {
+                                const isCurrentMonth = isSameMonth(new Date(day.startDate!), currentDate);
+                                const isTodayFlag = isSameDay(new Date(day.startDate!), new Date());
                                 
                                 const dayVisits = (scheduledVisits || []).filter(v => {
                                     if (!v.startDate) return false;
                                     const eventStart = startOfDay(new Date(v.startDate as string));
                                     const eventEnd = v.endDate ? startOfDay(new Date(v.endDate as string)) : eventStart;
-                                    const currentDay = startOfDay(day);
+                                    const currentDay = startOfDay(new Date(day.startDate!));
                                     return currentDay >= eventStart && currentDay <= eventEnd;
                                 });
                                 
@@ -139,7 +139,7 @@ const MaintenanceSchedule = ({ equipos, onSedeClick, onVisitClick, panicMode, ov
                                 return (
                                     <div key={day.toString()} className={cn("h-24 border-b border-r p-1 flex flex-col gap-1 overflow-y-auto text-xs", !isCurrentMonth && "bg-gray-50 text-muted-foreground")}>
                                         <span className={cn("font-medium", isTodayFlag && "bg-primary text-primary-foreground rounded-full w-5 h-5 flex items-center justify-center")}>
-                                            {format(day, 'd')}
+                                            {format(new Date(day.startDate!), 'd')}
                                         </span>
                                         <div className="space-y-1">
                                             {dayVisits.map(visit => {
@@ -471,9 +471,9 @@ const ScheduleVisitForm = ({ onSuccess, onCancel }: { onSuccess: (newVisit: Mant
         setIsSaving(true);
         const result = await saveMaintenanceVisit(data);
         setIsSaving(false);
-        if (result.success && result.newVisit) {
+        if (result.success && result.id) {
             toast({ title: 'Visita Programada', description: 'La visita se ha añadido al cronograma.' });
-            onSuccess(result.newVisit);
+            onSuccess({ ...data, id: result.id } as MantenimientoProgramadoData & { id: string });
         } else {
             toast({ title: 'Error', description: result.error, variant: 'destructive' });
         }
@@ -642,9 +642,8 @@ function CronogramaMantenimientoPageComponent() {
     const [isScheduleModalOpen, setIsScheduleModalOpen] = useState(false);
     const [isGeneratingTasks, setIsGeneratingTasks] = useState(false);
     
-    const fetchData = useCallback(async (showLoadingToast = false) => {
+    const fetchData = useCallback(async () => {
         setLoading(true);
-        if(showLoadingToast) toast({ title: "Actualizando calendario..." });
         try {
             await fetchAllData();
             const [actasData, visitsData, overdueResult] = await Promise.all([
@@ -669,22 +668,26 @@ function CronogramaMantenimientoPageComponent() {
     }, [fetchData]);
 
     const handleSaveSuccess = async (newVisit: MantenimientoProgramadoData & { id: string }) => {
-        setIsScheduleModalOpen(false);
         setScheduledVisits(prev => [...prev, newVisit]);
-        toast({ title: 'Visita Programada', description: 'La visita se ha añadido al cronograma.' });
+        setIsScheduleModalOpen(false);
     };
 
     const handleDeleteVisit = async () => {
         if (!managingVisit) return;
         const visitIdToDelete = managingVisit.id;
-        setManagingVisit(null);
+        const originalVisits = [...scheduledVisits];
+        
         setScheduledVisits(prev => prev.filter(v => v.id !== visitIdToDelete));
+        setManagingVisit(null);
+    
         const result = await deleteMaintenanceVisit(visitIdToDelete);
-        if (result.success) {
-            toast({ title: 'Visita Eliminada', description: 'La visita ha sido eliminada del cronograma.' });
+        
+        if (!result.success) {
+            toast({ title: 'Error al eliminar', description: result.error, variant: 'destructive' });
+            // Revert optimistic update
+            setScheduledVisits(originalVisits);
         } else {
-            toast({ title: 'Error', description: result.error, variant: 'destructive' });
-            fetchData();
+             toast({ title: 'Visita Eliminada', description: 'La visita ha sido eliminada del cronograma.' });
         }
     }
     
@@ -831,4 +834,5 @@ export default function CronogramaMantenimientoPage() {
         </Suspense>
     );
 }
+
 
