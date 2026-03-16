@@ -1085,6 +1085,16 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                 </TabsContent>
             </Tabs>
           </div>
+          
+          {/* Overlay for closing the side panel */}
+          <div
+            className={cn(
+                "fixed inset-0 bg-black/50 z-40 transition-opacity",
+                selectedItem ? "opacity-100" : "opacity-0 pointer-events-none"
+            )}
+            onClick={() => setSelectedItem(null)}
+          />
+          
           <motion.div
               initial={{ x: "100%" }}
               animate={{ x: selectedItem ? "0%" : "100%" }}
@@ -1099,6 +1109,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                   />
               )}
           </motion.div>
+
            <Dialog open={isScannerOpen} onOpenChange={setIsScannerOpen}>
                <DialogContent>
                   <DialogHeader><DialogTitle>Escanear Código</DialogTitle></DialogHeader>
@@ -1128,5 +1139,3 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
         </div>
     );
 }
-
-    
