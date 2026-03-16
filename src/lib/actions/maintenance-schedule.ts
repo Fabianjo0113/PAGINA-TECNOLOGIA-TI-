@@ -93,7 +93,7 @@ export async function saveMantenimientosBatch(tasks: Omit<MantenimientoProgramad
  * @param {Omit<MantenimientoProgramadoData, 'id' | 'createdAt'>} task - The task object to be saved.
  * @returns {Promise<{ success: boolean; error?: string; id?: string; newVisit?: MantenimientoProgramadoData & { id: string } }>} An object indicating success and the new document ID, or an error.
  */
-export async function saveMaintenanceVisit(task: Omit<MantenimientoProgramadoData, 'id' | 'createdAt'>): Promise<{ success: boolean; error?: string; id?: string; newVisit?: MantenimientoProgramadoData & { id: string } }> {
+export async function saveMaintenanceVisit(task: Omit<MantenimientoProgramadoData, 'id' | 'createdAt'>): Promise<{ success: boolean; error?: string; id?: string }> {
     const validation = SaveMantenimientoProgramadoSchema.safeParse(task);
     if (!validation.success) {
         return { success: false, error: "Validation failed" };
@@ -107,16 +107,10 @@ export async function saveMaintenanceVisit(task: Omit<MantenimientoProgramadoDat
         };
 
         const docRef = await addDoc(collection(db, 'maintenanceVisits'), payload);
-        const newDocSnap = await getDoc(docRef);
-        const newVisitData = {
-            id: newDocSnap.id,
-            ...newDocSnap.data(),
-            startDate: toISOStringOrNull(newDocSnap.data()!.startDate),
-            endDate: toISOStringOrNull(newDocSnap.data()!.endDate),
-            createdAt: toISOStringOrNull(newDocSnap.data()!.createdAt),
-        } as unknown as MantenimientoProgramadoData & { id: string };
         
-        return { success: true, id: docRef.id, newVisit: newVisitData };
+        revalidatePath('/operaciones/cronograma-mantenimiento');
+        
+        return { success: true, id: docRef.id };
     } catch (error: any) {
         console.error("Error saving scheduled maintenance:", error);
         return { success: false, error: error.message };
@@ -188,6 +182,7 @@ export async function deleteMaintenanceVisit(id: string): Promise<{ success: boo
     try {
         const docRef = doc(db, 'maintenanceVisits', id);
         await deleteDoc(docRef);
+        revalidatePath('/operaciones/cronograma-mantenimiento');
         return { success: true };
     } catch (error: any) {
         console.error("Error deleting scheduled maintenance:", error);
