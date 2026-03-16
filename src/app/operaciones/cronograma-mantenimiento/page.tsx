@@ -21,7 +21,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, Di
 import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/hooks/use-auth';
 import { Card, CardHeader, CardTitle, CardContent, CardDescription, CardFooter } from '@/components/ui/card';
-import { format, addMonths, subMonths, startOfWeek, endOfWeek, startOfMonth, endOfMonth, eachDayOfInterval, isSameMonth, isSameDay, getDay, isPast, isValid, addDays, isWithinInterval } from 'date-fns';
+import { format, addMonths, subMonths, startOfWeek, endOfWeek, startOfMonth, endOfMonth, eachDayOfInterval, isSameMonth, isSameDay, getDay, isPast, isValid, addDays, isWithinInterval, startOfDay } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { cn } from '@/lib/utils';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
@@ -61,7 +61,7 @@ const visitStatusStyle = {
 };
 
 
-const MonthViewCalendar = ({ onVisitClick, allVisits }: { onVisitClick: (visit: any) => void; allVisits: any[] }) => {
+const MonthViewCalendar = ({ onVisitClick, allVisits, onDayClick }: { onVisitClick: (visit: any) => void; allVisits: any[]; onDayClick: (day: Date) => void }) => {
   const [currentDate, setCurrentDate] = useState(new Date());
 
   const start = startOfWeek(startOfMonth(currentDate), { weekStartsOn: 1 });
@@ -115,7 +115,17 @@ const MonthViewCalendar = ({ onVisitClick, allVisits }: { onVisitClick: (visit: 
                       });
                       
                       return (
-                          <div key={day.toString()} className={cn("h-24 border-b border-r p-1 flex flex-col gap-1 overflow-y-auto text-xs", !isCurrentMonth && "bg-gray-50 text-muted-foreground")}>
+                          <div
+                              key={day.toString()}
+                              className={cn(
+                                  "h-24 border-b border-r p-1 flex flex-col gap-1 overflow-y-auto text-xs relative group cursor-pointer hover:bg-muted/50 transition-colors",
+                                  !isCurrentMonth && "bg-gray-50 text-muted-foreground"
+                              )}
+                              onClick={() => onDayClick(day)}
+                          >
+                               <Button variant="ghost" size="icon" className="absolute top-0.5 right-0.5 h-6 w-6 rounded-full opacity-0 group-hover:opacity-100 transition-opacity bg-background/50 hover:bg-primary/20">
+                                  <PlusCircle className="h-4 w-4 text-primary" />
+                              </Button>
                               <span className={cn("font-medium", isTodayFlag && "bg-primary text-primary-foreground rounded-full w-5 h-5 flex items-center justify-center")}>
                                   {format(day, 'd')}
                               </span>
@@ -125,7 +135,7 @@ const MonthViewCalendar = ({ onVisitClick, allVisits }: { onVisitClick: (visit: 
                                           ? visitStatusStyle['Vencido']
                                           : visitStatusStyle[visit.status as keyof typeof visitStatusStyle] || 'bg-gray-100 text-gray-800 hover:bg-gray-200 border border-gray-200';
                                       return (
-                                          <div key={visit.id} className={cn("p-1 rounded-md text-[10px] truncate cursor-pointer", currentStyle)} onClick={() => onVisitClick(visit)}>
+                                          <div key={visit.id} className={cn("p-1 rounded-md text-[10px] truncate cursor-pointer", currentStyle)} onClick={(e) => { e.stopPropagation(); onVisitClick(visit); }}>
                                               {visit.title}
                                           </div>
                                       )
@@ -179,7 +189,7 @@ const WeekViewCalendar = ({ visits, onVisitClick }: { visits: any[], onVisitClic
             <CardContent>
                 <div className="grid grid-cols-7 border-t">
                     {daysInWeek.map(day => {
-                        const dayVisits = visits.filter(v => v.startDate && isSameDay(new Date(v.startDate), day));
+                        const dayVisits = visits.filter(v => v.startDate && isValid(new Date(v.startDate)) && isSameDay(new Date(v.startDate), day));
                         return (
                              <div key={day.toString()} className="border-l p-2 min-h-[300px]">
                                 <h3 className="font-semibold text-center text-sm">{format(day, 'EEE', { locale: es })}</h3>
@@ -499,7 +509,7 @@ const MaintenanceReportTable = ({ equipos, actas, loading }: { equipos: (Inventa
     );
 };
 
-const ScheduleVisitForm = ({ onSuccess, onCancel }: { onSuccess: () => void; onCancel: () => void; }) => {
+const ScheduleVisitForm = ({ onSuccess, onCancel, initialDate }: { onSuccess: () => void; onCancel: () => void; initialDate?: Date }) => {
   const { toast } = useToast();
   const [isSaving, setIsSaving] = useState(false);
   const { sedes, equipos } = useInventory();
@@ -512,8 +522,8 @@ const ScheduleVisitForm = ({ onSuccess, onCancel }: { onSuccess: () => void; onC
         observaciones: '',
         municipio: '',
         regional: '',
-        startDate: new Date(),
-        endDate: new Date(),
+        startDate: initialDate || new Date(),
+        endDate: initialDate || new Date(),
         equipmentIds: [],
       }
     });
@@ -521,6 +531,13 @@ const ScheduleVisitForm = ({ onSuccess, onCancel }: { onSuccess: () => void; onC
     const { watch, control, setValue, reset } = form;
     const watchedRegional = watch('regional');
     const watchedMunicipio = watch('municipio');
+    
+    useEffect(() => {
+        if(initialDate){
+            form.setValue('startDate', initialDate);
+            form.setValue('endDate', initialDate);
+        }
+    }, [initialDate, form]);
 
     const equipmentInMunicipio = useMemo(() => {
       if (!watchedMunicipio) return [];
@@ -724,6 +741,7 @@ function CronogramaMantenimientoPageComponent() {
     const [isSavingActa, setIsSavingActa] = useState(false);
 
     const [isScheduleModalOpen, setIsScheduleModalOpen] = useState(false);
+    const [scheduleInitialDate, setScheduleInitialDate] = useState<Date | undefined>();
     const [isGeneratingTasks, setIsGeneratingTasks] = useState(false);
     
     const fetchData = useCallback(async () => {
@@ -799,8 +817,9 @@ function CronogramaMantenimientoPageComponent() {
     const handleSaveSuccess = useCallback(() => {
         setIsScheduleModalOpen(false);
         toast({ title: 'Calendario Actualizado', description: 'Sincronizando los últimos cambios.' });
+        router.refresh();
         fetchData();
-    }, [fetchData, toast]);
+    }, [fetchData, toast, router]);
 
     const handleDeleteVisit = async () => {
         if (!managingVisit || managingVisit.isImplicit) return;
@@ -812,6 +831,7 @@ function CronogramaMantenimientoPageComponent() {
         
         if (result.success) {
              toast({ title: 'Visita Eliminada', description: 'Actualizando calendario...' });
+             router.refresh();
              fetchData();
         } else {
              toast({ title: 'Error al eliminar', description: result.error, variant: 'destructive' });
@@ -883,8 +903,18 @@ function CronogramaMantenimientoPageComponent() {
             toast({ title: 'Error', description: result.error || 'No se pudieron generar las tareas.', variant: 'destructive'});
         }
         setIsGeneratingTasks(false);
-    }
+    };
     
+    const handleDayClick = (day: Date) => {
+        setScheduleInitialDate(day);
+        setIsScheduleModalOpen(true);
+    };
+    
+    const handleOpenNewVisit = () => {
+        setScheduleInitialDate(new Date());
+        setIsScheduleModalOpen(true);
+    };
+
     const combinedLoading = loadingData || inventoryLoading;
     const panicMode = overdueMaintenance.length > 0;
 
@@ -905,7 +935,7 @@ function CronogramaMantenimientoPageComponent() {
         <AppShell>
             <div className="w-full space-y-6">
                 <PageHeader title="Cronograma de Mantenimiento" description="Planifica y visualiza las visitas de mantenimiento y el cumplimiento por sede.">
-                    <Button onClick={() => setIsScheduleModalOpen(true)}>
+                    <Button onClick={handleOpenNewVisit}>
                         <PlusCircle className="mr-2 h-4 w-4" />
                         Programar Visita
                     </Button>
@@ -920,7 +950,7 @@ function CronogramaMantenimientoPageComponent() {
                                 <TabsTrigger value="agenda">Agenda</TabsTrigger>
                             </TabsList>
                             <TabsContent value="month">
-                                <MonthViewCalendar allVisits={allVisits} onVisitClick={handleOpenVisitManager} />
+                                <MonthViewCalendar allVisits={allVisits} onVisitClick={handleOpenVisitManager} onDayClick={handleDayClick} />
                             </TabsContent>
                             <TabsContent value="week">
                                 <WeekViewCalendar visits={allVisits} onVisitClick={handleOpenVisitManager} />
@@ -974,7 +1004,11 @@ function CronogramaMantenimientoPageComponent() {
                             <DialogDescription>Completa los detalles para añadir una nueva visita al cronograma.</DialogDescription>
                         </DialogHeader>
                         <div className="py-4 max-h-[70vh] overflow-y-auto px-1">
-                            <ScheduleVisitForm onSuccess={handleSaveSuccess} onCancel={() => setIsScheduleModalOpen(false)} />
+                            <ScheduleVisitForm 
+                                onSuccess={handleSaveSuccess} 
+                                onCancel={() => setIsScheduleModalOpen(false)}
+                                initialDate={scheduleInitialDate}
+                            />
                         </div>
                     </DialogContent>
                 </Dialog>
