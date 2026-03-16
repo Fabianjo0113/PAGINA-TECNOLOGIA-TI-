@@ -161,7 +161,8 @@ const customGlobalFilterFn: FilterFn<InventarioEquipoData & { id: string }> = (r
         (pc.activoFijo || '').toLowerCase().includes(search) ||
         (pc.usuarioAsignado || '').toLowerCase().includes(search) ||
         (pc.modelo || '').toLowerCase().includes(search) ||
-        (pc.ubicacion || '').toLowerCase().includes(search);
+        (pc.ubicacion || '').toLowerCase().includes(search) ||
+        (pc.cedula || '').toLowerCase().includes(search);
 
     return match;
 };
@@ -394,32 +395,41 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     const filteredData = useMemo(() => {
       let data = inventario || [];
   
+      const regionalFilterValue = columnFilters.find(f => f.id === 'regional')?.value;
+      const sedeFilterValue = columnFilters.find(f => f.id === 'ubicacion')?.value;
+      const isLocationFilterActive = (regionalFilterValue && regionalFilterValue !== 'Todos') || (sedeFilterValue && sedeFilterValue !== 'Todos');
+  
+      // Page-level filter (e.g., telecom page)
       if (categoryFilter) {
-        data = data.filter(item => item.category === categoryFilter);
-      } else if (categoryFilterState !== 'Todos') {
+          data = data.filter(item => item.category === categoryFilter);
+      } 
+      // Dropdown category filter
+      else if (categoryFilterState !== 'Todos') {
           const lowerCaseCategory = categoryFilterState.toLowerCase();
           const computerTypes = ['laptop', 'portatil', 'escritorio', 'todo en uno', 'cpu'];
-  
+          
           switch (lowerCaseCategory) {
               case 'computadores':
                   data = data.filter(p => computerTypes.includes((p.tipo || '').toLowerCase()));
                   break;
               case 'impresoras':
-                   data = data.filter(p => (p.tipo || '').toLowerCase().includes('impresora'));
-                   break;
+                  data = data.filter(p => (p.tipo || '').toLowerCase().includes('impresora'));
+                  break;
               case 'escáneres':
-                   data = data.filter(p => (p.tipo || '').toLowerCase().includes('escaner'));
-                   break;
+                  data = data.filter(p => (p.tipo || '').toLowerCase().includes('escaner'));
+                  break;
               case 'monitores':
-                   data = data.filter(p => (p.tipo || '').toLowerCase().includes('monitor'));
-                   break;
+                  data = data.filter(p => (p.tipo || '').toLowerCase().includes('monitor'));
+                  break;
           }
-      } else if (!categoryFilter) {
-        // Default view for general inventory: exclude telecomunicaciones
-        data = data.filter(item => item.category !== 'Telecomunicaciones');
+      } 
+      // Default filter for general inventory page, but only if no location filter is active
+      else if (!categoryFilter && !isLocationFilterActive) {
+          data = data.filter(item => item.category !== 'Telecomunicaciones');
       }
+      
       return data;
-    }, [inventario, categoryFilter, categoryFilterState]);
+  }, [inventario, categoryFilter, categoryFilterState, columnFilters]);
   
     const table = useReactTable({
       data: filteredData,
@@ -1089,7 +1099,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
           {/* Overlay for closing the side panel */}
           <div
             className={cn(
-                "fixed inset-0 z-40",
+                "fixed inset-0 z-40 bg-background/20 backdrop-blur-sm",
                 selectedItem ? "opacity-100" : "opacity-0 pointer-events-none"
             )}
             onClick={() => setSelectedItem(null)}
@@ -1139,5 +1149,3 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
         </div>
     );
 }
-
-    
