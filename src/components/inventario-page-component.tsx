@@ -208,7 +208,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
         equipos: inventario,
         sedes,
         loading: inventoryLoading,
-        refreshProducts,
+        refreshEquipos,
     } = useInventory();
     
     const [itemToDelete, setItemToDelete] = useState<(InventarioEquipoData & { id: string | 'multiple' }) | null>(null);
@@ -639,7 +639,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     
         if (result.success) {
             toast({ title: "Éxito", description: successMessage });
-            refreshProducts();
+            refreshEquipos();
         } else {
             toast({ title: "Error", description: result.error, variant: "destructive" });
         }
@@ -656,7 +656,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     const handleFormSuccess = () => {
       setIsFormModalOpen(false);
       setEditingItem(null);
-      refreshProducts();
+      refreshEquipos();
     };
   
     const handleExportExcel = () => {
@@ -797,7 +797,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                         setImportProgress(100);
                         setImportStatusText('¡Completado!');
                         toast({ title: "Importación CSV Exitosa", description: `${result.updatedCount || 0} activos procesados. Omitidos: ${skippedCount}.` });
-                        await refreshProducts();
+                        await refreshEquipos();
                         table.setPageIndex(0);
                     } else {
                         throw new Error(result.error);
@@ -863,7 +863,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
               setJsonImportProgress(100);
               setImportStatusText('¡Completado!');
               toast({ title: "Importación JSON Exitosa", description: `${total} documentos fueron procesados.` });
-              await refreshProducts();
+              await refreshEquipos();
   
           } catch (error: any) {
               console.error("Error importing JSON:", error);
@@ -900,14 +900,22 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
       }
     }
   
-    const onSuccess = useCallback(() => {
-      refreshProducts();
-      handleOpenModal(null);
-    }, [refreshProducts, handleOpenModal]);
+    const handleFormSuccessAndRefresh = useCallback(() => {
+        setIsFormModalOpen(false);
+        setEditingItem(null);
+        refreshEquipos().then(() => {
+            if (selectedItem) {
+                const updatedItem = inventario.find(i => i.id === selectedItem.id);
+                if (updatedItem) {
+                    setSelectedItem(updatedItem as InventarioEquipoData & { id: string; dispositivosAdicionales: any[]; });
+                }
+            }
+        });
+    }, [refreshEquipos, selectedItem, inventario]);
   
     return (
       <div className="flex h-full">
-          <div className={cn("flex-grow p-6 overflow-y-auto transition-all duration-300 ease-in-out", selectedItem ? "pr-0" : "pr-6")}>
+          <div className="flex-grow p-6 overflow-y-auto transition-all duration-300 ease-in-out pr-0">
             <PageHeader
                 title={t(pageTitle || 'general_inventory_title' as any)}
                 description={t(pageDescription || 'general_inventory_description' as any)}
@@ -977,7 +985,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                    <TabsList>
                       <TabsTrigger value="grid"><LayoutGrid className="h-4 w-4" /></TabsTrigger>
                       <TabsTrigger value="table"><List className="h-4 w-4" /></TabsTrigger>
-                  </TabsList>
+                   </TabsList>
                   <div className="flex flex-col sm:flex-row items-center gap-2">
                       <Button onClick={handleClearFilters} variant="secondary" className="h-12">Limpiar Filtros</Button>
                   </div>
@@ -1096,10 +1104,9 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
             </Tabs>
           </div>
           
-          {/* Overlay for closing the side panel */}
           <div
             className={cn(
-                "fixed inset-0 z-40",
+                "fixed inset-0 z-[45] bg-transparent",
                 selectedItem ? "opacity-100" : "opacity-0 pointer-events-none"
             )}
             onClick={() => setSelectedItem(null)}
@@ -1114,7 +1121,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
               {selectedItem && (
                    <ViewModeDisplay
                       item={selectedItem}
-                      onSuccess={onSuccess}
+                      onSuccess={handleFormSuccessAndRefresh}
                       onClose={() => setSelectedItem(null)}
                   />
               )}
@@ -1146,7 +1153,21 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                 </ShadcnAlertDialogFooter>
               </AlertDialogContent>
           </AlertDialog>
+
+          <Dialog open={isFormModalOpen} onOpenChange={setIsFormModalOpen}>
+            <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+              <PageHeader
+                title={editingItem ? 'Editar Equipo' : 'Nuevo Equipo'}
+                description="Diligencia los detalles del activo tecnológico."
+              />
+               <InventarioForm
+                  initialData={editingItem || undefined}
+                  onSuccess={handleFormSuccess}
+                  onCancel={() => setIsFormModalOpen(false)}
+                  userId={user?.uid}
+              />
+            </DialogContent>
+          </Dialog>
         </div>
     );
 }
-
