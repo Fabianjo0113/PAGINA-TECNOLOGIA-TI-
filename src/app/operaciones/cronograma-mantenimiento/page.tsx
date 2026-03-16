@@ -692,8 +692,8 @@ function CronogramaMantenimientoPageComponent() {
     const handleSaveSuccess = useCallback(() => {
         setIsScheduleModalOpen(false);
         toast({ title: 'Calendario Actualizado', description: 'Sincronizando los últimos cambios.' });
-        router.refresh();
-    }, [router]);
+        fetchData();
+    }, [fetchData, toast]);
 
     const handleDeleteVisit = async () => {
         if (!managingVisit) return;
@@ -705,7 +705,7 @@ function CronogramaMantenimientoPageComponent() {
         
         if (result.success) {
              toast({ title: 'Visita Eliminada', description: 'Actualizando calendario...' });
-             router.refresh();
+             fetchData();
         } else {
              toast({ title: 'Error al eliminar', description: result.error, variant: 'destructive' });
         }
@@ -745,7 +745,7 @@ function CronogramaMantenimientoPageComponent() {
         if(result.id) {
             toast({ title: `Acta ${status === 'Borrador' ? 'guardada como borrador' : 'finalizada'}`, description: 'El acta se ha creado exitosamente.' });
             setIsActaFormOpen(false);
-            router.refresh();
+            fetchData();
         } else {
             toast({ title: "Error", description: result.error || 'No se pudo guardar el acta.', variant: 'destructive' });
         }
@@ -771,7 +771,7 @@ function CronogramaMantenimientoPageComponent() {
 
         if (result.success) {
             toast({ title: '¡Éxito!', description: `${result.count} tareas de mantenimiento fueron creadas y asignadas automáticamente.`});
-            router.refresh();
+            fetchData();
         } else {
             toast({ title: 'Error', description: result.error || 'No se pudieron generar las tareas.', variant: 'destructive'});
         }
