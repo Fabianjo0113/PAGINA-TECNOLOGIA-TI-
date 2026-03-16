@@ -70,11 +70,7 @@ const MaintenanceSchedule = ({ equipos, onSedeClick, onVisitClick, panicMode, ov
   const changeMonth = (amount: number) => {
     setCurrentDate(prev => addMonths(prev, amount));
   };
-
-  if (loadingSchedule) {
-    return <Skeleton className="h-[500px] w-full" />;
-  }
-
+  
   const overdueByLocation = overdueItems.reduce((acc, itemId) => {
     const item = equipos.find(e => e.id === itemId);
     if (item && item.ubicacion) {
@@ -106,50 +102,56 @@ const MaintenanceSchedule = ({ equipos, onSedeClick, onVisitClick, panicMode, ov
                     </div>
                 </CardHeader>
                 <CardContent>
-                    <div className="grid grid-cols-7 border-t border-l">
-                        {weekdays.map(day => (
-                            <div key={day} className="text-center font-semibold text-xs p-2 border-b border-r bg-muted">
-                                {day}
-                            </div>
-                        ))}
-                        {days.map(day => {
-                            const isCurrentMonth = isSameMonth(day, currentDate);
-                            const isTodayFlag = isSameDay(day, new Date());
-                            
-                            const dayVisits = (scheduledVisits || []).filter(v => {
-                                if (!v.startDate) return false;
-                                const eventStart = startOfDay(new Date(v.startDate as string));
-                                const eventEnd = v.endDate ? startOfDay(new Date(v.endDate as string)) : eventStart;
-                                const currentDay = startOfDay(day);
-                                return currentDay >= eventStart && currentDay <= eventEnd;
-                            });
-                            
-                            const visitStatusStyle = {
-                                'Pendiente': 'bg-yellow-100 text-yellow-800 hover:bg-yellow-200 border border-yellow-200',
-                                'En Curso': 'bg-blue-100 text-blue-800 hover:bg-blue-200 border border-blue-200',
-                                'Completado': 'bg-green-100 text-green-800 hover:bg-green-200 border border-green-200',
-                                'Cancelado': 'bg-red-100 text-red-800 hover:bg-red-200 border border-red-200',
-                            };
-
-                            return (
-                                <div key={day.toString()} className={cn("h-24 border-b border-r p-1 flex flex-col gap-1 overflow-y-auto text-xs", !isCurrentMonth && "bg-gray-50 text-muted-foreground")}>
-                                     <span className={cn("font-medium", isTodayFlag && "bg-primary text-primary-foreground rounded-full w-5 h-5 flex items-center justify-center")}>
-                                        {format(day, 'd')}
-                                    </span>
-                                    <div className="space-y-1">
-                                        {dayVisits.map(visit => {
-                                            const currentStyle = visitStatusStyle[visit.status as keyof typeof visitStatusStyle] || 'bg-gray-100 text-gray-800 hover:bg-gray-200 border border-gray-200';
-                                            return (
-                                                <div key={visit.id} className={cn("p-1 rounded-md text-[10px] truncate cursor-pointer", currentStyle)} onClick={() => onVisitClick(visit)}>
-                                                    {visit.title}
-                                                </div>
-                                            )
-                                        })}
-                                    </div>
+                    {loadingSchedule ? (
+                        <div className="flex justify-center items-center h-[300px]">
+                            <Loader2 className="h-8 w-8 animate-spin" />
+                        </div>
+                    ) : (
+                        <div className="grid grid-cols-7 border-t border-l">
+                            {weekdays.map(day => (
+                                <div key={day} className="text-center font-semibold text-xs p-2 border-b border-r bg-muted">
+                                    {day}
                                 </div>
-                            );
-                        })}
-                    </div>
+                            ))}
+                            {days.map(day => {
+                                const isCurrentMonth = isSameMonth(day, currentDate);
+                                const isTodayFlag = isSameDay(day, new Date());
+                                
+                                const dayVisits = (scheduledVisits || []).filter(v => {
+                                    if (!v.startDate) return false;
+                                    const eventStart = startOfDay(new Date(v.startDate as string));
+                                    const eventEnd = v.endDate ? startOfDay(new Date(v.endDate as string)) : eventStart;
+                                    const currentDay = startOfDay(day);
+                                    return currentDay >= eventStart && currentDay <= eventEnd;
+                                });
+                                
+                                const visitStatusStyle = {
+                                    'Pendiente': 'bg-yellow-100 text-yellow-800 hover:bg-yellow-200 border border-yellow-200',
+                                    'En Curso': 'bg-blue-100 text-blue-800 hover:bg-blue-200 border border-blue-200',
+                                    'Completado': 'bg-green-100 text-green-800 hover:bg-green-200 border border-green-200',
+                                    'Cancelado': 'bg-red-100 text-red-800 hover:bg-red-200 border border-red-200',
+                                };
+
+                                return (
+                                    <div key={day.toString()} className={cn("h-24 border-b border-r p-1 flex flex-col gap-1 overflow-y-auto text-xs", !isCurrentMonth && "bg-gray-50 text-muted-foreground")}>
+                                        <span className={cn("font-medium", isTodayFlag && "bg-primary text-primary-foreground rounded-full w-5 h-5 flex items-center justify-center")}>
+                                            {format(day, 'd')}
+                                        </span>
+                                        <div className="space-y-1">
+                                            {dayVisits.map(visit => {
+                                                const currentStyle = visitStatusStyle[visit.status as keyof typeof visitStatusStyle] || 'bg-gray-100 text-gray-800 hover:bg-gray-200 border border-gray-200';
+                                                return (
+                                                    <div key={visit.id} className={cn("p-1 rounded-md text-[10px] truncate cursor-pointer", currentStyle)} onClick={() => onVisitClick(visit)}>
+                                                        {visit.title}
+                                                    </div>
+                                                )
+                                            })}
+                                        </div>
+                                    </div>
+                                );
+                            })}
+                        </div>
+                    )}
                 </CardContent>
                  <CardFooter className="p-4 border-t">
                     <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs">
@@ -609,6 +611,7 @@ function CronogramaMantenimientoPageComponent() {
     const [scheduledVisits, setScheduledVisits] = useState<(MantenimientoProgramadoData & { id: string })[]>([]);
     const [overdueMaintenance, setOverdueMaintenance] = useState<(InventarioEquipoData & { id: string })[]>([]);
     const [loading, setLoading] = useState(true);
+    const [isRefreshing, setIsRefreshing] = useState(false);
     const [managingVisit, setManagingVisit] = useState<(MantenimientoProgramadoData & { id: string }) | null>(null);
     
     const [isActaFormOpen, setIsActaFormOpen] = useState(false);
@@ -618,7 +621,6 @@ function CronogramaMantenimientoPageComponent() {
     const [isScheduleModalOpen, setIsScheduleModalOpen] = useState(false);
 
     const fetchData = useCallback(async () => {
-        setLoading(true);
         try {
             await fetchAllData();
             const [actasData, visitsData, overdueResult] = await Promise.all([
@@ -634,30 +636,25 @@ function CronogramaMantenimientoPageComponent() {
         } catch (error) {
             toast({ title: 'Error', description: 'No se pudieron cargar todos los datos del cronograma.', variant: 'destructive'});
         } finally {
-            setLoading(false);
+            if (loading) setLoading(false);
         }
-    }, [toast, fetchAllData]);
+    }, [toast, fetchAllData, loading]);
 
     useEffect(() => {
         fetchData(); 
-    }, [fetchData]);
+    }, []);
 
     const handleSaveSuccess = async () => {
         setIsScheduleModalOpen(false);
+        setIsRefreshing(true);
         toast({ title: 'Actualizando calendario...', description: 'Por favor, espera un momento.' });
         await fetchData();
-    };
-
-    const handleSedeClick = (sede: string) => {
-        router.push(`/inventario?search=${encodeURIComponent(sede)}`);
-    };
-
-    const handleOpenVisitManager = (visit: MantenimientoProgramadoData & { id: string }) => {
-        setManagingVisit(visit);
+        setIsRefreshing(false);
     };
 
     const handleDeleteVisit = async () => {
         if (!managingVisit) return;
+        setIsRefreshing(true);
         const result = await deleteMaintenanceVisit(managingVisit.id);
         if (result.success) {
             toast({ title: 'Visita Eliminada', description: 'La visita ha sido eliminada del cronograma.' });
@@ -666,6 +663,7 @@ function CronogramaMantenimientoPageComponent() {
         } else {
             toast({ title: 'Error', description: result.error, variant: 'destructive' });
         }
+        setIsRefreshing(false);
     }
     
     const handleCreateActaFromVisit = (equiposSeleccionados: (InventarioEquipoData & { id: string })[]) => {
@@ -702,12 +700,26 @@ function CronogramaMantenimientoPageComponent() {
         if(result.id) {
             toast({ title: `Acta ${status === 'Borrador' ? 'guardada como borrador' : 'finalizada'}`, description: 'El acta se ha creado exitosamente.' });
             setIsActaFormOpen(false);
-            fetchData();
+            await fetchData();
         } else {
             toast({ title: "Error", description: result.error || 'No se pudo guardar el acta.', variant: 'destructive' });
         }
     };
     
+    const handleSedeClick = (sede: string) => {
+        router.push(`/inventario?search=${encodeURIComponent(sede)}`);
+    };
+
+    const handleOpenVisitManager = (visit: MantenimientoProgramadoData & { id: string }) => {
+        setManagingVisit(visit);
+    };
+    
+    const combinedLoading = loading || inventoryLoading;
+
+    if (combinedLoading) {
+        return <ReporteMantenimientoLoading />;
+    }
+
     return (
         <AppShell>
             <div className="w-full space-y-6">
@@ -725,7 +737,7 @@ function CronogramaMantenimientoPageComponent() {
                     panicMode={overdueMaintenance.length > 0}
                     overdueItems={overdueMaintenance.map(item => item.id)}
                     scheduledVisits={scheduledVisits}
-                    loadingSchedule={loading}
+                    loadingSchedule={isRefreshing}
                 />
                 
                 <div className="mt-6">
@@ -733,7 +745,7 @@ function CronogramaMantenimientoPageComponent() {
                         equipos={equipos} 
                         sedes={sedes} 
                         actas={actas} 
-                        loading={loading} 
+                        loading={combinedLoading} 
                     />
                 </div>
                 
