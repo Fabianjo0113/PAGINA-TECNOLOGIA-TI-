@@ -166,24 +166,6 @@ const customGlobalFilterFn: FilterFn<InventarioEquipoData & { id: string }> = (r
     return match;
 };
 
-const mainHeadersOrdered = [
-    'Usuario', 'Cedula', 'Correo Electronico Responsable', 'Regional', 'Sede', 'Area',
-    'Tipo de Activo', 'Categoria', 'Nombre Equipo', 'Placa de Inventario', 'No Serial', 'Fabricante', 'Modelo',
-    'Fecha Compra', 'Garantia', 'Tamaño de Disco', 'Processor Type', 'Memoria',
-    'Sistema operativo', 'IP', 'Mac Addrress', 'Observaciones', 'Equipo Asociado',
-    'Ultimo login', 'Last Boot Time', 'Last Scan Time', 'Install Date', 'Estado',
-    'IMEI', 'PIN', 'Correo Asociado'
-];
-
-const perifericosConfig = [
-    { tipo: 'Monitor', headers: { 'Monitor Marca': 'marca', 'Monitor Modelo': 'modelo', 'Monitor Serial': 'serial', 'Monitor Placa': 'placa' } },
-    { tipo: 'Impresora', headers: { 'Impresora Marca': 'marca', 'Impresora Modelo': 'modelo', 'Impresora Serial': 'serial', 'Impresora Placa': 'placa' } },
-    { tipo: 'Escaner', headers: { 'Escaner Marca': 'marca', 'Escaner Modelo': 'modelo', 'Escáner placa': 'placa', 'Escáner serial': 'serial' } },
-    { tipo: 'Telefono IP', headers: { 'Teléfono IP Marca': 'marca', 'Teléfono IP': 'modelo', 'Teléfono IP Placa': 'placa', 'Teléfono IP Serial': 'serial' } }
-];
-
-const allExportHeaders = [...mainHeadersOrdered, ...perifericosConfig.flatMap(p => Object.keys(p.headers))];
-  
 const DraggableColumnHeader = ({ header }: { header: Header<InventarioEquipoData & { id: string }, unknown> }) => {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: header.column.id,
@@ -521,72 +503,78 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     };
   
     const prepareDataForExport = (data: (InventarioEquipoData & { id: string })[]) => {
-        const mainMappings: Record<string, keyof InventarioEquipoData> = {
-            'Usuario': 'usuarioAsignado',
-            'Cedula': 'cedula',
-            'Correo Electronico Responsable': 'email',
-            'Regional': 'regional',
-            'Sede': 'ubicacion',
-            'Area': 'area',
-            'Tipo de Activo': 'tipo',
-            'Categoria': 'category',
-            'Nombre Equipo': 'nombreEquipo',
-            'Placa de Inventario': 'placa',
-            'No Serial': 'serial',
-            'Fabricante': 'marca',
-            'Modelo': 'modelo',
-            'Fecha Compra': 'fechaCompra',
-            'Garantia': 'fechaGarantia',
-            'Tamaño de Disco': 'discoDuro',
-            'Processor Type': 'processorType',
-            'Memoria': 'memoria',
-            'Sistema operativo': 'sistemaOperativo',
-            'IP': 'ip',
-            'Mac Addrress': 'macAddress',
-            'Observaciones': 'observaciones',
-            'Equipo Asociado': 'padreId',
-            'Ultimo login': 'ultimoLogin',
-            'Last Boot Time': 'ultimoArranque',
-            'Last Scan Time': 'ultimoEscaneo',
-            'Install Date': 'fechaInstalacion',
-            'Estado': 'estado',
-            'IMEI': 'imei',
-            'PIN': 'pin',
-            'Correo Asociado': 'correo_asociado'
-        };
-  
+        const headers = [
+            'nombre equipo', 'activo fijo', 'serial_no', 'hardware', 'estado', 'manufacturer', 'in_service', 'type',
+            'physicalsubtype', 'service_level', 'notes', 'Usuario', 'Cédula', 'customer', 'building_id', 'storage_room',
+            'Service Tag', 'Precio de Compra', 'Fecha de Compra', 'FECHA DE GARIA',
+            'Escáner', 'Escáner placa', 'Escáner serial', 'ESTADO (Escáner)',
+            'Impresora', 'Impresora Placa', 'Impresora Serial', 'ESTADO (Impresora)',
+            'Monitor', 'Monitor Placa', 'Monitor Serial', 'ESTADO (Monitor)',
+            'Teléfono IP', 'Teléfono IP Placa', 'Teléfono IP Serial', 'ESTADO (Teléfono IP)',
+            'OTRO DISPOSITIVO', 'Placa (Otro)', 'Serial (Otro)', 'ESTADO (Otro)'
+        ];
+
         const dataToExport = data.map(equipo => {
             const row: Record<string, any> = {};
-  
-            for (const header of mainHeadersOrdered) {
-                const key = mainMappings[header];
-                if (key) {
-                    let value = equipo[key];
-                    if ((key === 'fechaCompra' || key === 'fechaGarantia' || key === 'fechaInstalacion' || key === 'ultimoLogin' || key === 'ultimoArranque' || key === 'ultimoEscaneo') && value) {
-                        try {
-                            row[header] = format(new Date(value as string), 'yyyy-MM-dd');
-                        } catch {
-                            row[header] = value;
-                        }
-                    } else {
-                        row[header] = value || '';
-                    }
-                }
-            }
-  
-            const allPeripherals = equipo.dispositivosAdicionales || [];
-  
-            perifericosConfig.forEach(config => {
-                const periferico = allPeripherals.find(p => p.tipo?.trim().toLowerCase() === config.tipo.trim().toLowerCase());
-                Object.entries(config.headers).forEach(([header, key]) => {
-                    row[header] = periferico ? (periferico as any)[key] || '' : '';
-                });
-            });
-  
+            const findPeripheral = (tipo: string) => equipo.dispositivosAdicionales?.find(d => d.tipo?.toLowerCase().includes(tipo.toLowerCase()));
+            
+            const escaner = findPeripheral('escaner');
+            const impresora = findPeripheral('impresora');
+            const monitor = findPeripheral('monitor');
+            const telefono = findPeripheral('telefono ip');
+            const otrosDispositivos = equipo.dispositivosAdicionales?.filter(d => !['escaner', 'impresora', 'monitor', 'telefono ip'].includes(d.tipo?.toLowerCase() || '')) || [];
+            const otro = otrosDispositivos[0];
+
+            row['nombre equipo'] = equipo.nombreEquipo || '';
+            row['activo fijo'] = equipo.activoFijo || '';
+            row['serial_no'] = equipo.serial || '';
+            row['hardware'] = equipo.tipo || '';
+            row['estado'] = equipo.estado || '';
+            row['manufacturer'] = equipo.marca || '';
+            row['in_service'] = '';
+            row['type'] = equipo.tipo || '';
+            row['physicalsubtype'] = '';
+            row['service_level'] = '';
+            row['notes'] = equipo.observaciones || '';
+            row['Usuario'] = equipo.usuarioAsignado || '';
+            row['Cédula'] = equipo.cedula || '';
+            row['customer'] = equipo.regional || '';
+            row['building_id'] = equipo.ubicacion || '';
+            row['storage_room'] = equipo.area || '';
+            row['Service Tag'] = equipo.serial || '';
+            row['Precio de Compra'] = equipo.precioCompra || '';
+            row['Fecha de Compra'] = equipo.fechaCompra ? format(new Date(equipo.fechaCompra as string), 'yyyy-MM-dd') : '';
+            row['FECHA DE GARIA'] = equipo.fechaGarantia ? format(new Date(equipo.fechaGarantia as string), 'yyyy-MM-dd') : '';
+
+            row['Escáner'] = escaner ? `${escaner.marca || ''} ${escaner.modelo || ''}`.trim() : '';
+            row['Escáner placa'] = escaner?.placa || '';
+            row['Escáner serial'] = escaner?.serial || '';
+            row['ESTADO (Escáner)'] = '';
+
+            row['Impresora'] = impresora ? `${impresora.marca || ''} ${impresora.modelo || ''}`.trim() : '';
+            row['Impresora Placa'] = impresora?.placa || '';
+            row['Impresora Serial'] = impresora?.serial || '';
+            row['ESTADO (Impresora)'] = '';
+
+            row['Monitor'] = monitor ? `${monitor.marca || ''} ${monitor.modelo || ''}`.trim() : '';
+            row['Monitor Placa'] = monitor?.placa || '';
+            row['Monitor Serial'] = monitor?.serial || '';
+            row['ESTADO (Monitor)'] = '';
+
+            row['Teléfono IP'] = telefono ? `${telefono.marca || ''} ${telefono.modelo || ''}`.trim() : '';
+            row['Teléfono IP Placa'] = telefono?.placa || '';
+            row['Teléfono IP Serial'] = telefono?.serial || '';
+            row['ESTADO (Teléfono IP)'] = '';
+            
+            row['OTRO DISPOSITIVO'] = otro ? `${otro.tipo || ''} ${otro.marca || ''} ${otro.modelo || ''}`.trim() : '';
+            row['Placa (Otro)'] = otro?.placa || '';
+            row['Serial (Otro)'] = otro?.serial || '';
+            row['ESTADO (Otro)'] = '';
+
             return row;
         });
-  
-        return dataToExport;
+
+        return { headers, dataToExport };
     };
   
     const { globalFilter: currentTableFilter, columnFilters: currentColumnFilters } = table.getState();
@@ -661,21 +649,18 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
   
     const handleExportExcel = () => {
       const datos = table.getFilteredRowModel().rows.map(row => row.original);
-      if (datos.length === 0) {
-          const worksheet = XLSX.utils.aoa_to_sheet([allExportHeaders]);
-          const workbook = XLSX.utils.book_new();
-          XLSX.utils.book_append_sheet(workbook, worksheet, "Inventario");
-          XLSX.writeFile(workbook, `inventario_plantilla_${new Date().toISOString().split('T')[0]}.xlsx`);
-          toast({ title: "Plantilla de inventario exportada", description: "El archivo contiene solo las cabeceras.", variant: "default" });
-          return;
-      }
-  
-      const dataToExport = prepareDataForExport(datos);
-  
-      const worksheet = XLSX.utils.json_to_sheet(dataToExport, { header: allExportHeaders });
+      const { headers, dataToExport } = prepareDataForExport(datos);
+      
+      const worksheet = XLSX.utils.json_to_sheet(dataToExport, { header: headers });
       const workbook = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(workbook, worksheet, "Inventario");
-      XLSX.writeFile(workbook, `inventario_export_${new Date().toISOString().split('T')[0]}.xlsx`);
+
+      if (datos.length === 0) {
+        XLSX.writeFile(workbook, `plantilla_inventario_${new Date().toISOString().split('T')[0]}.xlsx`);
+        toast({ title: "Plantilla de inventario exportada", description: "El archivo contiene solo las cabeceras.", variant: "default" });
+      } else {
+        XLSX.writeFile(workbook, `inventario_export_${new Date().toISOString().split('T')[0]}.xlsx`);
+      }
     };
   
     const handleImportClick = () => {
@@ -691,137 +676,135 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     };
   
     const handleCsvFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-      const file = event.target.files?.[0];
-      if (!file) return;
+        const file = event.target.files?.[0];
+        if (!file) return;
+    
+        setImportFileName(file.name);
+        setIsImporting(true);
+        setImportProgress(0);
+        setImportStatusText('Leyendo archivo CSV...');
+    
+        Papa.parse(file, {
+            header: true,
+            skipEmptyLines: true,
+            delimiter: ';',
+            complete: async (results) => {
+                try {
+                    setImportStatusText(`Procesando ${results.data.length} filas...`);
+                    let skippedCount = 0;
+                    const allItemsToUpload: InventarioEquipoData[] = [];
+                    const allDocIds = new Set<string>();
+    
+                    const getVal = (row: any, key: string) => {
+                        const foundKey = Object.keys(row).find(k => k.trim().toLowerCase() === key.toLowerCase());
+                        return foundKey ? row[foundKey]?.trim() : '';
+                    };
   
-      setImportFileName(file.name);
-      setIsImporting(true);
-      setImportProgress(0);
-      setImportStatusText('Leyendo archivo CSV...');
+                    for (const [index, row] of (results.data as any[]).entries()) {
+                        setImportProgress((index / results.data.length) * 50);
+    
+                        let serialPadre = getVal(row, 'serial_no') || getVal(row, 'Service Tag');
+                        let placaPadre = getVal(row, 'Placa de Inventario');
   
-      Papa.parse(file, {
-          header: true,
-          skipEmptyLines: true,
-          delimiter: ';',
-          complete: async (results) => {
-              try {
-                  setImportStatusText(`Procesando ${results.data.length} filas...`);
-                  let skippedCount = 0;
-                  const allItemsToUpload: InventarioEquipoData[] = [];
-                  const allDocIds = new Set<string>();
+                        if (!serialPadre && !placaPadre) {
+                            console.warn(`⚠️ Fila ${index + 2} omitida: Se requiere 'serial_no' o 'Placa de Inventario'.`);
+                            skippedCount++;
+                            continue;
+                        }
+    
+                        const docIdPadre = (placaPadre || serialPadre)!.replace(/[^a-zA-Z0-9-_]/g, '').trim();
+                        if (!docIdPadre || allDocIds.has(docIdPadre)) {
+                            console.warn(`⚠️ Fila ${index + 2} omitida: ID de documento duplicado o inválido: ${docIdPadre}.`);
+                            skippedCount++;
+                            continue;
+                        }
+                        allDocIds.add(docIdPadre);
+    
+                        const dispositivosAdicionales: DispositivoAdicionalData[] = [];
+                        const perifericos = [
+                            { tipo: 'Escáner', nombreKey: 'Escáner', placaKey: 'Escáner placa', serialKey: 'Escáner serial' },
+                            { tipo: 'Impresora', nombreKey: 'Impresora', placaKey: 'Impresora Placa', serialKey: 'Impresora Serial' },
+                            { tipo: 'Monitor', nombreKey: 'Monitor', placaKey: 'Monitor Placa', serialKey: 'Monitor Serial' },
+                            { tipo: 'Teléfono IP', nombreKey: 'Teléfono IP', placaKey: 'Teléfono IP Placa', serialKey: 'Teléfono IP Serial' },
+                            { tipo: 'OTRO DISPOSITIVO', nombreKey: 'OTRO DISPOSITIVO', placaKey: 'Placa (Otro)', serialKey: 'Serial (Otro)' }
+                        ];
   
-                  for (const [index, row] of (results.data as any[]).entries()) {
-                      setImportProgress((index / results.data.length) * 50);
+                        perifericos.forEach(p => {
+                            const nombre = getVal(row, p.nombreKey);
+                            const placa = getVal(row, p.placaKey);
+                            const serial = getVal(row, p.serialKey);
   
-                      const typedRow = row as Record<string, string>;
+                            if(nombre || placa || serial) {
+                                const [marca, ...modeloParts] = nombre.split(' ');
+                                const modelo = modeloParts.join(' ');
+                                dispositivosAdicionales.push({
+                                    tipo: p.tipo === 'OTRO DISPOSITIVO' ? nombre.split(' ')[0] || 'Otro' : p.tipo,
+                                    marca: marca,
+                                    modelo: modelo,
+                                    placa: placa,
+                                    serial: serial
+                                });
+                            }
+                        });
   
-                      let serialPadre = typedRow['No Serial']?.trim();
-                      let placaPadre = typedRow['Placa de Inventario']?.trim();
-  
-                      if (!serialPadre && !placaPadre) {
-                          console.warn(`⚠️ Fila ${index + 2} omitida: Se requiere 'No Serial' o 'Placa de Inventario'.`);
-                          skippedCount++;
-                          continue;
-                      }
-  
-                      const docIdPadre = (placaPadre || serialPadre)!.replace(/[^a-zA-Z0-9-_]/g, '').trim();
-                      if (!docIdPadre || allDocIds.has(docIdPadre)) {
-                          console.warn(`⚠️ Fila ${index + 2} omitida: ID de documento duplicado o inválido.`);
-                          skippedCount++;
-                          continue;
-                      }
-                      allDocIds.add(docIdPadre);
-  
-                      const dataPadre: InventarioEquipoData = {
-                          placa: placaPadre,
-                          serial: serialPadre,
-                          tipo: typedRow['Tipo de Activo']?.trim() || 'Equipo Principal',
-                          nombreEquipo: typedRow['Nombre Equipo']?.trim() || `${typedRow['Tipo de Activo']?.trim()} ${typedRow['Fabricante']?.trim()}`,
-                          marca: typedRow['Fabricante']?.trim(),
-                          modelo: typedRow['Modelo']?.trim(),
-                          usuarioAsignado: typedRow['Usuario']?.trim(),
-                          cedula: typedRow['Cedula']?.trim(),
-                          email: typedRow['Correo Electronico Responsable']?.trim(),
-                          regional: typedRow['Regional']?.trim(),
-                          ubicacion: typedRow['Sede']?.trim(),
-                          area: typedRow['Area']?.trim(),
-                          discoDuro: typedRow['Tamaño de Disco']?.trim(),
-                          processorType: typedRow['Processor Type']?.trim(),
-                          memoria: typedRow['Memoria']?.trim(),
-                          sistemaOperativo: typedRow['Sistema operativo']?.trim(),
-                          estado: 'ASIGNADO',
-                          padreId: null,
-                          createdAt: new Date(),
-                      };
-                      allItemsToUpload.push(dataPadre);
-  
-                      for (const p of perifericosConfig) {
-                           const headers = p.headers as Record<string, keyof DispositivoAdicionalData>;
-                           const serialKey = Object.keys(headers).find(h => h.toLowerCase().includes('serial'))!;
-                           const modeloKey = Object.keys(headers).find(h => h.toLowerCase().includes('modelo') || h === 'Teléfono IP')!;
-                           const marcaKey = Object.keys(headers).find(h => h.toLowerCase().includes('marca'))!;
-                           const placaKey = Object.keys(headers).find(h => h.toLowerCase().includes('placa'))!;
-  
-                           let serialHijo = typedRow[serialKey]?.trim();
-                           let modeloHijo = typedRow[modeloKey]?.trim();
-                           let placaHijo = typedRow[placaKey]?.trim();
-  
-                           if (serialHijo || placaHijo) {
-                              const docIdHijo = (placaHijo || serialHijo)!.replace(/[^a-zA-Z0-9-_]/g, '').trim();
-                              if (!docIdHijo || allDocIds.has(docIdHijo)) continue;
-                              allDocIds.add(docIdHijo);
-  
-                              const dataHijo: InventarioEquipoData = {
-                                  serial: serialHijo,
-                                  placa: placaHijo,
-                                  tipo: p.tipo,
-                                  marca: typedRow[marcaKey]?.trim(),
-                                  modelo: modeloHijo,
-                                  nombreEquipo: `${p.tipo} ${typedRow[marcaKey]?.trim() || ''}`.trim(),
-                                  padreId: docIdPadre,
-                                  estado: 'ASIGNADO',
-                                  usuarioAsignado: dataPadre.usuarioAsignado,
-                                  cedula: dataPadre.cedula,
-                                  email: dataPadre.email,
-                                  regional: dataPadre.regional,
-                                  ubicacion: dataPadre.ubicacion,
-                                  area: dataPadre.area,
-                                  createdAt: new Date(),
-                              };
-                              allItemsToUpload.push(dataHijo);
-                           }
-                      }
-                  }
-  
-                  setImportProgress(50);
-                  setImportStatusText(`Enviando ${allItemsToUpload.length} registros a la base de datos...`);
-  
-                  const result = await importInventarioEquipos(allItemsToUpload);
-  
-                  if (result.success) {
-                      setImportProgress(100);
-                      setImportStatusText('¡Completado!');
-                      toast({ title: "Importación CSV Exitosa", description: `${result.updatedCount || 0} activos procesados. Omitidos: ${result.skippedCount || 0}.` });
-                      await refreshProducts();
-                      table.setPageIndex(0);
-                  } else {
-                      throw new Error(result.error);
-                  }
-  
-              } catch (error: any) {
-                  console.error("Error processing CSV data:", error);
-                  toast({ title: "Error de Procesamiento", description: error.message, variant: "destructive" });
-              } finally {
-                  setTimeout(() => setIsImporting(false), 2000);
-                  if (event.target) event.target.value = '';
-              }
-          },
-          error: (error: Error) => {
-              toast({ title: "Error al leer archivo CSV", description: error.message, variant: "destructive" });
-              setIsImporting(false);
-          }
-      });
-    };
+                        const dataPadre: InventarioEquipoData = {
+                            placa: placaPadre,
+                            serial: serialPadre,
+                            tipo: getVal(row, 'type') || getVal(row, 'hardware'),
+                            nombreEquipo: getVal(row, 'nombre equipo'),
+                            marca: getVal(row, 'manufacturer'),
+                            modelo: '', 
+                            usuarioAsignado: getVal(row, 'Usuario'),
+                            cedula: getVal(row, 'Cédula'),
+                            email: '',
+                            regional: getVal(row, 'customer'),
+                            ubicacion: getVal(row, 'building_id'),
+                            area: getVal(row, 'storage_room'),
+                            discoDuro: '',
+                            processorType: '',
+                            memoria: '',
+                            sistemaOperativo: '',
+                            estado: getVal(row, 'estado'),
+                            padreId: null,
+                            createdAt: new Date(),
+                            fechaCompra: getVal(row, 'Fecha de Compra') ? new Date(getVal(row, 'Fecha de Compra')) : undefined,
+                            fechaGarantia: getVal(row, 'FECHA DE GARIA') ? new Date(getVal(row, 'FECHA DE GARIA')) : undefined,
+                            observaciones: getVal(row, 'notes'),
+                            activoFijo: getVal(row, 'activo fijo'),
+                            dispositivosAdicionales: dispositivosAdicionales
+                        };
+                        allItemsToUpload.push(dataPadre);
+                    }
+    
+                    setImportProgress(50);
+                    setImportStatusText(`Enviando ${allItemsToUpload.length} registros a la base de datos...`);
+    
+                    const result = await importInventarioEquipos(allItemsToUpload);
+    
+                    if (result.success) {
+                        setImportProgress(100);
+                        setImportStatusText('¡Completado!');
+                        toast({ title: "Importación CSV Exitosa", description: `${result.updatedCount || 0} activos procesados. Omitidos: ${skippedCount}.` });
+                        await refreshProducts();
+                        table.setPageIndex(0);
+                    } else {
+                        throw new Error(result.error);
+                    }
+    
+                } catch (error: any) {
+                    console.error("Error processing CSV data:", error);
+                    toast({ title: "Error de Procesamiento", description: error.message, variant: "destructive" });
+                } finally {
+                    setTimeout(() => setIsImporting(false), 2000);
+                    if (event.target) event.target.value = '';
+                }
+            },
+            error: (error: Error) => {
+                toast({ title: "Error al leer archivo CSV", description: error.message, variant: "destructive" });
+                setIsImporting(false);
+            }
+        });
+      };
   
     const handleJsonFileChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
       const file = event.target.files?.[0];
@@ -1133,3 +1116,5 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
         </div>
     );
 }
+
+    
