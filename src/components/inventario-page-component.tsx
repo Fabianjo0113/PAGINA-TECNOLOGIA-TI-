@@ -503,9 +503,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
   
     const prepareDataForExport = (data: (InventarioEquipoData & { id: string })[]) => {
         const headers = [
-            'nombre equipo', 'activo fijo', 'serial_no', 'hardware', 'estado', 'manufacturer', 'in_service', 'type',
-            'physicalsubtype', 'service_level', 'notes', 'Usuario', 'Cédula', 'customer', 'building_id', 'storage_room',
-            'Service Tag', 'Precio de Compra', 'Fecha de Compra', 'FECHA DE GARIA',
+            'nombre equipo', 'activo fijo', 'serial_no', 'hardware', 'estado', 'manufacturer', 'in_service', 'type', 'physicalsubtype', 'service_level', 'notes', 'Usuario', 'Cédula', 'customer', 'building_id', 'storage_room', 'Service Tag', 'Precio de Compra', 'Fecha de Compra', 'FECHA DE GARIA',
             'Escáner', 'Escáner placa', 'Escáner serial', 'ESTADO',
             'Impresora', 'Impresora Placa', 'Impresora Serial', 'ESTADO',
             'Monitor', 'Monitor Placa', 'Monitor Serial', 'ESTADO',
@@ -898,7 +896,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     }, [refreshProducts, handleOpenModal]);
   
     return (
-      <div className="flex h-full overflow-hidden">
+      <div className="flex h-full">
           <div className={cn("flex-grow p-6 overflow-y-auto transition-all duration-300 ease-in-out", selectedItem ? "pr-0" : "pr-6")}>
             <PageHeader
                 title={t(pageTitle || 'general_inventory_title' as any)}
@@ -1033,7 +1031,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                               </div>
                            </div>
                         <CardContent className="p-0">
-                          <div className="table-responsive">
+                          <div className="overflow-auto max-h-[70vh]">
                               <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
                                   <Table className="text-xs">
                                       <TableHeader className="sticky top-0 bg-background z-10">
@@ -1131,3 +1129,4 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     );
 }
 
+    
