@@ -918,6 +918,43 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                 description={t(pageDescription || 'general_inventory_description' as any)}
             >
               <div className="flex items-center gap-2">
+                  <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                          <Button variant="outline" size="sm">
+                              <FileUp className="mr-2 h-4 w-4" />
+                              {t('import')}
+                          </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent>
+                          <DropdownMenuItem onSelect={handleCsvImportClick}>
+                              {t('import_from_csv')}
+                          </DropdownMenuItem>
+                          <DropdownMenuItem onSelect={handleJsonImportClick}>
+                              {t('import_from_json')}
+                          </DropdownMenuItem>
+                      </DropdownMenuContent>
+                  </DropdownMenu>
+                  
+                  <input
+                    type="file"
+                    ref={csvFileInputRef}
+                    onChange={handleCsvFileChange}
+                    className="hidden"
+                    accept=".csv"
+                  />
+                  <input
+                    type="file"
+                    ref={jsonFileInputRef}
+                    onChange={handleJsonFileChange}
+                    className="hidden"
+                    accept=".json"
+                  />
+
+                  <Button variant="outline" size="sm" onClick={handleExportExcel}>
+                      <FileDown className="mr-2 h-4 w-4" />
+                      {t('export_excel')}
+                  </Button>
+                  
                   <Button size="sm" onClick={() => openNewModal()}>
                       <PlusCircle className="mr-2 h-4 w-4"/>
                       {t('new_equipment')}
