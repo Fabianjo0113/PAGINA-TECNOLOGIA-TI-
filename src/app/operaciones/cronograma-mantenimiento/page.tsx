@@ -8,14 +8,15 @@ import {
     updateMantenimientoProgramado,
     saveMaintenanceVisit,
     deleteMaintenanceVisit,
-    checkOverdueMaintenance
+    checkOverdueMaintenance,
+    generateOverdueMaintenanceTasks
 } from '@/lib/actions/maintenance-schedule';
 import { getActas, saveActa } from '@/lib/actions/actas';
 import type { InventarioEquipoData, MantenimientoProgramadoData, ActaData, SedeData } from '@/lib/schema';
 import { useInventory } from '@/contexts/inventory-context';
 import { PageHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
-import { PlusCircle, Loader2, Calendar, AlertTriangle } from 'lucide-react';
+import { PlusCircle, Loader2, Calendar, AlertTriangle, Bot } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogClose } from '@/components/ui/dialog';
 import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/hooks/use-auth';
@@ -58,9 +59,11 @@ interface MaintenanceScheduleProps {
   overdueItems: string[];
   scheduledVisits: (MantenimientoProgramadoData & { id: string })[];
   loadingSchedule: boolean;
+  onGenerateTasks: () => void;
+  isGeneratingTasks: boolean;
 }
 
-const MaintenanceSchedule = ({ equipos, onSedeClick, onVisitClick, panicMode, overdueItems, scheduledVisits, loadingSchedule }: MaintenanceScheduleProps) => {
+const MaintenanceSchedule = ({ equipos, onSedeClick, onVisitClick, panicMode, overdueItems, scheduledVisits, loadingSchedule, onGenerateTasks, isGeneratingTasks }: MaintenanceScheduleProps) => {
   const [currentDate, setCurrentDate] = useState(new Date());
 
   const start = startOfWeek(startOfMonth(currentDate), { weekStartsOn: 1 });
@@ -180,6 +183,14 @@ const MaintenanceSchedule = ({ equipos, onSedeClick, onVisitClick, panicMode, ov
                         )) : <p className="text-sm text-muted-foreground text-center py-4">¡Todo al día! No hay equipos con mantenimiento vencido.</p>}
                     </div>
                 </CardContent>
+                {overdueItems.length > 0 && (
+                    <CardFooter>
+                        <Button className="w-full" onClick={onGenerateTasks} disabled={isGeneratingTasks}>
+                            {isGeneratingTasks ? <Loader2 className="mr-2 h-4 w-4 animate-spin"/> : <Bot className="mr-2 h-4 w-4" />}
+                            {isGeneratingTasks ? 'Generando Tareas...' : 'Generar Tareas con IA'}
+                        </Button>
+                    </CardFooter>
+                )}
             </Card>
         </div>
     </div>
@@ -224,15 +235,26 @@ const MaintenanceReportTable = ({ equipos, sedes, actas, loading }: { equipos: (
     }, [sedes, equipos, actas, selectedYear, loading]);
 
     const dataByRegional = useMemo(() => {
-        return processedData.reduce((acc, row) => {
-            const regional = row.dependencia || 'Sin Regional';
-            if (!acc[regional]) {
-                acc[regional] = [];
+        const regionalMap: Record<string, typeof processedData> = {};
+
+        // Initialize all regionals from the 'sedes' list
+        sedes.forEach(sede => {
+            if (sede.regional && !regionalMap[sede.regional]) {
+                regionalMap[sede.regional] = [];
             }
-            acc[regional].push(row);
-            return acc;
-        }, {} as Record<string, typeof processedData>);
-    }, [processedData]);
+        });
+        
+        // Populate with data
+        processedData.forEach(row => {
+            const regional = row.dependencia || 'Sin Regional';
+            if (!regionalMap[regional]) {
+                regionalMap[regional] = [];
+            }
+            regionalMap[regional].push(row);
+        });
+
+        return regionalMap;
+    }, [processedData, sedes]);
 
     const regionalSummary = useMemo(() => {
         return Object.entries(dataByRegional).map(([regional, sedesInRegional]) => {
@@ -398,7 +420,7 @@ const MaintenanceReportTable = ({ equipos, sedes, actas, loading }: { equipos: (
     );
 };
 
-const ScheduleVisitForm = ({ onSuccess, onCancel }: { onSuccess: (newVisit: MantenimientoProgramadoData & { id: string }) => void; onCancel: () => void; }) => {
+const ScheduleVisitForm = ({ onSuccess, onCancel }: { onSuccess: () => void; onCancel: () => void; }) => {
   const { toast } = useToast();
   const [isSaving, setIsSaving] = useState(false);
   const { sedes, equipos } = useInventory();
@@ -451,9 +473,9 @@ const ScheduleVisitForm = ({ onSuccess, onCancel }: { onSuccess: (newVisit: Mant
         setIsSaving(true);
         const result = await saveMaintenanceVisit(data);
         setIsSaving(false);
-        if (result.success && result.newVisit) {
+        if (result.success && result.id) {
             toast({ title: 'Visita Programada', description: 'La visita se ha añadido al cronograma.' });
-            onSuccess(result.newVisit);
+            onSuccess();
         } else {
             toast({ title: 'Error', description: result.error, variant: 'destructive' });
         }
@@ -620,8 +642,10 @@ function CronogramaMantenimientoPageComponent() {
     const [isSavingActa, setIsSavingActa] = useState(false);
 
     const [isScheduleModalOpen, setIsScheduleModalOpen] = useState(false);
+    const [isGeneratingTasks, setIsGeneratingTasks] = useState(false);
 
     const fetchData = useCallback(async () => {
+        setLoading(true);
         try {
             await fetchAllData();
             const [actasData, visitsData, overdueResult] = await Promise.all([
@@ -637,17 +661,18 @@ function CronogramaMantenimientoPageComponent() {
         } catch (error) {
             toast({ title: 'Error', description: 'No se pudieron cargar todos los datos del cronograma.', variant: 'destructive'});
         } finally {
-            if (loading) setLoading(false);
+            setLoading(false);
         }
-    }, [toast, fetchAllData, loading]);
+    }, [toast, fetchAllData]);
 
     useEffect(() => {
         fetchData(); 
-    }, []);
+    }, [fetchData]);
 
-    const handleSaveSuccess = async (newVisit: MantenimientoProgramadoData & { id: string }) => {
-        setScheduledVisits(prev => [...prev, newVisit]);
+    const handleSaveSuccess = async () => {
         setIsScheduleModalOpen(false);
+        toast({ title: 'Actualizando calendario...' });
+        await fetchData(); // Refetch all data to ensure calendar is up-to-date
     };
 
     const handleDeleteVisit = async () => {
@@ -655,8 +680,8 @@ function CronogramaMantenimientoPageComponent() {
         const result = await deleteMaintenanceVisit(managingVisit.id);
         if (result.success) {
             toast({ title: 'Visita Eliminada', description: 'La visita ha sido eliminada del cronograma.' });
-            setScheduledVisits(prev => prev.filter(v => v.id !== managingVisit.id));
             setManagingVisit(null);
+            await fetchData();
         } else {
             toast({ title: 'Error', description: result.error, variant: 'destructive' });
         }
@@ -710,6 +735,25 @@ function CronogramaMantenimientoPageComponent() {
         setManagingVisit(visit);
     };
     
+    const handleGenerateOverdueTasks = async () => {
+        if (!user) {
+            toast({ title: 'Error', description: 'Debes iniciar sesión.', variant: 'destructive'});
+            return;
+        }
+        setIsGeneratingTasks(true);
+        toast({ title: 'Iniciando proceso...', description: 'La IA está generando y asignando tareas para los mantenimientos vencidos.'});
+        
+        const result = await generateOverdueMaintenanceTasks(user.uid);
+
+        if (result.success) {
+            toast({ title: '¡Éxito!', description: `${result.count} tareas de mantenimiento fueron creadas y asignadas automáticamente.`});
+            await fetchData(); // Refresh the data to clear the overdue list
+        } else {
+            toast({ title: 'Error', description: result.error || 'No se pudieron generar las tareas.', variant: 'destructive'});
+        }
+        setIsGeneratingTasks(false);
+    }
+    
     const combinedLoading = loading || inventoryLoading;
 
     if (combinedLoading) {
@@ -734,6 +778,8 @@ function CronogramaMantenimientoPageComponent() {
                     overdueItems={overdueMaintenance.map(item => item.id)}
                     scheduledVisits={scheduledVisits}
                     loadingSchedule={loading}
+                    onGenerateTasks={handleGenerateOverdueTasks}
+                    isGeneratingTasks={isGeneratingTasks}
                 />
                 
                 <div className="mt-6">
@@ -784,3 +830,4 @@ export default function CronogramaMantenimientoPage() {
         </Suspense>
     );
 }
+
