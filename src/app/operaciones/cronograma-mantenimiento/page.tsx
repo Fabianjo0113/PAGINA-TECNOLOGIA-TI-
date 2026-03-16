@@ -6,10 +6,10 @@ import React, { useState, useEffect, useMemo, useCallback, useRef, Suspense } fr
 import {
     getMantenimientosProgramados,
     updateMantenimientoProgramado,
-    saveMaintenanceVisit,
-    deleteMaintenanceVisit,
+    saveMantenimientosBatch,
     checkOverdueMaintenance,
-    generateOverdueMaintenanceTasks
+    saveMaintenanceVisit,
+    deleteMaintenanceVisit
 } from '@/lib/actions/maintenance-schedule';
 import { getActas, saveActa } from '@/lib/actions/actas';
 import type { InventarioEquipoData, MantenimientoProgramadoData, ActaData, SedeData } from '@/lib/schema';
@@ -509,7 +509,7 @@ const MaintenanceReportTable = ({ equipos, actas, loading }: { equipos: (Inventa
     );
 };
 
-const ScheduleVisitForm = ({ onSuccess, onCancel, initialDate }: { onSuccess: () => void; onCancel: () => void; initialDate?: Date }) => {
+const ScheduleVisitForm = ({ onSuccess, onCancel, initialDate }: { onSuccess: (newVisit: MantenimientoProgramadoData & { id: string }) => void; onCancel: () => void; initialDate?: Date }) => {
   const { toast } = useToast();
   const [isSaving, setIsSaving] = useState(false);
   const { sedes, equipos } = useInventory();
@@ -569,8 +569,8 @@ const ScheduleVisitForm = ({ onSuccess, onCancel, initialDate }: { onSuccess: ()
         setIsSaving(true);
         const result = await saveMaintenanceVisit(data);
         setIsSaving(false);
-        if (result.success && result.id) {
-            onSuccess();
+        if (result.success && result.newVisit) {
+            onSuccess(result.newVisit);
         } else {
             toast({ title: 'Error', description: result.error, variant: 'destructive' });
         }
@@ -814,11 +814,11 @@ function CronogramaMantenimientoPageComponent() {
         return [...scheduled, ...filteredImplicit];
     }, [scheduledVisits, implicitVisits]);
 
-    const handleSaveSuccess = useCallback(() => {
+    const handleSaveSuccess = useCallback((newVisit: MantenimientoProgramadoData & { id: string }) => {
         setIsScheduleModalOpen(false);
-        toast({ title: 'Calendario Actualizado', description: 'Sincronizando los últimos cambios.' });
-        router.refresh();
-    }, [router, toast]);
+        toast({ title: 'Visita Programada', description: 'El calendario se ha actualizado con el nuevo evento.' });
+        setScheduledVisits(prev => [...prev, newVisit]);
+    }, [toast]);
 
     const handleDeleteVisit = async () => {
         if (!managingVisit || managingVisit.isImplicit) return;
@@ -830,7 +830,7 @@ function CronogramaMantenimientoPageComponent() {
         
         if (result.success) {
              toast({ title: 'Visita Eliminada', description: 'Actualizando calendario...' });
-             router.refresh();
+             await fetchData();
         } else {
              toast({ title: 'Error al eliminar', description: result.error, variant: 'destructive' });
         }
@@ -870,7 +870,7 @@ function CronogramaMantenimientoPageComponent() {
         if(result.id) {
             toast({ title: `Acta ${status === 'Borrador' ? 'guardada como borrador' : 'finalizada'}`, description: 'El acta se ha creado exitosamente.' });
             setIsActaFormOpen(false);
-            router.refresh();
+            await fetchData();
         } else {
             toast({ title: "Error", description: result.error || 'No se pudo guardar el acta.', variant: 'destructive' });
         }
@@ -896,7 +896,7 @@ function CronogramaMantenimientoPageComponent() {
 
         if (result.success) {
             toast({ title: '¡Éxito!', description: `${result.count} tareas de mantenimiento fueron creadas y asignadas automáticamente.`});
-            router.refresh();
+            await fetchData();
         } else {
             toast({ title: 'Error', description: result.error || 'No se pudieron generar las tareas.', variant: 'destructive'});
         }

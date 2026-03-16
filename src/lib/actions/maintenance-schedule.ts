@@ -93,7 +93,7 @@ export async function saveMantenimientosBatch(tasks: Omit<MantenimientoProgramad
  * @param {Omit<MantenimientoProgramadoData, 'id' | 'createdAt'>} task - The task object to be saved.
  * @returns {Promise<{ success: boolean; error?: string; id?: string; newVisit?: MantenimientoProgramadoData & { id: string } }>} An object indicating success and the new document ID, or an error.
  */
-export async function saveMaintenanceVisit(task: Omit<MantenimientoProgramadoData, 'id' | 'createdAt'>): Promise<{ success: boolean; error?: string; id?: string }> {
+export async function saveMaintenanceVisit(task: Omit<MantenimientoProgramadoData, 'id' | 'createdAt'>): Promise<{ success: boolean; error?: string; id?: string; newVisit?: (MantenimientoProgramadoData & { id: string }) }> {
     const validation = SaveMantenimientoProgramadoSchema.safeParse(task);
     if (!validation.success) {
         return { success: false, error: "Validation failed" };
@@ -110,7 +110,15 @@ export async function saveMaintenanceVisit(task: Omit<MantenimientoProgramadoDat
         
         revalidatePath('/operaciones/cronograma-mantenimiento');
         
-        return { success: true, id: docRef.id };
+        const newVisit = {
+            id: docRef.id,
+            ...validation.data,
+            createdAt: toISOStringOrNull(payload.createdAt),
+            startDate: toISOStringOrNull(payload.startDate),
+            endDate: toISOStringOrNull(payload.endDate),
+        } as MantenimientoProgramadoData & { id: string };
+
+        return { success: true, id: docRef.id, newVisit: newVisit };
     } catch (error: any) {
         console.error("Error saving scheduled maintenance:", error);
         return { success: false, error: error.message };
