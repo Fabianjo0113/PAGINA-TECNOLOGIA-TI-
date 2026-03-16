@@ -21,7 +21,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, Di
 import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/hooks/use-auth';
 import { Card, CardHeader, CardTitle, CardContent, CardDescription, CardFooter } from '@/components/ui/card';
-import { format, addMonths, subMonths, startOfWeek, endOfWeek, startOfMonth, endOfMonth, eachDayOfInterval, isSameMonth, isSameDay, isWithinInterval, startOfDay, getDay, isPast, isValid } from 'date-fns';
+import { format, addMonths, subMonths, startOfWeek, endOfWeek, startOfMonth, endOfMonth, eachDayOfInterval, isSameMonth, isSameDay, isWithinInterval, startOfDay, getDay, isPast, isValid, addDays } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { cn } from '@/lib/utils';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
@@ -156,9 +156,16 @@ const MaintenanceSchedule = ({ equipos, onSedeClick, onVisitClick, panicMode, ov
                                 const isTodayFlag = isSameDay(day, new Date());
                                 
                                 const dayVisits = allVisits.filter(v => {
-                                    if (!v.startDate) return false;
+                                    if (!v.startDate || !isValid(new Date(v.startDate as string))) return false;
+                                    
                                     const eventStart = startOfDay(new Date(v.startDate as string));
-                                    const eventEnd = v.endDate ? startOfDay(new Date(v.endDate as string)) : eventStart;
+                                    
+                                    const eventEnd = v.endDate && isValid(new Date(v.endDate as string))
+                                        ? startOfDay(new Date(v.endDate as string))
+                                        : eventStart;
+
+                                    if (!isValid(eventStart) || !isValid(eventEnd)) return false;
+                                    
                                     const currentDay = startOfDay(day);
                                     return isWithinInterval(currentDay, { start: eventStart, end: eventEnd });
                                 });
