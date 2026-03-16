@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { type ReactNode, Suspense } from 'react';
@@ -10,11 +11,12 @@ import { TooltipProvider } from '@/components/ui/tooltip';
 import { LanguageProvider } from '@/context/language-context';
 import { ElabInventoryProvider } from '@/hooks/use-elab-inventory';
 import { InventoryProvider } from '@/contexts/inventory-context';
+import { Loader } from './loader';
 
 
 export function ClientProviders({ children }: { children: ReactNode }) {
     return (
-        <Suspense>
+        <Suspense fallback={<Loader />}>
             <ThemeProvider
                 attribute="class"
                 defaultTheme="system"
