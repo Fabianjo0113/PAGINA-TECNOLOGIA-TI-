@@ -121,7 +121,7 @@ const MaintenanceSchedule = ({ equipos, onSedeClick, onVisitClick, panicMode, ov
                                 const isCurrentMonth = isSameMonth(day, currentDate);
                                 const isTodayFlag = isSameDay(day, new Date());
                                 
-                                const dayVisits = (scheduledVisits || []).filter(v => {
+                                const dayVisits = scheduledVisits.filter(v => {
                                     if (!v.startDate) return false;
                                     const eventStart = startOfDay(new Date(v.startDate as string));
                                     const eventEnd = v.endDate ? startOfDay(new Date(v.endDate as string)) : eventStart;
@@ -244,18 +244,37 @@ const MaintenanceReportTable = ({ equipos, actas, loading }: { equipos: (Inventa
         }).sort((a,b) => a.sede.localeCompare(b.sede));
     }, [equipos, actas, selectedYear, loading]);
 
-    const dataByRegional = useMemo(() => {
-        const regionalMap: Record<string, typeof processedData> = {};
-        
-        processedData.forEach(row => {
-            const regional = row.dependencia || 'Sin Regional';
-            if (!regionalMap[regional]) {
-                regionalMap[regional] = [];
-            }
-            regionalMap[regional].push(row);
-        });
+    const normalizeRegionalName = (name?: string | null): string => {
+        if (!name) return 'Sin Regional';
+        return name
+            .trim()
+            .toUpperCase()
+            .normalize("NFD")
+            .replace(/[\u0300-\u036f]/g, "") // Remove accents
+            .replace(/^REGIONAL\s+/, ''); // Remove "REGIONAL " prefix
+    };
 
-        return regionalMap;
+    const dataByRegional = useMemo(() => {
+        const regionalMap: Record<string, { displayName: string; items: typeof processedData }> = {};
+
+        processedData.forEach(row => {
+            const originalName = row.dependencia || 'Sin Regional';
+            const normalizedKey = normalizeRegionalName(originalName);
+
+            if (!regionalMap[normalizedKey]) {
+                regionalMap[normalizedKey] = { displayName: originalName, items: [] };
+            }
+            regionalMap[normalizedKey].items.push(row);
+        });
+        
+        const finalGrouped: Record<string, typeof processedData> = {};
+        for (const key in regionalMap) {
+            if (regionalMap[key].items.length > 0) {
+                 finalGrouped[regionalMap[key].displayName] = regionalMap[key].items;
+            }
+        }
+
+        return finalGrouped;
     }, [processedData]);
 
     const regionalSummary = useMemo(() => {
@@ -636,7 +655,7 @@ function CronogramaMantenimientoPageComponent() {
     const [actas, setActas] = useState<ActaData[]>([]);
     const [scheduledVisits, setScheduledVisits] = useState<(MantenimientoProgramadoData & { id: string })[]>([]);
     const [overdueMaintenance, setOverdueMaintenance] = useState<(InventarioEquipoData & { id: string })[]>([]);
-    const [loading, setLoading] = useState(true);
+    const [loadingData, setLoadingData] = useState(true);
     const [managingVisit, setManagingVisit] = useState<(MantenimientoProgramadoData & { id: string }) | null>(null);
     
     const [isActaFormOpen, setIsActaFormOpen] = useState(false);
@@ -647,7 +666,7 @@ function CronogramaMantenimientoPageComponent() {
     const [isGeneratingTasks, setIsGeneratingTasks] = useState(false);
     
     const fetchData = useCallback(async () => {
-        setLoading(true);
+        setLoadingData(true);
         try {
             await fetchAllData();
             const [actasData, visitsData, overdueResult] = await Promise.all([
@@ -663,7 +682,7 @@ function CronogramaMantenimientoPageComponent() {
         } catch (error) {
             toast({ title: 'Error', description: 'No se pudieron cargar todos los datos del cronograma.', variant: 'destructive'});
         } finally {
-            setLoading(false);
+            setLoadingData(false);
         }
     }, [toast, fetchAllData]);
 
@@ -671,11 +690,10 @@ function CronogramaMantenimientoPageComponent() {
         fetchData(); 
     }, [fetchData]);
 
-    const handleSaveSuccess = async (newVisit: MantenimientoProgramadoData & { id: string }) => {
-        setScheduledVisits(prev => [...prev, newVisit]);
+    const handleSaveSuccess = useCallback(async () => {
         setIsScheduleModalOpen(false);
         await fetchData(); // Force re-fetch after add
-    };
+    }, [fetchData]);
 
     const handleDeleteVisit = async () => {
         if (!managingVisit) return;
@@ -760,9 +778,9 @@ function CronogramaMantenimientoPageComponent() {
         setIsGeneratingTasks(false);
     }
     
-    const combinedLoading = loading || inventoryLoading;
+    const combinedLoading = loadingData || inventoryLoading;
 
-    if (combinedLoading) {
+    if (combinedLoading && !scheduledVisits.length) {
         return <ReporteMantenimientoLoading />;
     }
 
@@ -783,7 +801,7 @@ function CronogramaMantenimientoPageComponent() {
                     panicMode={overdueMaintenance.length > 0}
                     overdueItems={overdueMaintenance.map(item => item.id)}
                     scheduledVisits={scheduledVisits}
-                    loadingSchedule={loading}
+                    loadingSchedule={loadingData}
                     onGenerateTasks={handleGenerateOverdueTasks}
                     isGeneratingTasks={isGeneratingTasks}
                 />
@@ -791,7 +809,6 @@ function CronogramaMantenimientoPageComponent() {
                 <div className="mt-6">
                     <MaintenanceReportTable 
                         equipos={equipos} 
-                        sedes={sedes} 
                         actas={actas} 
                         loading={combinedLoading} 
                     />
@@ -836,6 +853,7 @@ export default function CronogramaMantenimientoPage() {
         </Suspense>
     );
 }
+
 
 
 
