@@ -1099,7 +1099,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
           {/* Overlay for closing the side panel */}
           <div
             className={cn(
-                "fixed inset-0 z-40 bg-background/20 backdrop-blur-sm",
+                "fixed inset-0 z-40",
                 selectedItem ? "opacity-100" : "opacity-0 pointer-events-none"
             )}
             onClick={() => setSelectedItem(null)}
@@ -1149,3 +1149,4 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
         </div>
     );
 }
+
