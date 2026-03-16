@@ -206,7 +206,7 @@ const MaintenanceReportTable = ({ equipos, sedes, actas, loading }: { equipos: (
         const actasForYear = actas.filter(a => a.fechaMantenimiento && new Date(a.fechaMantenimiento as string).getFullYear() === selectedYear);
         const equiposPorSede = new Map<string, number>();
         equipos.forEach(eq => {
-            if (eq.ubicacion && eq.tipo && ['LAPTOP', 'ESCRITORIO', 'TODO EN UNO'].includes(eq.tipo.toUpperCase())) {
+            if (eq.ubicacion) {
                 equiposPorSede.set(eq.ubicacion, (equiposPorSede.get(eq.ubicacion) || 0) + 1);
             }
         });
