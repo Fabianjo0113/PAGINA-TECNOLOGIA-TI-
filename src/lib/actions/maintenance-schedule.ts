@@ -108,15 +108,7 @@ export async function saveMaintenanceVisit(task: Omit<MantenimientoProgramadoDat
 
         const docRef = await addDoc(collection(db, 'maintenanceVisits'), payload);
         
-        const newVisitForClient: MantenimientoProgramadoData & { id: string } = {
-            ...validation.data,
-            id: docRef.id,
-            createdAt: payload.createdAt.toDate().toISOString(),
-            startDate: payload.startDate ? payload.startDate.toDate().toISOString() : undefined,
-            endDate: payload.endDate ? payload.endDate.toDate().toISOString() : undefined,
-        }
-
-        return { success: true, id: docRef.id, newVisit: newVisitForClient };
+        return { success: true, id: docRef.id };
     } catch (error: any) {
         console.error("Error saving scheduled maintenance:", error);
         return { success: false, error: error.message };
