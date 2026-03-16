@@ -770,31 +770,31 @@ function CronogramaMantenimientoPageComponent() {
     }, [fetchData]);
     
     const implicitVisits = useMemo(() => {
-      if (!overdueMaintenance || !equipos) return [];
-      return (overdueMaintenance || []).map(equipo => {
-          if (!equipo) return null;
-
-          const lastMaintenance = equipo.ultimoEscaneo || equipo.createdAt;
-          if (!lastMaintenance) return null;
-          
-          const lastMaintenanceDate = new Date(lastMaintenance as string);
-          if (!isValid(lastMaintenanceDate)) return null;
-          
-          let nextDueDate = addMonths(lastMaintenanceDate, 6);
-          if (getDay(nextDueDate) === 6) nextDueDate = addDays(nextDueDate, 2);
-          if (getDay(nextDueDate) === 0) nextDueDate = addDays(nextDueDate, 1);
-
-          return {
-              id: `implicit-${equipo.id}`,
-              title: `${equipo.nombreEquipo}`,
-              startDate: nextDueDate.toISOString(),
-              endDate: nextDueDate.toISOString(),
-              status: 'Vencido',
-              municipio: equipo.ubicacion,
-              equipmentIds: [equipo.id],
-              isImplicit: true,
-          };
-      }).filter((v): v is MantenimientoProgramadoData & { id: string, isImplicit?: boolean } => v !== null);
+        if (!overdueMaintenance || !equipos || !Array.isArray(overdueMaintenance) || !Array.isArray(equipos)) return [];
+        return overdueMaintenance.map(equipo => {
+            if (!equipo) return null;
+    
+            const lastMaintenance = equipo.ultimoEscaneo || equipo.createdAt;
+            if (!lastMaintenance) return null;
+            
+            const lastMaintenanceDate = new Date(lastMaintenance as string);
+            if (!isValid(lastMaintenanceDate)) return null;
+            
+            let nextDueDate = addMonths(lastMaintenanceDate, 6);
+            if (getDay(nextDueDate) === 6) nextDueDate = addDays(nextDueDate, 2); // if Saturday, move to Monday
+            if (getDay(nextDueDate) === 0) nextDueDate = addDays(nextDueDate, 1); // if Sunday, move to Monday
+    
+            return {
+                id: `implicit-${equipo.id}`,
+                title: `${equipo.nombreEquipo}`,
+                startDate: nextDueDate.toISOString(),
+                endDate: nextDueDate.toISOString(),
+                status: 'Vencido',
+                municipio: equipo.ubicacion,
+                equipmentIds: [equipo.id],
+                isImplicit: true,
+            };
+        }).filter((v): v is MantenimientoProgramadoData & { id: string, isImplicit?: boolean } => v !== null);
     }, [overdueMaintenance, equipos]);
 
     const allVisits = useMemo(() => {
@@ -817,9 +817,8 @@ function CronogramaMantenimientoPageComponent() {
     const handleSaveSuccess = useCallback(() => {
         setIsScheduleModalOpen(false);
         toast({ title: 'Calendario Actualizado', description: 'Sincronizando los últimos cambios.' });
-        router.refresh();
         fetchData();
-    }, [fetchData, toast, router]);
+    }, [fetchData, toast]);
 
     const handleDeleteVisit = async () => {
         if (!managingVisit || managingVisit.isImplicit) return;
@@ -1040,4 +1039,3 @@ export default function CronogramaMantenimientoPage() {
         </Suspense>
     );
 }
-
