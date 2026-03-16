@@ -95,9 +95,18 @@ const MaintenanceSchedule = ({ equipos, onSedeClick, onVisitClick, panicMode, ov
   }, [overdueItems, equipos]);
 
   const allVisits = useMemo(() => {
-      const explicitVisitEquipmentIds = new Set((scheduledVisits || []).flatMap(v => v.equipmentIds || []));
-      const filteredImplicit = implicitVisits.filter(v => !explicitVisitEquipmentIds.has(v.equipmentIds?.[0] || ''));
-      return [...(scheduledVisits || []), ...filteredImplicit];
+      const scheduled = scheduledVisits || [];
+      const implicit = implicitVisits || [];
+      
+      const explicitVisitEquipmentIds = new Set(
+          scheduled.flatMap(v => v?.equipmentIds || [])
+      );
+      
+      const filteredImplicit = implicit.filter(v => 
+          v && !explicitVisitEquipmentIds.has(v.equipmentIds?.[0] || '')
+      );
+      
+      return [...scheduled, ...filteredImplicit];
   }, [scheduledVisits, implicitVisits]);
 
   const start = startOfWeek(startOfMonth(currentDate), { weekStartsOn: 1 });
@@ -155,8 +164,8 @@ const MaintenanceSchedule = ({ equipos, onSedeClick, onVisitClick, panicMode, ov
                                 const isCurrentMonth = isSameMonth(day, currentDate);
                                 const isTodayFlag = isSameDay(day, new Date());
                                 
-                                const dayVisits = allVisits.filter(v => {
-                                    if (!v.startDate || !isValid(new Date(v.startDate as string))) return false;
+                                const dayVisits = (allVisits || []).filter(v => {
+                                    if (!v || !v.startDate || !isValid(new Date(v.startDate as string))) return false;
                                     
                                     const eventStart = startOfDay(new Date(v.startDate as string));
                                     
@@ -901,3 +910,4 @@ export default function CronogramaMantenimientoPage() {
         </Suspense>
     );
 }
+
