@@ -117,16 +117,16 @@ const MaintenanceSchedule = ({ equipos, onSedeClick, onVisitClick, panicMode, ov
                                     {day}
                                 </div>
                             ))}
-                            {(scheduledVisits || []).filter(v => v).map(day => {
-                                const isCurrentMonth = isSameMonth(new Date(day.startDate!), currentDate);
-                                const isTodayFlag = isSameDay(new Date(day.startDate!), new Date());
+                            {days.map(day => {
+                                const isCurrentMonth = isSameMonth(day, currentDate);
+                                const isTodayFlag = isSameDay(day, new Date());
                                 
                                 const dayVisits = (scheduledVisits || []).filter(v => {
                                     if (!v.startDate) return false;
                                     const eventStart = startOfDay(new Date(v.startDate as string));
                                     const eventEnd = v.endDate ? startOfDay(new Date(v.endDate as string)) : eventStart;
-                                    const currentDay = startOfDay(new Date(day.startDate!));
-                                    return currentDay >= eventStart && currentDay <= eventEnd;
+                                    const currentDay = startOfDay(day);
+                                    return isWithinInterval(currentDay, { start: eventStart, end: eventEnd });
                                 });
                                 
                                 const visitStatusStyle = {
@@ -139,7 +139,7 @@ const MaintenanceSchedule = ({ equipos, onSedeClick, onVisitClick, panicMode, ov
                                 return (
                                     <div key={day.toString()} className={cn("h-24 border-b border-r p-1 flex flex-col gap-1 overflow-y-auto text-xs", !isCurrentMonth && "bg-gray-50 text-muted-foreground")}>
                                         <span className={cn("font-medium", isTodayFlag && "bg-primary text-primary-foreground rounded-full w-5 h-5 flex items-center justify-center")}>
-                                            {format(new Date(day.startDate!), 'd')}
+                                            {format(day, 'd')}
                                         </span>
                                         <div className="space-y-1">
                                             {dayVisits.map(visit => {
@@ -834,5 +834,6 @@ export default function CronogramaMantenimientoPage() {
         </Suspense>
     );
 }
+
 
 
