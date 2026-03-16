@@ -83,7 +83,7 @@ import { DataTableViewOptions } from '@/components/ui/data-table-view-options';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { InventarioForm } from '@/components/inventario-form';
 import { EquipoCard } from '@/components/equipo-card';
-import { format, differenceInDays, isValid, addMonths, startOfWeek, endOfWeek, startOfMonth, endOfMonth, eachDayOfInterval, isSameMonth, isSameDay, isWithinInterval, startOfDay } from 'date-fns';
+import { format, differenceInDays, isValid, addMonths, startOfWeek, endOfWeek, startOfMonth, endOfMonth, eachDayOfInterval, isSameMonth, isSameDay } from 'date-fns';
 import { jsPDF } from 'jspdf';
 import 'jspdf-autotable';
 import type { UserOptions } from 'jspdf-autotable';
@@ -918,6 +918,12 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                 description={t(pageDescription || 'general_inventory_description' as any)}
             >
               <div className="flex items-center gap-2">
+                  <Button asChild variant="outline" size="sm">
+                      <Link href="/operaciones/cronograma-mantenimiento">
+                          <Calendar className="mr-2 h-4 w-4" />
+                          Cronograma
+                      </Link>
+                  </Button>
                   <DropdownMenu>
                       <DropdownMenuTrigger asChild>
                           <Button variant="outline" size="sm">
