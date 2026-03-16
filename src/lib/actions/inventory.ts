@@ -347,7 +347,7 @@ export async function importInventarioEquipos(data: InventarioEquipoData[]): Pro
                     continue;
                 }
 
-                const payload = { ...validation.data };
+                const payload = validation.data;
                 
                 const serial = payload.serial?.trim();
                 const placa = payload.placa?.trim();
@@ -509,9 +509,9 @@ export async function getInventarioEquipos(): Promise<(InventarioEquipoData & { 
                 usuarioAsignado: "FABIAN JOSE CARBAL GONZALEZ",
                 cedula: "123456789",
                 email: "fcarbal@mutualser.org",
-                regional: "BOLIVAR NORTE",
+                regional: "Bolívar Norte",
                 ubicacion: "CARTAGENA",
-                area: "GERENCIA DE TI",
+                area: "Gerencia de TI",
                 discoDuro: "512GB SSD",
                 processorType: "Intel Core i5",
                 memoria: "16GB",
@@ -534,9 +534,9 @@ export async function getInventarioEquipos(): Promise<(InventarioEquipoData & { 
                 usuarioAsignado: "USUARIO DE PRUEBA",
                 cedula: "987654321",
                 email: "prueba@mutualser.org",
-                regional: "ATLANTICO",
+                regional: "Atlántico",
                 ubicacion: "BARRANQUILLA",
-                area: "OPERACIONES",
+                area: "Operaciones",
                 discoDuro: "1TB HDD",
                 processorType: "Intel Core i7",
                 memoria: "32GB",

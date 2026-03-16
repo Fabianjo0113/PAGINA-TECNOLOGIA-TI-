@@ -6,30 +6,30 @@ import { regionalData } from './nomenclatura-data';
 
 export const regions = [
   { slug: 'general', name: 'General', color: 'sky' },
-  { slug: 'atlantico', name: 'ATLÁNTICO', color: 'emerald', auxiliar: 'Rafael Ricardo Buelvas Canoles', initials: 'RB' },
-  { slug: 'magdalena', name: 'MAGDALENA', color: 'amber', auxiliar: 'Elkin Damian Gomez Fuentes', initials: 'EG' },
+  { slug: 'atlantico', name: 'Atlántico', color: 'emerald', auxiliar: 'Rafael Ricardo Buelvas Canoles', initials: 'RB' },
+  { slug: 'magdalena', name: 'Magdalena', color: 'amber', auxiliar: 'Elkin Damian Gomez Fuentes', initials: 'EG' },
   {
     slug: 'bolivar',
-    name: 'BOLÍVAR',
+    name: 'Bolívar',
     color: 'rose',
     subRegions: [
-      { slug: 'bolivar/norte', name: 'BOLIVAR NORTE', auxiliar: 'Luis Angel Chiquillo Ruiz', initials: 'LC' },
-      { slug: 'bolivar/centro', name: 'BOLIVAR CENTRO', auxiliar: 'Kevin Andres Julio Ramos', initials: 'KJ' },
-      { slug: 'bolivar/sur', name: 'BOLIVAR SUR', auxiliar: 'Fabian Jose Carbal Gonzalez', initials: 'FC' },
+      { slug: 'bolivar/norte', name: 'Bolívar Norte', auxiliar: 'Luis Angel Chiquillo Ruiz', initials: 'LC' },
+      { slug: 'bolivar/centro', name: 'Bolívar Centro', auxiliar: 'Kevin Andres Julio Ramos', initials: 'KJ' },
+      { slug: 'bolivar/sur', name: 'Bolívar Sur', auxiliar: 'Fabian Jose Carbal Gonzalez', initials: 'FC' },
     ]
   },
   {
     slug: 'cordoba',
-    name: 'CÓRDOBA',
+    name: 'Córdoba',
     color: 'indigo',
     subRegions: [
-      { slug: 'cordoba/bajo-sinu', name: 'CÓRDOBA BAJO SINÚ', auxiliar: 'Jairo David Ayala Parra', initials: 'JA' },
-      { slug: 'cordoba/alto-sinu', name: 'CÓRDOBA ALTO SINÚ', auxiliar: 'Jose David Velasquez Anaya', initials: 'JV' },
+      { slug: 'cordoba/bajo-sinu', name: 'Córdoba Bajo Sinú', auxiliar: 'Jairo David Ayala Parra', initials: 'JA' },
+      { slug: 'cordoba/alto-sinu', name: 'Córdoba Alto Sinú', auxiliar: 'Jose David Velasquez Anaya', initials: 'JV' },
     ]
   },
-  { slug: 'central', name: 'CENTRAL', color: 'fuchsia', auxiliar: 'Ibrahim David Bello Espinosa / David Alberto Thomas Muñoz', initials: 'IB/DT' },
-  { slug: 'sucre', name: 'SUCRE', color: 'orange', auxiliar: 'Jose Gregorio Dominguez Madera', initials: 'JD' },
-  { slug: 'bogota', name: 'BOGOTA', color: 'slate', auxiliar: 'N/A', initials: 'BG' },
+  { slug: 'central', name: 'Central', color: 'fuchsia', auxiliar: 'Ibrahim David Bello Espinosa / David Alberto Thomas Muñoz', initials: 'IB/DT' },
+  { slug: 'sucre', name: 'Sucre', color: 'orange', auxiliar: 'Jose Gregorio Dominguez Madera', initials: 'JD' },
+  { slug: 'bogota', name: 'Bogotá', color: 'slate', auxiliar: 'N/A', initials: 'BG' },
   { slug: 'oficina-central', name: 'Oficina Central', color: 'purple', auxiliar: 'N/A', initials: 'OC'}
 ];
 
@@ -42,14 +42,14 @@ export const getRegionalInfoByMunicipio = (municipio?: string): { color: string;
     const departamento = sedeInfo?.departamento || 'INDEFINIDO';
 
     for (const region of regions) {
-        if (region.name.toUpperCase() === departamento) {
+        if (region.name.toUpperCase() === departamento.toUpperCase()) {
             return {
                 ...region,
                 color: `bg-${region.color}-500`
             };
         }
         if (region.subRegions) {
-            const subRegion = region.subRegions.find(sub => sub.name.toUpperCase() === departamento);
+            const subRegion = region.subRegions.find(sub => sub.name.toUpperCase() === departamento.toUpperCase());
             if (subRegion) {
                 return {
                     ...subRegion,
@@ -63,9 +63,9 @@ export const getRegionalInfoByMunicipio = (municipio?: string): { color: string;
 };
 
 // Define and export municipality arrays for dependent dropdowns
-export const atlanticoMunicipios = regionalData.filter(r => r.departamento === 'ATLÁNTICO').map(r => r.municipio);
-export const magdalenaMunicipios = regionalData.filter(r => r.departamento === 'MAGDALENA').map(r => r.municipio);
-export const sucreMunicipios = regionalData.filter(r => r.departamento === 'SUCRE').map(r => r.municipio);
+export const atlanticoMunicipios = regionalData.filter(r => r.departamento === 'Atlántico').map(r => r.municipio);
+export const magdalenaMunicipios = regionalData.filter(r => r.departamento === 'Magdalena').map(r => r.municipio);
+export const sucreMunicipios = regionalData.filter(r => r.departamento === 'Sucre').map(r => r.municipio);
 export const centralMunicipios = regionalData.filter(r => r.departamento === 'Oficina Central').map(r => r.municipio);
 
 // Manual or approximated separation for Bolivar and Cordoba

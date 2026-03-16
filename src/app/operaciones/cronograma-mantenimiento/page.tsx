@@ -47,6 +47,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter as ShadcnAlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { AppShell } from '@/components/app-shell';
 import { Label } from '@/components/ui/label';
+import { regions } from '@/lib/regional-data';
 
 
 // --- COMPONENT DEFINITIONS ---
@@ -67,6 +68,7 @@ const MaintenanceSchedule = ({ equipos, onSedeClick, onVisitClick, panicMode, ov
   const [currentDate, setCurrentDate] = useState(new Date());
 
   const implicitVisits = useMemo(() => {
+      if (!overdueItems || !equipos) return [];
       return (overdueItems || []).map(itemId => {
           const equipo = (equipos || []).find(e => e.id === itemId);
           if (!equipo) return null;
@@ -164,11 +166,10 @@ const MaintenanceSchedule = ({ equipos, onSedeClick, onVisitClick, panicMode, ov
                                 const isCurrentMonth = isSameMonth(day, currentDate);
                                 const isTodayFlag = isSameDay(day, new Date());
                                 
-                                const dayVisits = (allVisits || []).filter(v => {
+                                const dayVisits = allVisits.filter(v => {
                                     if (!v || !v.startDate || !isValid(new Date(v.startDate as string))) return false;
                                     
                                     const eventStart = startOfDay(new Date(v.startDate as string));
-                                    
                                     const eventEnd = v.endDate && isValid(new Date(v.endDate as string))
                                         ? startOfDay(new Date(v.endDate as string))
                                         : eventStart;
@@ -304,35 +305,26 @@ const MaintenanceReportTable = ({ equipos, actas, loading }: { equipos: (Inventa
             .trim()
             .toUpperCase()
             .normalize("NFD")
-            .replace(/[\u0300-\u036f]/g, "") // Remove accents
-            .replace(/^REGIONAL\s+/, ''); // Remove "REGIONAL " prefix
+            .replace(/[\u0300-\u036f]/g, "")
+            .replace(/\s+/g, ' ')
+            .replace(/^REGIONAL\s+/, '');
     };
 
     const dataByRegional = useMemo(() => {
-        const regionalMap: Record<string, { displayName: string; items: typeof processedData }> = {};
-
+        const regionalMap: Record<string, typeof processedData> = {};
         processedData.forEach(row => {
-            const originalName = row.dependencia || 'Sin Regional';
-            const normalizedKey = normalizeRegionalName(originalName);
-
+            const normalizedKey = normalizeRegionalName(row.dependencia);
             if (!regionalMap[normalizedKey]) {
-                regionalMap[normalizedKey] = { displayName: originalName, items: [] };
+                regionalMap[normalizedKey] = [];
             }
-            regionalMap[normalizedKey].items.push(row);
+            regionalMap[normalizedKey].push(row);
         });
-        
-        const finalGrouped: Record<string, typeof processedData> = {};
-        for (const key in regionalMap) {
-            if (regionalMap[key].items.length > 0) {
-                 finalGrouped[regionalMap[key].displayName] = regionalMap[key].items;
-            }
-        }
-
-        return finalGrouped;
+        return regionalMap;
     }, [processedData]);
 
     const regionalSummary = useMemo(() => {
-        return Object.entries(dataByRegional).map(([regional, sedesInRegional]) => {
+        return Object.entries(dataByRegional).map(([normalizedName, sedesInRegional]) => {
+            const displayName = sedesInRegional[0]?.dependencia || normalizedName;
             const totalEquipos = sedesInRegional.reduce((sum, sede) => sum + sede.cantidadEquipos, 0);
             const monthlyCounts = Array(12).fill(0);
             sedesInRegional.forEach(sede => {
@@ -340,7 +332,7 @@ const MaintenanceReportTable = ({ equipos, actas, loading }: { equipos: (Inventa
                     monthlyCounts[index] += count;
                 });
             });
-            return { regional, totalEquipos, monthlyCounts };
+            return { regional: displayName, totalEquipos, monthlyCounts };
         }).sort((a,b) => a.regional.localeCompare(b.regional));
     }, [dataByRegional]);
     
@@ -443,7 +435,7 @@ const MaintenanceReportTable = ({ equipos, actas, loading }: { equipos: (Inventa
                                 <AccordionItem value={regional} key={regional}>
                                     <AccordionTrigger>
                                         <div className="flex justify-between w-full pr-4 items-center">
-                                            <span className="font-semibold">{regional}</span>
+                                            <span className="font-semibold">{sedesInRegional[0]?.dependencia || regional}</span>
                                             <div className="flex gap-4 text-xs">
                                                 <span>Equipos: <Badge>{regionalTotalEquipos}</Badge></span>
                                                 <span>Ejecutados: <Badge>{regionalTotalGeneral}</Badge></span>
@@ -910,4 +902,3 @@ export default function CronogramaMantenimientoPage() {
         </Suspense>
     );
 }
-
