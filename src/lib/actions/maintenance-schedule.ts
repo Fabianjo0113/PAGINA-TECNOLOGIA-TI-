@@ -108,6 +108,8 @@ export async function saveMaintenanceVisit(task: Omit<MantenimientoProgramadoDat
 
         const docRef = await addDoc(collection(db, 'maintenanceVisits'), payload);
         
+        revalidatePath('/operaciones/cronograma-mantenimiento');
+        
         return { success: true, id: docRef.id };
     } catch (error: any) {
         console.error("Error saving scheduled maintenance:", error);
@@ -163,6 +165,7 @@ export async function updateMantenimientoProgramado(id: string, data: Partial<Ma
         }
 
         await updateDoc(docRef, payload);
+        revalidatePath('/operaciones/cronograma-mantenimiento');
         return { success: true };
     } catch (error: any) {
         console.error("Error updating scheduled maintenance:", error);
@@ -179,6 +182,7 @@ export async function deleteMaintenanceVisit(id: string): Promise<{ success: boo
     try {
         const docRef = doc(db, 'maintenanceVisits', id);
         await deleteDoc(docRef);
+        revalidatePath('/operaciones/cronograma-mantenimiento');
         return { success: true };
     } catch (error: any) {
         console.error("Error deleting scheduled maintenance:", error);
