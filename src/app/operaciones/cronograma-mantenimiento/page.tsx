@@ -30,7 +30,7 @@ import { ActaForm } from '@/components/acta-form';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { useForm, FormProvider } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -441,7 +441,7 @@ const MaintenanceReportTable = ({ equipos, actas, loading }: { equipos: (Inventa
     );
 };
 
-const ScheduleVisitForm = ({ onSuccess, onCancel }: { onSuccess: (newVisit: MantenimientoProgramadoData & { id: string }) => void; onCancel: () => void; }) => {
+const ScheduleVisitForm = ({ onSuccess, onCancel }: { onSuccess: () => void; onCancel: () => void; }) => {
   const { toast } = useToast();
   const [isSaving, setIsSaving] = useState(false);
   const { sedes, equipos } = useInventory();
@@ -495,8 +495,7 @@ const ScheduleVisitForm = ({ onSuccess, onCancel }: { onSuccess: (newVisit: Mant
         const result = await saveMaintenanceVisit(data);
         setIsSaving(false);
         if (result.success && result.id) {
-            toast({ title: 'Visita Programada', description: 'La visita se ha añadido al cronograma.' });
-            onSuccess({ ...data, id: result.id } as MantenimientoProgramadoData & { id: string });
+            onSuccess();
         } else {
             toast({ title: 'Error', description: result.error, variant: 'destructive' });
         }
@@ -690,10 +689,11 @@ function CronogramaMantenimientoPageComponent() {
         fetchData(); 
     }, [fetchData]);
 
-    const handleSaveSuccess = useCallback(async () => {
+    const handleSaveSuccess = useCallback(() => {
         setIsScheduleModalOpen(false);
-        await fetchData(); // Force re-fetch after add
-    }, [fetchData]);
+        toast({ title: 'Calendario Actualizado', description: 'Sincronizando los últimos cambios.' });
+        router.refresh();
+    }, [router]);
 
     const handleDeleteVisit = async () => {
         if (!managingVisit) return;
@@ -704,8 +704,8 @@ function CronogramaMantenimientoPageComponent() {
         const result = await deleteMaintenanceVisit(visitIdToDelete);
         
         if (result.success) {
-             toast({ title: 'Visita Eliminada', description: 'La visita ha sido eliminada del cronograma.' });
-             await fetchData(); // Force re-fetch after delete
+             toast({ title: 'Visita Eliminada', description: 'Actualizando calendario...' });
+             router.refresh();
         } else {
              toast({ title: 'Error al eliminar', description: result.error, variant: 'destructive' });
         }
@@ -745,7 +745,7 @@ function CronogramaMantenimientoPageComponent() {
         if(result.id) {
             toast({ title: `Acta ${status === 'Borrador' ? 'guardada como borrador' : 'finalizada'}`, description: 'El acta se ha creado exitosamente.' });
             setIsActaFormOpen(false);
-            await fetchData();
+            router.refresh();
         } else {
             toast({ title: "Error", description: result.error || 'No se pudo guardar el acta.', variant: 'destructive' });
         }
@@ -771,7 +771,7 @@ function CronogramaMantenimientoPageComponent() {
 
         if (result.success) {
             toast({ title: '¡Éxito!', description: `${result.count} tareas de mantenimiento fueron creadas y asignadas automáticamente.`});
-            await fetchData(); // Refresh the data to clear the overdue list
+            router.refresh();
         } else {
             toast({ title: 'Error', description: result.error || 'No se pudieron generar las tareas.', variant: 'destructive'});
         }
@@ -854,7 +854,4 @@ export default function CronogramaMantenimientoPage() {
     );
 }
 
-
-
-
-
+    
