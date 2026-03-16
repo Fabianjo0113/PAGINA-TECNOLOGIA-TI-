@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import React, { useState, useEffect, useMemo, useCallback, useRef, Suspense } from 'react';
@@ -219,12 +220,8 @@ const MaintenanceReportTable = ({ equipos, sedes, actas, loading }: { equipos: (
                 cantidadEquipos: totalEquipos,
                 monthlyCounts: monthlyCounts
             };
-        }).filter(row => row.cantidadEquipos > 0).sort((a,b) => a.sede.localeCompare(b.sede));
+        }).sort((a,b) => a.sede.localeCompare(b.sede));
     }, [sedes, equipos, actas, selectedYear, loading]);
-
-    const monthsToShow = selectedSemester === '1' ? [0, 1, 2, 3, 4, 5] : [6, 7, 8, 9, 10, 11];
-    const monthLabels = ["ENE", "FEB", "MAR", "ABR", "MAY", "JUN", "JUL", "AGO", "SEP", "OCT", "NOV", "DIC"];
-    const years = Array.from({ length: 5 }, (_, i) => new Date().getFullYear() - i);
 
     const dataByRegional = useMemo(() => {
         return processedData.reduce((acc, row) => {
@@ -265,6 +262,11 @@ const MaintenanceReportTable = ({ equipos, sedes, actas, loading }: { equipos: (
     if (loading) {
         return <ReporteMantenimientoLoading />;
     }
+
+    const monthsToShow = selectedSemester === '1' ? [0, 1, 2, 3, 4, 5] : [6, 7, 8, 9, 10, 11];
+    const monthLabels = ["ENE", "FEB", "MAR", "ABR", "MAY", "JUN", "JUL", "AGO", "SEP", "OCT", "NOV", "DIC"];
+    const years = Array.from({ length: 5 }, (_, i) => new Date().getFullYear() - i);
+
 
     return (
         <Card>
@@ -396,7 +398,7 @@ const MaintenanceReportTable = ({ equipos, sedes, actas, loading }: { equipos: (
     );
 };
 
-const ScheduleVisitForm = ({ onSuccess, onCancel }: { onSuccess: () => void; onCancel: () => void; }) => {
+const ScheduleVisitForm = ({ onSuccess, onCancel }: { onSuccess: (newVisit: MantenimientoProgramadoData & { id: string }) => void; onCancel: () => void; }) => {
   const { toast } = useToast();
   const [isSaving, setIsSaving] = useState(false);
   const { sedes, equipos } = useInventory();
@@ -449,9 +451,9 @@ const ScheduleVisitForm = ({ onSuccess, onCancel }: { onSuccess: () => void; onC
         setIsSaving(true);
         const result = await saveMaintenanceVisit(data);
         setIsSaving(false);
-        if (result.success) {
+        if (result.success && result.newVisit) {
             toast({ title: 'Visita Programada', description: 'La visita se ha añadido al cronograma.' });
-            onSuccess();
+            onSuccess(result.newVisit);
         } else {
             toast({ title: 'Error', description: result.error, variant: 'destructive' });
         }
@@ -611,7 +613,6 @@ function CronogramaMantenimientoPageComponent() {
     const [scheduledVisits, setScheduledVisits] = useState<(MantenimientoProgramadoData & { id: string })[]>([]);
     const [overdueMaintenance, setOverdueMaintenance] = useState<(InventarioEquipoData & { id: string })[]>([]);
     const [loading, setLoading] = useState(true);
-    const [isRefreshing, setIsRefreshing] = useState(false);
     const [managingVisit, setManagingVisit] = useState<(MantenimientoProgramadoData & { id: string }) | null>(null);
     
     const [isActaFormOpen, setIsActaFormOpen] = useState(false);
@@ -644,26 +645,21 @@ function CronogramaMantenimientoPageComponent() {
         fetchData(); 
     }, []);
 
-    const handleSaveSuccess = async () => {
+    const handleSaveSuccess = async (newVisit: MantenimientoProgramadoData & { id: string }) => {
+        setScheduledVisits(prev => [...prev, newVisit]);
         setIsScheduleModalOpen(false);
-        setIsRefreshing(true);
-        toast({ title: 'Actualizando calendario...', description: 'Por favor, espera un momento.' });
-        await fetchData();
-        setIsRefreshing(false);
     };
 
     const handleDeleteVisit = async () => {
         if (!managingVisit) return;
-        setIsRefreshing(true);
         const result = await deleteMaintenanceVisit(managingVisit.id);
         if (result.success) {
             toast({ title: 'Visita Eliminada', description: 'La visita ha sido eliminada del cronograma.' });
+            setScheduledVisits(prev => prev.filter(v => v.id !== managingVisit.id));
             setManagingVisit(null);
-            await fetchData();
         } else {
             toast({ title: 'Error', description: result.error, variant: 'destructive' });
         }
-        setIsRefreshing(false);
     }
     
     const handleCreateActaFromVisit = (equiposSeleccionados: (InventarioEquipoData & { id: string })[]) => {
@@ -737,7 +733,7 @@ function CronogramaMantenimientoPageComponent() {
                     panicMode={overdueMaintenance.length > 0}
                     overdueItems={overdueMaintenance.map(item => item.id)}
                     scheduledVisits={scheduledVisits}
-                    loadingSchedule={isRefreshing}
+                    loadingSchedule={loading}
                 />
                 
                 <div className="mt-6">
