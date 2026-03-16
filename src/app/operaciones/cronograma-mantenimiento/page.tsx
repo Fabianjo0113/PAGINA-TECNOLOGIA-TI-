@@ -67,8 +67,8 @@ const MaintenanceSchedule = ({ equipos, onSedeClick, onVisitClick, panicMode, ov
   const [currentDate, setCurrentDate] = useState(new Date());
 
   const implicitVisits = useMemo(() => {
-      return overdueItems.map(itemId => {
-          const equipo = equipos.find(e => e.id === itemId);
+      return (overdueItems || []).map(itemId => {
+          const equipo = (equipos || []).find(e => e.id === itemId);
           if (!equipo) return null;
 
           const lastMaintenance = equipo.ultimoEscaneo || equipo.createdAt;
@@ -95,9 +95,9 @@ const MaintenanceSchedule = ({ equipos, onSedeClick, onVisitClick, panicMode, ov
   }, [overdueItems, equipos]);
 
   const allVisits = useMemo(() => {
-      const explicitVisitEquipmentIds = new Set(scheduledVisits.flatMap(v => v.equipmentIds || []));
+      const explicitVisitEquipmentIds = new Set((scheduledVisits || []).flatMap(v => v.equipmentIds || []));
       const filteredImplicit = implicitVisits.filter(v => !explicitVisitEquipmentIds.has(v.equipmentIds?.[0] || ''));
-      return [...scheduledVisits, ...filteredImplicit];
+      return [...(scheduledVisits || []), ...filteredImplicit];
   }, [scheduledVisits, implicitVisits]);
 
   const start = startOfWeek(startOfMonth(currentDate), { weekStartsOn: 1 });
@@ -109,8 +109,8 @@ const MaintenanceSchedule = ({ equipos, onSedeClick, onVisitClick, panicMode, ov
     setCurrentDate(prev => addMonths(prev, amount));
   };
   
-  const overdueByLocation = overdueItems.reduce((acc, itemId) => {
-    const item = equipos.find(e => e.id === itemId);
+  const overdueByLocation = (overdueItems || []).reduce((acc, itemId) => {
+    const item = (equipos || []).find(e => e.id === itemId);
     if (item && item.ubicacion) {
         if (!acc[item.ubicacion]) {
             acc[item.ubicacion] = 0;
@@ -247,7 +247,7 @@ const MaintenanceReportTable = ({ equipos, actas, loading }: { equipos: (Inventa
     const [selectedSemester, setSelectedSemester] = useState<'1' | '2'>(Math.floor(new Date().getMonth() / 6) + 1 === 1 ? '1' : '2');
 
     const processedData = useMemo(() => {
-        if (loading) return [];
+        if (loading || !equipos || !actas) return [];
         const actasForYear = actas.filter(a => a.fechaMantenimiento && new Date(a.fechaMantenimiento as string).getFullYear() === selectedYear);
         
         const equiposPorSede = new Map<string, { total: number; regional: string }>();
