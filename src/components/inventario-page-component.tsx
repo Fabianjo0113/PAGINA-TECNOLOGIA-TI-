@@ -903,19 +903,20 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     const handleFormSuccessAndRefresh = useCallback(() => {
         setIsFormModalOpen(false);
         setEditingItem(null);
-        refreshEquipos().then(() => {
-            if (selectedItem) {
-                const updatedItem = inventario.find(i => i.id === selectedItem.id);
-                if (updatedItem) {
-                    setSelectedItem(updatedItem as InventarioEquipoData & { id: string; dispositivosAdicionales: any[]; });
-                }
-            }
-        });
+        refreshEquipos();
+        if (selectedItem) {
+          refreshEquipos().then(() => {
+              const updatedItem = inventario.find(i => i.id === selectedItem.id);
+              if (updatedItem) {
+                  setSelectedItem(updatedItem as InventarioEquipoData & { id: string; dispositivosAdicionales: any[]; });
+              }
+          });
+        }
     }, [refreshEquipos, selectedItem, inventario]);
   
     return (
-      <div className="flex h-full">
-          <div className="flex-grow p-6 overflow-y-auto transition-all duration-300 ease-in-out pr-0">
+        <div className="flex h-full">
+            <div className={cn("flex-grow p-6 overflow-y-auto transition-all duration-300 ease-in-out", selectedItem ? "pr-0" : "pr-6")}>
             <PageHeader
                 title={t(pageTitle || 'general_inventory_title' as any)}
                 description={t(pageDescription || 'general_inventory_description' as any)}
@@ -1106,8 +1107,8 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
           
           <div
             className={cn(
-                "fixed inset-0 z-[45] bg-transparent",
-                selectedItem ? "opacity-100" : "opacity-0 pointer-events-none"
+                "fixed inset-0 z-[45] transition-opacity duration-300",
+                selectedItem ? "opacity-100 bg-transparent" : "opacity-0 pointer-events-none"
             )}
             onClick={() => setSelectedItem(null)}
           />
