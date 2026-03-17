@@ -27,7 +27,7 @@ import { findActas, saveActa, getActas } from '@/lib/actions/actas';
 import { analyzeEquipment } from '@/ai/flows/analyze-equipment-flow';
 import { redactarSolicitudSoporte } from '@/ai/flows/redactar-solicitud-flow';
 import type { InventarioEquipoData, MantenimientoProgramadoData, DispositivoAdicionalData, ActaData, SaveMantenimientoProgramadoData, SedeData } from '@/lib/schema';
-import { SaveMantenimientoProgramadoSchema, equipoEstados } from '@/lib/schema';
+import { SaveMantenimientoProgramadoSchema, equipoEstados, equipoTipos, equipoMarcas } from '@/lib/schema';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -449,7 +449,20 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
         const hasActiveFilters = !!globalFilter || columnFilters.length > 0 || categoryFilterState !== 'Todos';
 
         if (!hasActiveFilters && !categoryFilter) {
-            data = data.filter(p => p.category !== 'Telecomunicaciones');
+            data = data.filter(p => (p.tipo || '').toLowerCase() !== 'telecomunicaciones');
+        }
+        
+        if(categoryFilterState !== 'Todos') {
+            const lowerCaseCategory = categoryFilterState.toLowerCase();
+            if (lowerCaseCategory === 'computadores') {
+                data = data.filter(p => ['laptop', 'escritorio', 'todo en uno', 'portatil'].includes((p.tipo || '').toLowerCase()));
+            } else if (lowerCaseCategory === 'impresoras') {
+                 data = data.filter(p => (p.tipo || '').toLowerCase().includes('impresora'));
+            } else if (lowerCaseCategory === 'escaneres') {
+                 data = data.filter(p => (p.tipo || '').toLowerCase().includes('escaner'));
+            } else if (lowerCaseCategory === 'monitores') {
+                 data = data.filter(p => (p.tipo || '').toLowerCase().includes('monitor'));
+            }
         }
 
         return data;
@@ -518,47 +531,94 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
       setCategoryFilterState('Todos');
     };
   
-    const prepareDataForExport = (data: (InventarioEquipoData & { id: string })[]) => {
-      const headers = ['Regional', 'Ubicacion', 'Area', 'Nombre Equipo', 'Activo Fijo', 'Serial', 'Hardware', 'Estado', 'Marca', 'Usuario', 'Cédula', 'Precio de Compra', 'Fecha de Compra', 'Fecha de Garantia'];
-      
+     const prepareDataForExport = (data: (InventarioEquipoData & { id: string })[]) => {
+      const headers = [
+        'nombre equipo', 'activo fijo', 'serial_no', 'hardware', 'estado', 'manufacturer', 'in_service', 'type', 'physicalsubtype', 'service_level', 'notes', 'Usuario', 'Cédula', 'customer', 'building_id', 'storage_room', 'Service Tag', 'Precio de Compra', 'Fecha de Compra', 'FECHA DE GARANTIA',
+        'Escáner', 'Escáner placa', 'Escáner serial', 'ESTADO Escáner',
+        'Impresora', 'Impresora Placa', 'Impresora Serial', 'ESTADO Impresora',
+        'Monitor', 'Monitor Placa', 'Monitor Serial', 'ESTADO Monitor',
+        'Teléfono IP', 'Teléfono IP Placa', 'Teléfono IP Serial', 'ESTADO Teléfono IP',
+        'OTRO DISPOSITIVO', 'Placa', 'Serial', 'ESTADO Otro'
+      ];
+    
       const dataToExport = data.map(equipo => {
-          const row: Record<string, any> = {};
+          const row: Record<string, string | number | undefined> = {
+            'nombre equipo': equipo.nombreEquipo || '',
+            'activo fijo': equipo.activoFijo || '',
+            'serial_no': equipo.serial || '',
+            'hardware': equipo.tipo || '',
+            'estado': equipo.estado || '',
+            'manufacturer': equipo.marca || '',
+            'in_service': equipo.fechaInstalacion ? format(new Date(equipo.fechaInstalacion as string), 'yyyy-MM-dd') : '',
+            'type': equipo.tipo || '',
+            'physicalsubtype': '',
+            'service_level': '',
+            'notes': equipo.observaciones || '',
+            'Usuario': equipo.usuarioAsignado || '',
+            'Cédula': equipo.cedula || '',
+            'customer': equipo.area || '',
+            'building_id': equipo.regional || '',
+            'storage_room': equipo.ubicacion || '',
+            'Service Tag': equipo.serial || '',
+            'Precio de Compra': equipo.purchasePrice || '',
+            'Fecha de Compra': equipo.fechaCompra ? format(new Date(equipo.fechaCompra as string), 'yyyy-MM-dd') : '',
+            'FECHA DE GARANTIA': equipo.fechaGarantia ? format(new Date(equipo.fechaGarantia as string), 'yyyy-MM-dd') : ''
+          };
           
-          row['Regional'] = equipo.regional || '';
-          row['Ubicacion'] = equipo.ubicacion || '';
-          row['Area'] = equipo.area || '';
-          row['Nombre Equipo'] = equipo.nombreEquipo || '';
-          row['Activo Fijo'] = equipo.activoFijo || '';
-          row['Serial'] = equipo.serial || '';
-          row['Hardware'] = equipo.tipo || '';
-          row['Estado'] = equipo.estado || '';
-          row['Marca'] = equipo.marca || '';
-          row['Usuario'] = equipo.usuarioAsignado || '';
-          row['Cédula'] = equipo.cedula || '';
-          row['Precio de Compra'] = equipo.precioCompra || '';
-          row['Fecha de Compra'] = equipo.fechaCompra ? format(new Date(equipo.fechaCompra as string), 'yyyy-MM-dd') : '';
-          row['Fecha de Garantia'] = equipo.fechaGarantia ? format(new Date(equipo.fechaGarantia as string), 'yyyy-MM-dd') : '';
+          const peripherals = equipo.dispositivosAdicionales || [];
+          const peripheralTypes = [
+            { type: 'Escáner', header: 'Escáner', placaKey: 'Escáner placa', serialKey: 'Escáner serial', estadoKey: 'ESTADO Escáner' },
+            { type: 'Impresora', header: 'Impresora', placaKey: 'Impresora Placa', serialKey: 'Impresora Serial', estadoKey: 'ESTADO Impresora' },
+            { type: 'Monitor', header: 'Monitor', placaKey: 'Monitor Placa', serialKey: 'Monitor Serial', estadoKey: 'ESTADO Monitor' },
+            { type: 'Teléfono IP', header: 'Teléfono IP', placaKey: 'Teléfono IP Placa', serialKey: 'Teléfono IP Serial', estadoKey: 'ESTADO Teléfono IP' },
+            { type: 'OTRO DISPOSITIVO', header: 'OTRO DISPOSITIVO', placaKey: 'Placa', serialKey: 'Serial', estadoKey: 'ESTADO Otro' }
+          ];
+                        
+          peripheralTypes.forEach(p => {
+              const device = peripherals.find(dev => dev.tipo === p.type);
+              if (device) {
+                  row[p.header] = `${device.marca || ''} ${device.modelo || ''}`.trim();
+                  row[p.placaKey] = device.placa || '';
+                  row[p.serialKey] = device.serial || '';
+                  row[p.estadoKey] = ''; // Estado for peripherals not implemented yet
+              } else {
+                  row[p.header] = '';
+                  row[p.placaKey] = '';
+                  row[p.serialKey] = '';
+                  row[p.estadoKey] = '';
+              }
+          });
 
           return row;
       });
 
       return { headers, dataToExport };
-  };
+    };
   
     const handleExportExcel = () => {
-      const datos = table.getFilteredRowModel().rows.map(row => row.original);
-      const { headers, dataToExport } = prepareDataForExport(datos);
-      
-      const worksheet = XLSX.utils.json_to_sheet(dataToExport, { header: headers });
-      const workbook = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(workbook, worksheet, "Inventario");
+        const datos = table.getFilteredRowModel().rows.map(row => row.original);
+        const { headers, dataToExport } = prepareDataForExport(datos);
+        
+        const worksheet = XLSX.utils.json_to_sheet(dataToExport, { header: headers, skipHeader: true });
+        // Manually prepend headers
+        XLSX.utils.sheet_add_aoa(worksheet, [headers], { origin: "A1" });
 
-      if (datos.length === 0) {
-        XLSX.writeFile(workbook, `plantilla_inventario_${new Date().toISOString().split('T')[0]}.xlsx`);
-        toast({ title: "Plantilla de inventario exportada", description: "El archivo contiene solo las cabeceras.", variant: "default" });
-      } else {
-        XLSX.writeFile(workbook, `inventario_export_${new Date().toISOString().split('T')[0]}.xlsx`);
-      }
+        const workbook = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(workbook, worksheet, "Inventario");
+        
+        // Using PapaParse to generate CSV with semicolon delimiter, as xlsx library might default to comma.
+        const csvOutput = Papa.unparse(dataToExport, { header: true, columns: headers, delimiter: ';' });
+        const blob = new Blob([`\uFEFF${csvOutput}`], { type: 'text/csv;charset=utf-8;' });
+        
+        const filename = (datos.length === 0) ? `plantilla_inventario_${new Date().toISOString().split('T')[0]}.csv` : `inventario_export_${new Date().toISOString().split('T')[0]}.csv`;
+        
+        saveAs(blob, filename);
+
+        if (datos.length === 0) {
+            toast({ title: "Plantilla de inventario exportada", description: "El archivo contiene solo las cabeceras.", variant: "default" });
+        } else {
+             toast({ title: "Exportación completada", description: `${datos.length} registros exportados.` });
+        }
     };
   
     const handleFormSuccessAndRefresh = useCallback(() => {
@@ -620,136 +680,145 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
       jsonFileInputRef.current?.click();
     };
   
-    const handleCsvFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-        const file = event.target.files?.[0];
-        if (!file) return;
-    
-        setImportFileName(file.name);
-        setIsImporting(true);
-        setImportProgress(0);
-        setImportStatusText('Leyendo archivo CSV...');
-    
-        Papa.parse(file, {
-            header: true,
-            skipEmptyLines: true,
-            delimiter: ';',
-            complete: async (results) => {
-                try {
-                    setImportStatusText(`Procesando ${results.data.length} filas...`);
-                    let skippedCount = 0;
-                    const allItemsToUpload: InventarioEquipoData[] = [];
-                    const allDocIds = new Set<string>();
-    
-                    const getVal = (row: any, key: string) => {
-                        const foundKey = Object.keys(row).find(k => k.trim().toLowerCase() === key.toLowerCase());
-                        return foundKey ? row[foundKey]?.trim() : '';
-                    };
+     const handleCsvFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+      const file = event.target.files?.[0];
+      if (!file) return;
   
-                    for (const [index, row] of (results.data as any[]).entries()) {
-                        setImportProgress((index / results.data.length) * 50);
-    
-                        let serialPadre = getVal(row, 'serial') || getVal(row, 'Service Tag');
-                        let placaPadre = getVal(row, 'Placa');
+      setImportFileName(file.name);
+      setIsImporting(true);
+      setImportProgress(0);
+      setImportStatusText('Leyendo archivo CSV...');
   
-                        if (!serialPadre && !placaPadre) {
-                            console.warn(`⚠️ Fila ${index + 2} omitida: Se requiere 'serial' o 'Placa'.`);
-                            skippedCount++;
-                            continue;
-                        }
-    
-                        const docIdPadre = (placaPadre || serialPadre)!.replace(/[^a-zA-Z0-9-_]/g, '').trim();
-                        if (!docIdPadre || allDocIds.has(docIdPadre)) {
-                            console.warn(`⚠️ Fila ${index + 2} omitida: ID de documento duplicado o inválido: ${docIdPadre}.`);
-                            skippedCount++;
-                            continue;
-                        }
-                        allDocIds.add(docIdPadre);
-    
-                        const dispositivosAdicionales: DispositivoAdicionalData[] = [];
-                        const perifericos = [
-                            { tipo: 'Escáner', nombreKey: 'Escáner', placaKey: 'Escáner Placa', serialKey: 'Escáner Serial' },
-                            { tipo: 'Impresora', nombreKey: 'Impresora', placaKey: 'Impresora Placa', serialKey: 'Impresora Serial' },
-                            { tipo: 'Monitor', nombreKey: 'Monitor', placaKey: 'Monitor Placa', serialKey: 'Monitor Serial' },
-                            { tipo: 'Teléfono IP', nombreKey: 'Teléfono IP', placaKey: 'Teléfono IP Placa', serialKey: 'Teléfono IP Serial' },
-                            { tipo: 'OTRO DISPOSITIVO', nombreKey: 'Otro Dispositivo', placaKey: 'Otro Placa', serialKey: 'Otro Serial' }
-                        ];
+      Papa.parse(file, {
+          header: true,
+          skipEmptyLines: true,
+          delimiter: ';',
+          complete: async (results) => {
+              try {
+                  setImportStatusText(`Procesando ${results.data.length} filas...`);
+                  let skippedCount = 0;
+                  const allItemsToUpload: InventarioEquipoData[] = [];
+                  const allDocIds = new Set<string>();
   
-                        perifericos.forEach(p => {
-                            const nombre = getVal(row, p.nombreKey);
-                            const placa = getVal(row, p.placaKey);
-                            const serial = getVal(row, p.serialKey);
+                  const getVal = (row: any, key: string) => {
+                      const foundKey = Object.keys(row).find(k => k.trim().toLowerCase() === key.toLowerCase());
+                      return foundKey ? row[foundKey]?.trim() : '';
+                  };
+
+                  for (const [index, row] of (results.data as any[]).entries()) {
+                      setImportProgress((index / results.data.length) * 50);
   
-                            if(nombre || placa || serial) {
-                                const [marca, ...modeloParts] = nombre.split(' ');
-                                const modelo = modeloParts.join(' ');
-                                dispositivosAdicionales.push({
-                                    tipo: p.tipo === 'OTRO DISPOSITIVO' ? nombre.split(' ')[0] || 'Otro' : p.tipo,
-                                    marca: marca,
-                                    modelo: modelo,
-                                    placa: placa,
-                                    serial: serial
-                                });
-                            }
-                        });
+                      let serialPadre = getVal(row, 'serial_no') || getVal(row, 'Service Tag');
+                      let placaPadre = getVal(row, 'activo fijo');
+
+                      if (!serialPadre && !placaPadre) {
+                          console.warn(`⚠️ Fila ${index + 2} omitida: Se requiere 'serial_no' o 'activo fijo'.`);
+                          skippedCount++;
+                          continue;
+                      }
   
-                        const dataPadre: InventarioEquipoData = {
-                            placa: placaPadre,
-                            serial: serialPadre,
-                            tipo: getVal(row, 'Hardware'),
-                            nombreEquipo: getVal(row, 'Nombre Equipo'),
-                            marca: getVal(row, 'Marca'),
-                            modelo: '', 
-                            usuarioAsignado: getVal(row, 'Usuario'),
-                            cedula: getVal(row, 'Cédula'),
-                            email: '',
-                            regional: getVal(row, 'Regional'),
-                            ubicacion: getVal(row, 'Ubicacion'),
-                            area: getVal(row, 'Area'),
-                            discoDuro: '',
-                            processorType: '',
-                            memoria: '',
-                            sistemaOperativo: '',
-                            estado: getVal(row, 'Estado'),
-                            padreId: null,
-                            createdAt: new Date(),
-                            fechaCompra: getVal(row, 'Fecha de Compra') ? new Date(getVal(row, 'Fecha de Compra')) : undefined,
-                            fechaGarantia: getVal(row, 'Fecha de Garantia') ? new Date(getVal(row, 'Fecha de Garantia')) : undefined,
-                            observaciones: getVal(row, 'Notes'),
-                            activoFijo: getVal(row, 'Activo Fijo'),
-                            dispositivosAdicionales: dispositivosAdicionales
-                        };
-                        allItemsToUpload.push(dataPadre);
-                    }
-    
-                    setImportProgress(50);
-                    setImportStatusText(`Enviando ${allItemsToUpload.length} registros a la base de datos...`);
-    
-                    const result = await importInventarioEquipos(allItemsToUpload);
-    
-                    if (result.success) {
-                        setImportProgress(100);
-                        setImportStatusText('¡Completado!');
-                        toast({ title: "Importación CSV Exitosa", description: `${result.updatedCount || 0} activos procesados. Omitidos: ${skippedCount}.` });
-                        await refreshEquipos();
-                        table.setPageIndex(0);
-                    } else {
-                        throw new Error(result.error);
-                    }
-    
-                } catch (error: any) {
-                    console.error("Error processing CSV data:", error);
-                    toast({ title: "Error de Procesamiento", description: error.message, variant: "destructive" });
-                } finally {
-                    setTimeout(() => setIsImporting(false), 2000);
-                    if (event.target) event.target.value = '';
-                }
-            },
-            error: (error: Error) => {
-                toast({ title: "Error al leer archivo CSV", description: error.message, variant: "destructive" });
-                setIsImporting(false);
-            }
-        });
-      };
+                      const docIdPadre = (placaPadre || serialPadre)!.replace(/[^a-zA-Z0-9-_]/g, '').trim();
+                      if (!docIdPadre || allDocIds.has(docIdPadre)) {
+                          console.warn(`⚠️ Fila ${index + 2} omitida: ID de documento duplicado o inválido: ${docIdPadre}.`);
+                          skippedCount++;
+                          continue;
+                      }
+                      allDocIds.add(docIdPadre);
+  
+                      const dispositivosAdicionales: DispositivoAdicionalData[] = [];
+                       const peripheralTypes = [
+                        { type: 'Escáner', header: 'Escáner', placaKey: 'Escáner placa', serialKey: 'Escáner serial' },
+                        { type: 'Impresora', header: 'Impresora', placaKey: 'Impresora Placa', serialKey: 'Impresora Serial' },
+                        { type: 'Monitor', header: 'Monitor', placaKey: 'Monitor Placa', serialKey: 'Monitor Serial' },
+                        { type: 'Teléfono IP', header: 'Teléfono IP', placaKey: 'Teléfono IP Placa', serialKey: 'Teléfono IP Serial' },
+                        { type: 'OTRO DISPOSITIVO', header: 'OTRO DISPOSITIVO', placaKey: 'Placa', serialKey: 'Serial' }
+                      ];
+                        
+                      peripheralTypes.forEach(p => {
+                          const nombre = getVal(row, p.header);
+                          const placa = getVal(row, p.placaKey);
+                          const serial = getVal(row, p.serialKey);
+                          
+                          if(nombre || placa || serial) {
+                              const [marca, ...modeloParts] = nombre.split(' ');
+                              const modelo = modeloParts.join(' ');
+                              dispositivosAdicionales.push({
+                                  tipo: p.type === 'OTRO DISPOSITIVO' ? nombre.split(' ')[0] || 'Otro' : p.type,
+                                  marca: marca,
+                                  modelo: modelo,
+                                  placa: placa,
+                                  serial: serial
+                              });
+                          }
+                      });
+  
+                      const physicalSubtype = getVal(row, 'physicalsubtype');
+                      const serviceLevel = getVal(row, 'service_level');
+                      let notes = getVal(row, 'notes');
+                      if (physicalSubtype) notes = `Physical Subtype: ${physicalSubtype}\n${notes}`;
+                      if (serviceLevel) notes = `Service Level: ${serviceLevel}\n${notes}`;
+
+                      const fechaCompraStr = getVal(row, 'Fecha de Compra');
+                      const fechaGarantiaStr = getVal(row, 'FECHA DE GARANTIA');
+
+                      const dataPadre: InventarioEquipoData = {
+                          placa: placaPadre,
+                          serial: serialPadre,
+                          tipo: getVal(row, 'hardware') || getVal(row, 'type'),
+                          nombreEquipo: getVal(row, 'nombre equipo'),
+                          marca: getVal(row, 'manufacturer'),
+                          modelo: '', 
+                          usuarioAsignado: getVal(row, 'Usuario'),
+                          cedula: getVal(row, 'Cédula'),
+                          email: '',
+                          regional: getVal(row, 'building_id'),
+                          ubicacion: getVal(row, 'storage_room'),
+                          area: getVal(row, 'customer'),
+                          discoDuro: '',
+                          processorType: '',
+                          memoria: '',
+                          sistemaOperativo: '',
+                          estado: getVal(row, 'estado'),
+                          padreId: null,
+                          createdAt: new Date(),
+                          fechaCompra: fechaCompraStr ? new Date(fechaCompraStr) : undefined,
+                          fechaGarantia: fechaGarantiaStr ? new Date(fechaGarantiaStr) : undefined,
+                          observaciones: notes,
+                          activoFijo: getVal(row, 'activo fijo'),
+                          dispositivosAdicionales: dispositivosAdicionales
+                      };
+                      allItemsToUpload.push(dataPadre);
+                  }
+  
+                  setImportProgress(50);
+                  setImportStatusText(`Enviando ${allItemsToUpload.length} registros a la base de datos...`);
+  
+                  const result = await importInventarioEquipos(allItemsToUpload);
+  
+                  if (result.success) {
+                      setImportProgress(100);
+                      setImportStatusText('¡Completado!');
+                      toast({ title: "Importación CSV Exitosa", description: `${result.updatedCount || 0} activos procesados. Omitidos: ${skippedCount}.` });
+                      await refreshEquipos();
+                      table.setPageIndex(0);
+                  } else {
+                      throw new Error(result.error);
+                  }
+  
+              } catch (error: any) {
+                  console.error("Error processing CSV data:", error);
+                  toast({ title: "Error de Procesamiento", description: error.message, variant: "destructive" });
+              } finally {
+                  setTimeout(() => setIsImporting(false), 2000);
+                  if (event.target) event.target.value = '';
+              }
+          },
+          error: (error: Error) => {
+              toast({ title: "Error al leer archivo CSV", description: error.message, variant: "destructive" });
+              setIsImporting(false);
+          }
+      });
+    };
   
     const handleJsonFileChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
       const file = event.target.files?.[0];
@@ -840,10 +909,8 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     const handleMassUpdate = async () => {
         const updateData: Partial<InventarioEquipoData> = {};
         
-        // Filter out empty/default values from massUpdatePayload
         for (const key in massUpdatePayload) {
             const value = massUpdatePayload[key as keyof typeof massUpdatePayload];
-            // Only include fields that have been explicitly set to a non-empty value
             if (value !== '' && value !== null && value !== undefined) {
                 updateData[key as keyof InventarioEquipoData] = value as any;
             }
@@ -869,7 +936,6 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
         const updates = selectedItems.map(item => {
             const finalUpdateData = { ...updateData };
 
-            // Handle name templating specifically
             if (updateData.nombreEquipo && typeof updateData.nombreEquipo === 'string') {
                 finalUpdateData.nombreEquipo = updateData.nombreEquipo.replace(/\{(\w+)\}/g, (_match, key) => {
                     return (item as any)[key] || '';
@@ -928,378 +994,374 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
       : `${inventario?.length || 0} activos en total`;
 
     return (
-        <>
+        <div className="w-full">
             {selectedItem && (
                 <div 
                     className="fixed inset-0 bg-black/40 z-40 animate-in fade-in-50"
                     onClick={() => setSelectedItem(null)} 
                 />
             )}
-
-            <div className="w-full">
-                <PageHeader
-                    title={t(pageTitle || 'general_inventory_title' as any)}
-                    description={t(pageDescription || 'general_inventory_description' as any)}
-                >
-                  <div className="flex items-center gap-2">
-                      {selectedCount > 0 && (
-                          <>
-                            <Button variant="destructive" size="sm" onClick={() => setItemToDelete({ id: 'multiple' } as any)}>
-                                <Trash2 className="mr-2 h-4 w-4" /> Eliminar ({selectedCount})
-                            </Button>
-                            <Button size="sm" onClick={() => setIsMassUpdateOpen(true)}>
-                                <Pencil className="mr-2 h-4 w-4" /> Actualización Masiva
-                            </Button>
-                          </>
-                      )}
-                      <Button asChild variant="outline" size="sm">
-                          <Link href="/operaciones/cronograma-mantenimiento">
-                              <Calendar className="mr-2 h-4 w-4" />
-                              Cronograma
-                          </Link>
-                      </Button>
-                      <DropdownMenu>
-                          <DropdownMenuTrigger asChild>
-                              <Button variant="outline" size="sm">
-                                  <FileUp className="mr-2 h-4 w-4" />
-                                  {t('import')}
-                              </Button>
-                          </DropdownMenuTrigger>
-                          <DropdownMenuContent>
-                              <DropdownMenuItem onSelect={handleCsvImportClick}>
-                                  {t('import_from_csv')}
-                              </DropdownMenuItem>
-                              <DropdownMenuItem onSelect={handleJsonImportClick}>
-                                  {t('import_from_json')}
-                              </DropdownMenuItem>
-                          </DropdownMenuContent>
-                      </DropdownMenu>
-                      
-                      <input
-                        type="file"
-                        ref={csvFileInputRef}
-                        onChange={handleCsvFileChange}
-                        className="hidden"
-                        accept=".csv"
-                      />
-                      <input
-                        type="file"
-                        ref={jsonFileInputRef}
-                        onChange={handleJsonFileChange}
-                        className="hidden"
-                        accept=".json"
-                      />
-    
-                      <Button variant="outline" size="sm" onClick={handleExportExcel}>
-                          <FileDown className="mr-2 h-4 w-4" />
-                          {t('export_excel')}
-                      </Button>
-                      
-                      <Button size="sm" onClick={() => openNewModal()}>
-                          <PlusCircle className="mr-2 h-4 w-4"/>
-                          {t('new_equipment')}
-                      </Button>
-                  </div>
-                </PageHeader>
-                <Tabs defaultValue="grid" value={viewMode} onValueChange={(value) => setViewMode(value as any)}>
-                    <div className="toolbar-container sticky top-0 z-10 bg-background/95 backdrop-blur-sm -mx-6 px-6 py-4 mb-4 flex flex-col md:flex-row gap-4 items-center border-b">
-                      <div className="relative flex-grow">
-                          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
-                          <Input id="txtBuscador" className="pl-10 h-12 w-full" placeholder="Buscar por Serial, Placa, Responsable o Modelo..." value={globalFilter} onChange={(e) => setGlobalFilter(e.target.value)} />
-                          <Button variant="ghost" size="icon" className="absolute right-2 top-1/2 -translate-y-1/2" onClick={() => setIsScannerOpen(true)}><BarcodeIcon className="h-5 w-5"/></Button>
-                      </div>
-                       <TabsList>
-                          <TabsTrigger value="grid"><LayoutGrid className="h-4 w-4" /></TabsTrigger>
-                          <TabsTrigger value="table"><List className="h-4 w-4" /></TabsTrigger>
-                       </TabsList>
-                      <div className="flex flex-col sm:flex-row items-center gap-2">
-                          <Button onClick={handleClearFilters} variant="secondary" className="h-12">Limpiar Filtros</Button>
-                      </div>
-                    </div>
-                     <div className="mb-4">
-                       <div className="flex items-center gap-2 mb-4">
-                           <Select onValueChange={(value) => table.getColumn('estado')?.setFilterValue(value === 'Todos' ? undefined : value)}><SelectTrigger className="h-9 w-auto min-w-[150px]"><SelectValue placeholder="📋 Todos los Estados" /></SelectTrigger><SelectContent>{uniqueEstados.map(s => <SelectItem key={s} value={s}>{s === 'Todos' ? '📋 Todos los Estados' : (t((s?.toLowerCase() || '') as any) || s)}</SelectItem>)}</SelectContent></Select>
-                          <Select onValueChange={(value) => table.getColumn('regional')?.setFilterValue(value === 'Todos' ? undefined : value)}><SelectTrigger className="h-9 w-auto min-w-[180px]"><SelectValue placeholder="🌍 Todas las Regionales" /></SelectTrigger><SelectContent>{uniqueRegionalesOptions.map(r => <SelectItem key={r.value} value={r.value}>{r.label}</SelectItem>)}</SelectContent></Select>
-                          <Select onValueChange={(value) => table.getColumn('ubicacion')?.setFilterValue(value === 'Todos' ? undefined : value)} disabled={!selectedRegional}><SelectTrigger className="h-9 w-auto min-w-[180px]"><SelectValue placeholder="📍 Todas las Sedes" /></SelectTrigger><SelectContent><ScrollArea className="h-60">{uniqueSedesOptions.map(s => <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>)}</ScrollArea></SelectContent></Select>
-                           {!categoryFilter && (
-                            <Select onValueChange={(value) => setCategoryFilterState(value)} value={categoryFilterState}>
-                                <SelectTrigger className="h-9 flex-1 min-w-[150px]"><SelectValue placeholder="Categoría"/></SelectTrigger>
-                                <SelectContent>
-                                    <SelectItem value="Todos">Todos los Equipos</SelectItem>
-                                    <SelectItem value="Computadores">Computadores</SelectItem>
-                                    <SelectItem value="Impresoras">Impresoras</SelectItem>
-                                    <SelectItem value="Escáneres">Escáneres</SelectItem>
-                                    <SelectItem value="Monitores">Monitores</SelectItem>
-                                </SelectContent>
-                            </Select>
-                          )}
-                       </div>
-                       <div className="kpi-grid">
-                          <KpiCard title="Total" value={kpiStats.total} description={kpiTotalDescription} icon={Boxes} colorClass="text-blue-500" />
-                          <KpiCard title="Asignados" value={kpiStats.asignados} icon={User} colorClass="text-green-500" />
-                          <KpiCard title="En Bodega" value={kpiStats.bodega} icon={Package} colorClass="text-gray-500" />
-                          <KpiCard title="En Taller" value={kpiStats.enMantenimiento} icon={Wrench} colorClass="text-orange-500" />
-                       </div>
-                    </div>
-                    <TabsContent value="grid">
-                       {inventoryLoading ? <div className="loader-container"><div className="spinner"></div></div> : (
-                        <>
-                          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-4">
-                              {table.getRowModel().rows.length > 0 ? (
-                                  table.getRowModel().rows.map(row => (
-                                      <EquipoCard key={row.id} equipo={row.original} onSelect={() => handleOpenModal(row.original)} />
-                                  ))
-                              ) : (
-                                <EmptyState onClearFilters={handleClearFilters} />
-                              )}
-                          </div>
-                          <CardFooter className="sticky bottom-0 bg-background/80 backdrop-blur-sm flex items-center justify-between py-2 border-t mt-4 -mx-6 -mb-6 px-6">
-                            <div className="text-xs text-muted-foreground">{t('selected_rows', table.getFilteredSelectedRowModel().rows.length, table.getFilteredRowModel().rows.length)}</div>
-                            <div className="flex items-center space-x-2">
-                                <Select value={`${table.getState().pagination.pageSize}`} onValueChange={(value) => { table.setPageSize(Number(value)) }}><SelectTrigger className="h-8 w-[70px] text-xs"><SelectValue placeholder={table.getState().pagination.pageSize} /></SelectTrigger><SelectContent side="top">{[10, 25, 50, 100, 500, 1000].map(pageSize => (<SelectItem key={pageSize} value={`${pageSize}`}>{pageSize}</SelectItem>))}</SelectContent></Select>
-                                <p className="text-xs">{t('page_x_of_y', table.getState().pagination.pageIndex + 1, table.getPageCount())}</p>
-                                <Button variant="outline" size="sm" onClick={() => table.previousPage()} disabled={!table.getCanPreviousPage()}>{t('previous')}</Button>
-                                <Button variant="outline" size="sm" onClick={() => table.nextPage()} disabled={!table.getCanNextPage()}>{t('next')}</Button>
-                            </div>
-                          </CardFooter>
-                        </>
-                      )}
-                    </TabsContent>
-                    <TabsContent value="table">
-                        <Card>
-                             <div className="p-4 border-b">
-                                  <div className="flex flex-col sm:flex-row gap-2">
-                                      <div className="ml-auto flex items-center">
-                                          <DataTableViewOptions table={table} />
-                                      </div>
-                                  </div>
-                               </div>
-                            <CardContent className="p-0">
-                              <div className="overflow-auto max-h-[70vh]">
-                                  <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
-                                      <Table className="text-xs">
-                                          <TableHeader className="sticky top-0 bg-background z-10">
-                                              {table.getHeaderGroups().map(headerGroup => (
-                                                  <TableRow key={headerGroup.id}>
-                                                      <SortableContext items={columnOrder} strategy={horizontalListSortingStrategy}>
-                                                          {headerGroup.headers.map(header => (
-                                                              <DraggableColumnHeader key={header.id} header={header} />
-                                                          ))}
-                                                      </SortableContext>
-                                                  </TableRow>
-                                              ))}
-                                          </TableHeader>
-                                          <TableBody>
-                                              {inventoryLoading ? (
-                                                  <TableRow>
-                                                    <TableCell colSpan={columns.length} className="h-24 text-center">
-                                                      <div className="loader-container"><div className="spinner"></div></div>
-                                                    </TableCell>
-                                                  </TableRow>
-                                              ) : table.getRowModel().rows.length > 0 ? (
-                                                  table.getRowModel().rows.map(row => (
-                                                      <TableRow key={row.id} data-state={row.getIsSelected() && "selected"} onClick={() => handleOpenModal(row.original)} className="cursor-pointer h-12">
-                                                          {row.getVisibleCells().map(cell => (
-                                                              <TableCell key={cell.id} className="px-2 py-1">{flexRender(cell.column.columnDef.cell, cell.getContext())}</TableCell>
-                                                          ))}
-                                                      </TableRow>
-                                                  ))
-                                              ) : (
-                                                  <TableRow>
-                                                      <TableCell colSpan={columns.length} className="h-64">
-                                                          <EmptyState onClearFilters={handleClearFilters} />
-                                                      </TableCell>
-                                                  </TableRow>
-                                              )}
-                                          </TableBody>
-                                      </Table>
-                                  </DndContext>
-                                </div>
-                            </CardContent>
-                            <CardFooter className="sticky bottom-0 bg-card z-10 flex items-center justify-between py-2 border-t">
-                                  <div className="text-xs text-muted-foreground">{t('selected_rows', table.getFilteredSelectedRowModel().rows.length, table.getFilteredRowModel().rows.length)}</div>
-                                  <div className="flex items-center space-x-2">
-                                      <Select value={`${table.getState().pagination.pageSize}`} onValueChange={(value) => { table.setPageSize(Number(value)) }}><SelectTrigger className="h-8 w-[70px] text-xs"><SelectValue placeholder={table.getState().pagination.pageSize} /></SelectTrigger><SelectContent side="top">{[10, 25, 50, 100, 500, 1000].map(pageSize => (<SelectItem key={pageSize} value={`${pageSize}`}>{pageSize}</SelectItem>))}</SelectContent></Select>
-                                      <p className="text-xs">{t('page_x_of_y', table.getState().pagination.pageIndex + 1, table.getPageCount())}</p>
-                                      <Button variant="outline" size="sm" onClick={() => table.previousPage()} disabled={!table.getCanPreviousPage()}>{t('previous')}</Button>
-                                      <Button variant="outline" size="sm" onClick={() => table.nextPage()} disabled={!table.getCanNextPage()}>{t('next')}</Button>
-                                  </div>
-                            </CardFooter>
-                        </Card>
-                    </TabsContent>
-                </Tabs>
-              </div>
-            
-            <motion.div 
-                className={cn("fixed inset-y-0 right-0 z-50 w-full max-w-4xl bg-background shadow-2xl border-l transition-transform duration-300 ease-in-out", selectedItem ? "translate-x-0" : "translate-x-full")}
-                initial={{ x: "100%" }}
-                animate={{ x: selectedItem ? "0%" : "100%" }}
-                transition={{ duration: 0.3, ease: "easeInOut" }}
+            <PageHeader
+                title={t(pageTitle || 'general_inventory_title' as any)}
+                description={t(pageDescription || 'general_inventory_description' as any)}
             >
-                {selectedItem && <ViewModeDisplay item={selectedItem} onSuccess={handleFormSuccessAndRefresh} onClose={() => setSelectedItem(null)} />}
-            </motion.div>
-            
-          <AlertDialog open={itemToDelete !== null} onOpenChange={(open) => !open && setItemToDelete(null)}>
-            <AlertDialogContent>
-              <AlertDialogHeader>
-                <AlertDialogTitle>¿Estás absolutamente seguro?</AlertDialogTitle>
-                <AlertDialogDescription>
-                    {itemToDelete?.id === 'multiple'
-                      ? `Esta acción eliminará permanentemente ${selectedCount} registro(s).`
-                      : `Esta acción no se puede deshacer. Esto eliminará permanentemente el activo ${itemToDelete?.nombreEquipo}.`
-                    }
-                </AlertDialogDescription>
-              </AlertDialogHeader>
-              <ShadcnAlertDialogFooter>
-                <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                <AlertDialogAction onClick={handleDelete} className="bg-destructive hover:bg-destructive/90">
-                    {isDeleting ? <Loader2 className="mr-2 h-4 w-4 animate-spin"/> : null}
-                    Confirmar Eliminación
-                </AlertDialogAction>
-              </ShadcnAlertDialogFooter>
-            </AlertDialogContent>
-        </AlertDialog>
-        <Dialog open={isMassUpdateOpen} onOpenChange={(open) => {
-            if (!open) setMassUpdatePayload({});
-            setIsMassUpdateOpen(open);
-        }}>
-            <DialogContent className="max-w-2xl">
-                <DialogHeader>
-                    <DialogTitle>Actualización Masiva de Equipos</DialogTitle>
-                    <DialogDescription>
-                        Se actualizarán {selectedCount} equipos. Completa solo los campos que deseas modificar en lote.
-                    </DialogDescription>
-                </DialogHeader>
-                 <div className="py-4 space-y-4 max-h-[60vh] overflow-y-auto">
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <div className="space-y-2">
-                            <Label>Estado</Label>
-                            <Select onValueChange={(v) => handleMassUpdatePayloadChange('estado', v === 'NONE' ? '' : v)}>
-                                <SelectTrigger><SelectValue placeholder="No cambiar" /></SelectTrigger>
-                                <SelectContent>
-                                    <SelectItem value="NONE">(No cambiar)</SelectItem>
-                                    {equipoEstados.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}
-                                </SelectContent>
-                            </Select>
+              <div className="flex items-center gap-2">
+                  {selectedCount > 0 && (
+                      <>
+                        <Button variant="destructive" size="sm" onClick={() => setItemToDelete({ id: 'multiple' } as any)}>
+                            <Trash2 className="mr-2 h-4 w-4" /> Eliminar ({selectedCount})
+                        </Button>
+                        <Button size="sm" onClick={() => setIsMassUpdateOpen(true)}>
+                            <Pencil className="mr-2 h-4 w-4" /> Actualización Masiva
+                        </Button>
+                      </>
+                  )}
+                  <Button asChild variant="outline" size="sm">
+                      <Link href="/operaciones/cronograma-mantenimiento">
+                          <Calendar className="mr-2 h-4 w-4" />
+                          Cronograma
+                      </Link>
+                  </Button>
+                  <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                          <Button variant="outline" size="sm">
+                              <FileUp className="mr-2 h-4 w-4" />
+                              {t('import')}
+                          </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent>
+                          <DropdownMenuItem onSelect={handleCsvImportClick}>
+                              {t('import_from_csv')}
+                          </DropdownMenuItem>
+                          <DropdownMenuItem onSelect={handleJsonImportClick}>
+                              {t('import_from_json')}
+                          </DropdownMenuItem>
+                      </DropdownMenuContent>
+                  </DropdownMenu>
+                  
+                  <input
+                    type="file"
+                    ref={csvFileInputRef}
+                    onChange={handleCsvFileChange}
+                    className="hidden"
+                    accept=".csv"
+                  />
+                  <input
+                    type="file"
+                    ref={jsonFileInputRef}
+                    onChange={handleJsonFileChange}
+                    className="hidden"
+                    accept=".json"
+                  />
+
+                  <Button variant="outline" size="sm" onClick={handleExportExcel}>
+                      <FileDown className="mr-2 h-4 w-4" />
+                      {t('export_excel')}
+                  </Button>
+                  
+                  <Button size="sm" onClick={() => openNewModal()}>
+                      <PlusCircle className="mr-2 h-4 w-4"/>
+                      {t('new_equipment')}
+                  </Button>
+              </div>
+            </PageHeader>
+            <Tabs defaultValue="grid" value={viewMode} onValueChange={(value) => setViewMode(value as any)}>
+                <div className="toolbar-container sticky top-16 z-20 bg-background/95 backdrop-blur-sm -mx-6 px-6 py-4 mb-4 flex flex-col md:flex-row gap-4 items-center border-b">
+                  <div className="relative flex-grow">
+                      <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
+                      <Input id="txtBuscador" className="pl-10 h-12 w-full" placeholder="Buscar por Serial, Placa, Responsable o Modelo..." value={globalFilter} onChange={(e) => setGlobalFilter(e.target.value)} />
+                      <Button variant="ghost" size="icon" className="absolute right-2 top-1/2 -translate-y-1/2" onClick={() => setIsScannerOpen(true)}><BarcodeIcon className="h-5 w-5"/></Button>
+                  </div>
+                   <TabsList>
+                      <TabsTrigger value="grid"><LayoutGrid className="h-4 w-4" /></TabsTrigger>
+                      <TabsTrigger value="table"><List className="h-4 w-4" /></TabsTrigger>
+                   </TabsList>
+                  <div className="flex flex-col sm:flex-row items-center gap-2">
+                      <Button onClick={handleClearFilters} variant="secondary" className="h-12">Limpiar Filtros</Button>
+                  </div>
+                </div>
+                 <div className="mb-4">
+                   <div className="flex items-center gap-2 mb-4">
+                       <Select onValueChange={(value) => table.getColumn('estado')?.setFilterValue(value === 'Todos' ? undefined : value)}><SelectTrigger className="h-9 w-auto min-w-[150px]"><SelectValue placeholder="📋 Todos los Estados" /></SelectTrigger><SelectContent>{uniqueEstados.map(s => <SelectItem key={s} value={s}>{s === 'Todos' ? '📋 Todos los Estados' : (t((s?.toLowerCase() || '') as any) || s)}</SelectItem>)}</SelectContent></Select>
+                      <Select onValueChange={(value) => table.getColumn('regional')?.setFilterValue(value === 'Todos' ? undefined : value)}><SelectTrigger className="h-9 w-auto min-w-[180px]"><SelectValue placeholder="🌍 Todas las Regionales" /></SelectTrigger><SelectContent>{uniqueRegionalesOptions.map(r => <SelectItem key={r.value} value={r.value}>{r.label}</SelectItem>)}</SelectContent></Select>
+                      <Select onValueChange={(value) => table.getColumn('ubicacion')?.setFilterValue(value === 'Todos' ? undefined : value)} disabled={!selectedRegional}><SelectTrigger className="h-9 w-auto min-w-[180px]"><SelectValue placeholder="📍 Todas las Sedes" /></SelectTrigger><SelectContent><ScrollArea className="h-60">{uniqueSedesOptions.map(s => <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>)}</ScrollArea></SelectContent></Select>
+                       {!categoryFilter && (
+                        <Select onValueChange={(value) => setCategoryFilterState(value)} value={categoryFilterState}>
+                            <SelectTrigger className="h-9 flex-1 min-w-[150px]"><SelectValue placeholder="Categoría"/></SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="Todos">Todos los Equipos</SelectItem>
+                                <SelectItem value="Computadores">Computadores</SelectItem>
+                                <SelectItem value="Impresoras">Impresoras</SelectItem>
+                                <SelectItem value="Escáneres">Escáneres</SelectItem>
+                                <SelectItem value="Monitores">Monitores</SelectItem>
+                            </SelectContent>
+                        </Select>
+                      )}
+                   </div>
+                   <div className="kpi-grid">
+                      <KpiCard title="Total" value={kpiStats.total} description={kpiTotalDescription} icon={Boxes} colorClass="text-blue-500" />
+                      <KpiCard title="Asignados" value={kpiStats.asignados} icon={User} colorClass="text-green-500" />
+                      <KpiCard title="En Bodega" value={kpiStats.bodega} icon={Package} colorClass="text-gray-500" />
+                      <KpiCard title="En Taller" value={kpiStats.enMantenimiento} icon={Wrench} colorClass="text-orange-500" />
+                   </div>
+                </div>
+                <TabsContent value="grid">
+                   {inventoryLoading ? <div className="loader-container"><div className="spinner"></div></div> : (
+                    <>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-4">
+                          {table.getRowModel().rows.length > 0 ? (
+                              table.getRowModel().rows.map(row => (
+                                  <EquipoCard key={row.id} equipo={row.original} onSelect={() => handleOpenModal(row.original)} />
+                              ))
+                          ) : (
+                            <EmptyState onClearFilters={handleClearFilters} />
+                          )}
+                      </div>
+                      <CardFooter className="sticky bottom-0 bg-background/80 backdrop-blur-sm flex items-center justify-between py-2 border-t mt-4 -mx-6 -mb-6 px-6">
+                        <div className="text-xs text-muted-foreground">{t('selected_rows', table.getFilteredSelectedRowModel().rows.length, table.getFilteredRowModel().rows.length)}</div>
+                        <div className="flex items-center space-x-2">
+                            <Select value={`${table.getState().pagination.pageSize}`} onValueChange={(value) => { table.setPageSize(Number(value)) }}><SelectTrigger className="h-8 w-[70px] text-xs"><SelectValue placeholder={table.getState().pagination.pageSize} /></SelectTrigger><SelectContent side="top">{[10, 25, 50, 100, 500, 1000].map(pageSize => (<SelectItem key={pageSize} value={`${pageSize}`}>{pageSize}</SelectItem>))}</SelectContent></Select>
+                            <p className="text-xs">{t('page_x_of_y', table.getState().pagination.pageIndex + 1, table.getPageCount())}</p>
+                            <Button variant="outline" size="sm" onClick={() => table.previousPage()} disabled={!table.getCanPreviousPage()}>{t('previous')}</Button>
+                            <Button variant="outline" size="sm" onClick={() => table.nextPage()} disabled={!table.getCanNextPage()}>{t('next')}</Button>
                         </div>
-                         <div className="space-y-2">
-                            <Label>Usuario Asignado</Label>
-                            <Input placeholder="Dejar en blanco para no cambiar" onChange={(e) => handleMassUpdatePayloadChange('usuarioAsignado', e.target.value)} />
-                        </div>
-                    </div>
-                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                         <div className="space-y-2">
-                            <Label>Regional</Label>
-                            <Select onValueChange={(v) => handleMassUpdatePayloadChange('regional', v === 'NONE' ? '' : v)}>
-                                <SelectTrigger><SelectValue placeholder="No cambiar" /></SelectTrigger>
-                                <SelectContent>
-                                    <SelectItem value="NONE">(No cambiar)</SelectItem>
-                                    {uniqueRegionalesOptions.slice(1).map(r => <SelectItem key={r.value} value={r.value}>{r.label}</SelectItem>)}
-                                </SelectContent>
-                            </Select>
-                        </div>
-                         <div className="space-y-2">
-                            <Label>Sede/Municipio</Label>
-                             <Select onValueChange={(v) => handleMassUpdatePayloadChange('ubicacion', v === 'NONE' ? '' : v)}>
-                                <SelectTrigger><SelectValue placeholder="No cambiar" /></SelectTrigger>
-                                <SelectContent>
-                                    <SelectItem value="NONE">(No cambiar)</SelectItem>
-                                    {uniqueSedesOptions.slice(1).map(s => <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>)}
-                                </SelectContent>
-                            </Select>
-                        </div>
-                     </div>
-                      <div className="space-y-2">
-                        <Label>Área/Dependencia</Label>
-                        <Select onValueChange={(v) => handleMassUpdatePayloadChange('area', v === 'NONE' ? '' : v)}>
+                      </CardFooter>
+                    </>
+                  )}
+                </TabsContent>
+                <TabsContent value="table">
+                    <Card>
+                         <div className="p-4 border-b">
+                              <div className="flex flex-col sm:flex-row gap-2">
+                                  <div className="ml-auto flex items-center">
+                                      <DataTableViewOptions table={table} />
+                                  </div>
+                              </div>
+                           </div>
+                        <CardContent className="p-0">
+                          <div className="overflow-auto max-h-[70vh]">
+                              <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
+                                  <Table className="text-xs">
+                                      <TableHeader className="sticky top-0 bg-background z-10">
+                                          {table.getHeaderGroups().map(headerGroup => (
+                                              <TableRow key={headerGroup.id}>
+                                                  <SortableContext items={columnOrder} strategy={horizontalListSortingStrategy}>
+                                                      {headerGroup.headers.map(header => (
+                                                          <DraggableColumnHeader key={header.id} header={header} />
+                                                      ))}
+                                                  </SortableContext>
+                                              </TableRow>
+                                          ))}
+                                      </TableHeader>
+                                      <TableBody>
+                                          {inventoryLoading ? (
+                                              <TableRow>
+                                                <TableCell colSpan={columns.length} className="h-24 text-center">
+                                                  <div className="loader-container"><div className="spinner"></div></div>
+                                                </TableCell>
+                                              </TableRow>
+                                          ) : table.getRowModel().rows.length > 0 ? (
+                                              table.getRowModel().rows.map(row => (
+                                                  <TableRow key={row.id} data-state={row.getIsSelected() && "selected"} onClick={() => handleOpenModal(row.original)} className="cursor-pointer h-12">
+                                                      {row.getVisibleCells().map(cell => (
+                                                          <TableCell key={cell.id} className="px-2 py-1">{flexRender(cell.column.columnDef.cell, cell.getContext())}</TableCell>
+                                                      ))}
+                                                  </TableRow>
+                                              ))
+                                          ) : (
+                                              <TableRow>
+                                                  <TableCell colSpan={columns.length} className="h-64">
+                                                      <EmptyState onClearFilters={handleClearFilters} />
+                                                  </TableCell>
+                                              </TableRow>
+                                          )}
+                                      </TableBody>
+                                  </Table>
+                              </DndContext>
+                            </div>
+                        </CardContent>
+                        <CardFooter className="sticky bottom-0 bg-card z-10 flex items-center justify-between py-2 border-t">
+                              <div className="text-xs text-muted-foreground">{t('selected_rows', table.getFilteredSelectedRowModel().rows.length, table.getFilteredRowModel().rows.length)}</div>
+                              <div className="flex items-center space-x-2">
+                                  <Select value={`${table.getState().pagination.pageSize}`} onValueChange={(value) => { table.setPageSize(Number(value)) }}><SelectTrigger className="h-8 w-[70px] text-xs"><SelectValue placeholder={table.getState().pagination.pageSize} /></SelectTrigger><SelectContent side="top">{[10, 25, 50, 100, 500, 1000].map(pageSize => (<SelectItem key={pageSize} value={`${pageSize}`}>{pageSize}</SelectItem>))}</SelectContent></Select>
+                                  <p className="text-xs">{t('page_x_of_y', table.getState().pagination.pageIndex + 1, table.getPageCount())}</p>
+                                  <Button variant="outline" size="sm" onClick={() => table.previousPage()} disabled={!table.getCanPreviousPage()}>{t('previous')}</Button>
+                                  <Button variant="outline" size="sm" onClick={() => table.nextPage()} disabled={!table.getCanNextPage()}>{t('next')}</Button>
+                              </div>
+                        </CardFooter>
+                    </Card>
+                </TabsContent>
+            </Tabs>
+          
+        <motion.div 
+            className={cn("fixed inset-y-0 right-0 z-50 w-full max-w-4xl bg-background shadow-2xl border-l transition-transform duration-300 ease-in-out", selectedItem ? "translate-x-0" : "translate-x-full")}
+            initial={{ x: "100%" }}
+            animate={{ x: selectedItem ? "0%" : "100%" }}
+            transition={{ duration: 0.3, ease: "easeInOut" }}
+        >
+            {selectedItem && <ViewModeDisplay item={selectedItem} onSuccess={handleFormSuccessAndRefresh} onClose={() => setSelectedItem(null)} />}
+        </motion.div>
+        
+      <AlertDialog open={itemToDelete !== null} onOpenChange={(open) => !open && setItemToDelete(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>¿Estás absolutamente seguro?</AlertDialogTitle>
+            <AlertDialogDescription>
+                {itemToDelete?.id === 'multiple'
+                  ? `Esta acción eliminará permanentemente ${selectedCount} registro(s).`
+                  : `Esta acción no se puede deshacer. Esto eliminará permanentemente el activo ${itemToDelete?.nombreEquipo}.`
+                }
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <ShadcnAlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction onClick={handleDelete} className="bg-destructive hover:bg-destructive/90">
+                {isDeleting ? <Loader2 className="mr-2 h-4 w-4 animate-spin"/> : null}
+                Confirmar Eliminación
+            </AlertDialogAction>
+          </ShadcnAlertDialogFooter>
+        </AlertDialogContent>
+    </AlertDialog>
+    <Dialog open={isMassUpdateOpen} onOpenChange={(open) => {
+        if (!open) setMassUpdatePayload({});
+        setIsMassUpdateOpen(open);
+    }}>
+        <DialogContent className="max-w-2xl">
+            <DialogHeader>
+                <DialogTitle>Actualización Masiva de Equipos</DialogTitle>
+                <DialogDescription>
+                    Se actualizarán {selectedCount} equipos. Completa solo los campos que deseas modificar en lote.
+                </DialogDescription>
+            </DialogHeader>
+             <div className="py-4 space-y-4 max-h-[60vh] overflow-y-auto">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                        <Label>Estado</Label>
+                        <Select onValueChange={(v) => handleMassUpdatePayloadChange('estado', v === 'NONE' ? '' : v)}>
                             <SelectTrigger><SelectValue placeholder="No cambiar" /></SelectTrigger>
                             <SelectContent>
                                 <SelectItem value="NONE">(No cambiar)</SelectItem>
-                                {dependenciaOptions.map(d => <SelectItem key={d.value} value={d.value}>{d.label}</SelectItem>)}
+                                {equipoEstados.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}
                             </SelectContent>
                         </Select>
                     </div>
-
-                    <Separator />
-
-                    <div className="space-y-2">
-                        <Label htmlFor="name-template">Plantilla para Nombre de Equipo (Opcional)</Label>
-                        <Input 
-                            id="name-template"
-                            onChange={(e) => handleMassUpdatePayloadChange('nombreEquipo', e.target.value)}
-                            placeholder="Ej: {tipo}-{ubicacion}-{placa}"
-                        />
-                        <p className="text-xs text-muted-foreground">
-                            Variables: {`{tipo}, {marca}, {modelo}, {serial}, {placa}, {ubicacion}, {usuarioAsignado}`}
-                        </p>
-                    </div>
-                     <div className="py-4">
-                        <h4 className="text-sm font-semibold mb-2">Vista Previa (primeros 5)</h4>
-                        <div className="space-y-1 text-xs p-2 border rounded-md bg-muted">
-                            {selectedItems.slice(0, 5).map(item => {
-                                let newName = massUpdatePayload.nombreEquipo || item.nombreEquipo;
-                                if (massUpdatePayload.nombreEquipo && typeof massUpdatePayload.nombreEquipo === 'string') {
-                                    newName = massUpdatePayload.nombreEquipo.replace(/\{(\w+)\}/g, (_match, key) => {
-                                        return (item as any)[key] || '';
-                                    });
-                                }
-                                return (
-                                    <div key={item.id} className="text-xs flex items-center gap-2">
-                                        <span className="text-muted-foreground truncate w-40">{item.nombreEquipo}</span>
-                                        <ArrowRight className="h-3 w-3 shrink-0"/>
-                                        <span className="font-semibold truncate">{newName}</span>
-                                    </div>
-                                )
-                            })}
-                        </div>
+                     <div className="space-y-2">
+                        <Label>Usuario Asignado</Label>
+                        <Input placeholder="Dejar en blanco para no cambiar" onChange={(e) => handleMassUpdatePayloadChange('usuarioAsignado', e.target.value)} />
                     </div>
                 </div>
-                <DialogFooter>
-                    <Button variant="outline" onClick={() => setIsMassUpdateOpen(false)}>Cancelar</Button>
-                    <Button onClick={handleMassUpdate} disabled={isSaving}>
-                        {isSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin"/>}
-                        Actualizar {selectedCount} Equipos
-                    </Button>
-                </DialogFooter>
-            </DialogContent>
-        </Dialog>
+                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                     <div className="space-y-2">
+                        <Label>Regional</Label>
+                        <Select onValueChange={(v) => handleMassUpdatePayloadChange('regional', v === 'NONE' ? '' : v)}>
+                            <SelectTrigger><SelectValue placeholder="No cambiar" /></SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="NONE">(No cambiar)</SelectItem>
+                                {uniqueRegionalesOptions.slice(1).map(r => <SelectItem key={r.value} value={r.value}>{r.label}</SelectItem>)}
+                            </SelectContent>
+                        </Select>
+                    </div>
+                     <div className="space-y-2">
+                        <Label>Sede/Municipio</Label>
+                         <Select onValueChange={(v) => handleMassUpdatePayloadChange('ubicacion', v === 'NONE' ? '' : v)}>
+                            <SelectTrigger><SelectValue placeholder="No cambiar" /></SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="NONE">(No cambiar)</SelectItem>
+                                {uniqueSedesOptions.slice(1).map(s => <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>)}
+                            </SelectContent>
+                        </Select>
+                    </div>
+                 </div>
+                  <div className="space-y-2">
+                    <Label>Área/Dependencia</Label>
+                    <Select onValueChange={(v) => handleMassUpdatePayloadChange('area', v === 'NONE' ? '' : v)}>
+                        <SelectTrigger><SelectValue placeholder="No cambiar" /></SelectTrigger>
+                        <SelectContent>
+                            <SelectItem value="NONE">(No cambiar)</SelectItem>
+                            {dependenciaOptions.map(d => <SelectItem key={d.value} value={d.value}>{d.label}</SelectItem>)}
+                        </SelectContent>
+                    </Select>
+                </div>
 
-        <Dialog open={isFormModalOpen} onOpenChange={setIsFormModalOpen}>
-          <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
-            <PageHeader
-              title={editingItem ? 'Editar Equipo' : 'Nuevo Equipo'}
-              description="Diligencia los detalles del activo tecnológico."
-            />
-             <InventarioForm
-                initialData={editingItem || undefined}
-                onSuccess={handleFormSuccessAndRefresh}
-                onCancel={() => setIsFormModalOpen(false)}
-                userId={user?.uid}
-            />
+                <Separator />
+
+                <div className="space-y-2">
+                    <Label htmlFor="name-template">Plantilla para Nombre de Equipo (Opcional)</Label>
+                    <Input 
+                        id="name-template"
+                        onChange={(e) => handleMassUpdatePayloadChange('nombreEquipo', e.target.value)}
+                        placeholder="Ej: {tipo}-{ubicacion}-{placa}"
+                    />
+                    <p className="text-xs text-muted-foreground">
+                        Variables: {`{tipo}, {marca}, {modelo}, {serial}, {placa}, {ubicacion}, {usuarioAsignado}`}
+                    </p>
+                </div>
+                 <div className="py-4">
+                    <h4 className="text-sm font-semibold mb-2">Vista Previa (primeros 5)</h4>
+                    <div className="space-y-1 text-xs p-2 border rounded-md bg-muted">
+                        {selectedItems.slice(0, 5).map(item => {
+                            let newName = massUpdatePayload.nombreEquipo || item.nombreEquipo;
+                            if (massUpdatePayload.nombreEquipo && typeof massUpdatePayload.nombreEquipo === 'string') {
+                                newName = massUpdatePayload.nombreEquipo.replace(/\{(\w+)\}/g, (_match, key) => {
+                                    return (item as any)[key] || '';
+                                });
+                            }
+                            return (
+                                <div key={item.id} className="text-xs flex items-center gap-2">
+                                    <span className="text-muted-foreground truncate w-40">{item.nombreEquipo}</span>
+                                    <ArrowRight className="h-3 w-3 shrink-0"/>
+                                    <span className="font-semibold truncate">{newName}</span>
+                                </div>
+                            )
+                        })}
+                    </div>
+                </div>
+            </div>
+            <DialogFooter>
+                <Button variant="outline" onClick={() => setIsMassUpdateOpen(false)}>Cancelar</Button>
+                <Button onClick={handleMassUpdate} disabled={isSaving}>
+                    {isSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin"/>}
+                    Actualizar {selectedCount} Equipos
+                </Button>
+            </DialogFooter>
+        </DialogContent>
+    </Dialog>
+
+    <Dialog open={isFormModalOpen} onOpenChange={setIsFormModalOpen}>
+      <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+        <PageHeader
+          title={editingItem ? 'Editar Equipo' : 'Nuevo Equipo'}
+          description="Diligencia los detalles del activo tecnológico."
+        />
+         <InventarioForm
+            initialData={editingItem || undefined}
+            onSuccess={handleFormSuccessAndRefresh}
+            onCancel={() => setIsFormModalOpen(false)}
+            userId={user?.uid}
+        />
+      </DialogContent>
+     </Dialog>
+     <Dialog open={isScannerOpen} onOpenChange={setIsScannerOpen}>
+          <DialogContent>
+              <DialogHeader>
+                  <DialogTitle>Escanear Código de Barras / QR</DialogTitle>
+              </DialogHeader>
+              <BarcodeScanner onScan={handleScan} />
           </DialogContent>
-        </Dialog>
-         <Dialog open={isScannerOpen} onOpenChange={setIsScannerOpen}>
-              <DialogContent>
-                  <DialogHeader>
-                      <DialogTitle>Escanear Código de Barras / QR</DialogTitle>
-                  </DialogHeader>
-                  <BarcodeScanner onScan={handleScan} />
-              </DialogContent>
-         </Dialog>
+     </Dialog>
 
-         <Dialog open={isImporting}>
-              <DialogContent hideCloseButton>
-                  <DialogHeader><DialogTitle>Importando Archivo CSV</DialogTitle><DialogDescription>Procesando <strong>{importFileName}</strong>... por favor espere.</DialogDescription></DialogHeader>
-                  <div className="py-4 space-y-2"><Progress value={importProgress} /><p className="text-sm text-muted-foreground text-center">{importStatusText}</p></div>
-              </DialogContent>
-         </Dialog>
-         <Dialog open={isJsonImporting}>
-              <DialogContent hideCloseButton>
-                  <DialogHeader><DialogTitle>Importando Archivo JSON</DialogTitle><DialogDescription>Procesando <strong>{jsonImportFileName}</strong>... por favor espere.</DialogDescription></DialogHeader>
-                  <div className="py-4 space-y-2"><Progress value={jsonImportProgress} /><p className="text-sm text-muted-foreground text-center">{importStatusText}</p></div>
-              </DialogContent>
-         </Dialog>
-        </>
-    );
+     <Dialog open={isImporting}>
+          <DialogContent hideCloseButton>
+              <DialogHeader><DialogTitle>Importando Archivo CSV</DialogTitle><DialogDescription>Procesando <strong>{importFileName}</strong>... por favor espere.</DialogDescription></DialogHeader>
+              <div className="py-4 space-y-2"><Progress value={importProgress} /><p className="text-sm text-muted-foreground text-center">{importStatusText}</p></div>
+          </DialogContent>
+     </Dialog>
+     <Dialog open={isJsonImporting}>
+          <DialogContent hideCloseButton>
+              <DialogHeader><DialogTitle>Importando Archivo JSON</DialogTitle><DialogDescription>Procesando <strong>{jsonImportFileName}</strong>... por favor espere.</DialogDescription></DialogHeader>
+              <div className="py-4 space-y-2"><Progress value={jsonImportProgress} /><p className="text-sm text-muted-foreground text-center">{importStatusText}</p></div>
+          </DialogContent>
+     </Dialog>
+    </div>
+  );
 }
-
