@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import React, { useState, useEffect, useMemo, useCallback, useRef, Suspense } from 'react';
@@ -394,7 +393,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
   
     const uniqueEstados = useMemo(() => ['Todos', ...Array.from(new Set((inventario || []).map(item => item.estado).filter(Boolean))).sort()], [inventario]);
   
-     const dataForTable = useMemo(() => {
+    const dataForTable = useMemo(() => {
         if (!inventario) return [];
         let data = inventario;
 
@@ -403,34 +402,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
             data = data.filter(item => item.category?.toLowerCase() === lowerCaseCategoryFilter);
         }
         
-        const regionalFilterValue = columnFilters.find(f => f.id === 'regional')?.value as string | undefined;
-        const sedeFilterValue = columnFilters.find(f => f.id === 'ubicacion')?.value as string | undefined;
-        const estadoFilterValue = columnFilters.find(f => f.id === 'estado')?.value as string | undefined;
-
-        if (categoryFilterState !== 'Todos') {
-            const lowerCaseCategory = categoryFilterState.toLowerCase();
-            const computerTypes = ['laptop', 'portatil', 'escritorio', 'todo en uno', 'cpu'];
-            
-            switch (lowerCaseCategory) {
-                case 'computadores':
-                    data = data.filter(p => p.tipo && computerTypes.includes(p.tipo.toLowerCase()));
-                    break;
-                case 'impresoras':
-                    data = data.filter(p => p.tipo && p.tipo.toLowerCase().includes('impresora'));
-                    break;
-                case 'escáneres':
-                    data = data.filter(p => p.tipo && p.tipo.toLowerCase().includes('escaner'));
-                    break;
-                case 'monitores':
-                    data = data.filter(p => p.tipo && p.tipo.toLowerCase().includes('monitor'));
-                    break;
-                default:
-                    data = data.filter(p => p.category === categoryFilterState);
-                    break;
-            }
-        }
-        
-        const hasActiveFilters = !!globalFilter || !!regionalFilterValue || !!sedeFilterValue || !!estadoFilterValue || categoryFilterState !== 'Todos';
+        const hasActiveFilters = !!globalFilter || columnFilters.length > 0 || categoryFilterState !== 'Todos';
 
         if (!hasActiveFilters && !categoryFilter) {
             data = data.filter(p => p.category !== 'Telecomunicaciones');
@@ -598,18 +570,18 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
       setIsFormModalOpen(true);
     };
   
-    const handleFormSuccess = () => {
-      setIsFormModalOpen(false);
-      setEditingItem(null);
-      refreshEquipos();
-      if (selectedItem) {
-        const updatedItem = inventario.find(i => i.id === selectedItem.id);
-        if (updatedItem) {
-            setSelectedItem(updatedItem as InventarioEquipoData & { id: string; dispositivosAdicionales: any[]; });
+    const handleFormSuccessAndRefresh = useCallback(() => {
+        setIsFormModalOpen(false);
+        setEditingItem(null);
+        refreshEquipos();
+        if (selectedItem) {
+          const updatedItem = inventario.find(i => i.id === selectedItem.id);
+          if (updatedItem) {
+              setSelectedItem(updatedItem as InventarioEquipoData & { id: string; dispositivosAdicionales: any[]; });
+          }
         }
-      }
-    };
-  
+    }, [refreshEquipos, selectedItem, inventario]);
+
     const handleExportExcel = () => {
       const datos = table.getFilteredRowModel().rows.map(row => row.original);
       const { headers, dataToExport } = prepareDataForExport(datos);
@@ -851,18 +823,6 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
       }
     }
   
-    const handleFormSuccessAndRefresh = useCallback(() => {
-        setIsFormModalOpen(false);
-        setEditingItem(null);
-        refreshEquipos();
-        if (selectedItem) {
-          const updatedItem = inventario.find(i => i.id === selectedItem.id);
-          if (updatedItem) {
-              setSelectedItem(updatedItem as InventarioEquipoData & { id: string; dispositivosAdicionales: any[]; });
-          }
-        }
-    }, [refreshEquipos, selectedItem, inventario]);
-
     const handleMassUpdate = async () => {
         if (selectedCount === 0 || !nameTemplate.trim()) {
             toast({ title: "Acción inválida", description: "Selecciona equipos y define una plantilla de nombre.", variant: "destructive" });
@@ -903,13 +863,13 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
   
     return (
         <div className="flex h-full">
-            {selectedItem && (
+             {selectedItem && (
                 <div 
                     className="fixed inset-0 bg-black/30 z-10 animate-in fade-in-50" 
                     onClick={() => setSelectedItem(null)}
                 />
             )}
-            <div className={cn("flex-grow p-6 overflow-y-auto transition-all duration-300 ease-in-out pr-6", selectedItem && "lg:pr-0")}>
+            <div className={cn("flex-grow p-6 overflow-y-auto transition-all duration-300 ease-in-out pr-6")}>
             <PageHeader
                 title={t(pageTitle || 'general_inventory_title' as any)}
                 description={t(pageDescription || 'general_inventory_description' as any)}
@@ -1104,7 +1064,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
           </div>
           
             <motion.div 
-                className={cn("fixed inset-y-0 right-0 z-20 w-full lg:w-[500px] bg-background shadow-2xl border-l transition-transform duration-300 ease-in-out", selectedItem ? "translate-x-0" : "translate-x-full")}
+                className={cn("fixed inset-y-0 right-0 z-20 w-full lg:w-[1000px] bg-background shadow-2xl border-l transition-transform duration-300 ease-in-out", selectedItem ? "translate-x-0" : "translate-x-full")}
              >
                 {selectedItem && <ViewModeDisplay item={selectedItem} onSuccess={refreshEquipos} onClose={() => setSelectedItem(null)} />}
             </motion.div>
