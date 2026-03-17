@@ -393,18 +393,15 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     const uniqueEstados = useMemo(() => ['Todos', ...Array.from(new Set((inventario || []).map(item => item.estado).filter(Boolean))).sort()], [inventario]);
   
     const filteredData = useMemo(() => {
-      let data = inventario || [];
+      let data = [...(inventario || [])];
   
-      const regionalFilterValue = columnFilters.find(f => f.id === 'regional')?.value;
-      const sedeFilterValue = columnFilters.find(f => f.id === 'ubicacion')?.value;
-      const isLocationFilterActive = (regionalFilterValue && regionalFilterValue !== 'Todos') || (sedeFilterValue && sedeFilterValue !== 'Todos');
-  
-      // Page-level filter (e.g., telecom page)
+      // 1. Page-level category filter (highest priority, e.g., for /inventario/telecom)
       if (categoryFilter) {
-          data = data.filter(item => item.category === categoryFilter);
-      } 
-      // Dropdown category filter
-      else if (categoryFilterState !== 'Todos') {
+          return data.filter(item => item.category === categoryFilter);
+      }
+  
+      // 2. Dropdown category filter
+      if (categoryFilterState !== 'Todos') {
           const lowerCaseCategory = categoryFilterState.toLowerCase();
           const computerTypes = ['laptop', 'portatil', 'escritorio', 'todo en uno', 'cpu'];
           
@@ -422,14 +419,19 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                   data = data.filter(p => (p.tipo || '').toLowerCase().includes('monitor'));
                   break;
           }
-      } 
-      // Default filter for general inventory page, but only if no location filter is active
-      else if (!categoryFilter && !isLocationFilterActive) {
-          data = data.filter(item => item.category !== 'Telecomunicaciones');
+      } else {
+          // 3. Default behavior: hide Telecomunicaciones only if NO other filters are active
+          const isAnyFilterActive =
+              globalFilter.trim() !== '' ||
+              columnFilters.length > 0;
+
+          if (!isAnyFilterActive) {
+              data = data.filter(item => item.category !== 'Telecomunicaciones');
+          }
       }
       
       return data;
-  }, [inventario, categoryFilter, categoryFilterState, columnFilters]);
+  }, [inventario, categoryFilter, categoryFilterState, columnFilters, globalFilter]);
   
     const table = useReactTable({
       data: filteredData,
@@ -1172,3 +1174,4 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
         </div>
     );
 }
+
