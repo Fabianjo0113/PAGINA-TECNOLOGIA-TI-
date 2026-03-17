@@ -422,14 +422,15 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
             }
         }
         
-        // Default view for general inventory: exclude 'Telecomunicaciones' ONLY IF no other filter is active
-        const regionalFilterValue = table?.getColumn('regional')?.getFilterValue();
-        if (!categoryFilter && categoryFilterState === 'Todos' && !regionalFilterValue) {
+        const regionalFilter = columnFilters.find(f => f.id === 'regional');
+        const regionalFilterValue = regionalFilter ? regionalFilter.value : undefined;
+
+        if (!categoryFilter && categoryFilterState === 'Todos' && !regionalFilterValue && !globalFilter) {
              return data.filter(p => p.category !== 'Telecomunicaciones');
         }
 
         return data;
-    }, [inventario, categoryFilter, categoryFilterState, table]);
+    }, [inventario, categoryFilter, categoryFilterState, columnFilters, globalFilter]);
   
     const table = useReactTable({
       data: dataForTable,
@@ -1136,7 +1137,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
               />
                <InventarioForm
                   initialData={editingItem || undefined}
-                  onSuccess={handleFormSuccess}
+                  onSuccess={handleFormSuccessAndRefresh}
                   onCancel={() => setIsFormModalOpen(false)}
                   userId={user?.uid}
               />
