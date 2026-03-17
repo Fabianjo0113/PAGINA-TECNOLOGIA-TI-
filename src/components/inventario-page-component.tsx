@@ -33,8 +33,8 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuCheckboxItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import {
     MoreHorizontal, PlusCircle, User, FileDown, FileUp, Pencil, Trash2, Loader2, Calendar,
-    ChevronRight, Wrench, CheckCircle, Package, AlertTriangle, XCircle, SlidersHorizontal,
-    MapPin, Building, ShieldCheck, Info, Barcode, Eye, QrCode, X, ChevronDown, List, LayoutGrid, Mail, Copy, Check, HeartPulse,
+    ChevronRight, Wrench, CheckCircle, Package, AlertTriangle, X, SlidersHorizontal,
+    MapPin, Building, ShieldCheck, Info, Barcode, Eye, QrCode, ChevronDown, List, LayoutGrid, Mail, Copy, Check, HeartPulse,
     Barcode as BarcodeIcon, FileText, Printer, BarChart, ChevronLeft, Boxes, Network, Laptop, Monitor, Scan,
     GripVertical, Save, Cpu, HardDrive
   } from 'lucide-react';
@@ -393,48 +393,43 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     const uniqueEstados = useMemo(() => ['Todos', ...Array.from(new Set((inventario || []).map(item => item.estado).filter(Boolean))).sort()], [inventario]);
   
     const dataForTable = useMemo(() => {
-      const fullInventory = [...(inventario || [])];
-      
-      // For specific category pages like /inventario/telecom
-      if (categoryFilter) {
-          return fullInventory.filter(item => item.category === categoryFilter);
-      }
+        if (!inventario) return [];
 
-      // For the general inventory page
-      const isAnyFilterActive = 
-          globalFilter.trim() !== '' || 
-          columnFilters.length > 0;
-      
-      let data = fullInventory;
+        let data = inventario;
 
-      // Apply category dropdown filter only if no other filters are active.
-      // If other filters are active, we search across the entire dataset.
-      if (!isAnyFilterActive) {
-          if (categoryFilterState === 'Todos') {
-              // Default view: exclude 'Telecomunicaciones'
-              data = data.filter(p => p.category !== 'Telecomunicaciones');
-          } else {
-              const lowerCaseCategory = categoryFilterState.toLowerCase();
-              const computerTypes = ['laptop', 'portatil', 'escritorio', 'todo en uno', 'cpu'];
-              switch (lowerCaseCategory) {
-                  case 'computadores':
-                      data = data.filter(p => computerTypes.includes((p.tipo || '').toLowerCase()));
-                      break;
-                  case 'impresoras':
-                      data = data.filter(p => (p.tipo || '').toLowerCase().includes('impresora'));
-                      break;
-                  case 'escáneres':
-                      data = data.filter(p => (p.tipo || '').toLowerCase().includes('escaner'));
-                      break;
-                  case 'monitores':
-                      data = data.filter(p => (p.tipo || '').toLowerCase().includes('monitor'));
-                      break;
-              }
-          }
-      }
-      
-      return data;
-    }, [inventario, categoryFilter, globalFilter, columnFilters, categoryFilterState]);
+        // For dedicated pages like /inventario/telecom
+        if (categoryFilter) {
+            return data.filter(item => item.category === categoryFilter);
+        }
+
+        // For the general inventory page, apply the dropdown filter
+        if (categoryFilterState !== 'Todos') {
+            const lowerCaseCategory = categoryFilterState.toLowerCase();
+            const computerTypes = ['laptop', 'portatil', 'escritorio', 'todo en uno', 'cpu'];
+            
+            switch (lowerCaseCategory) {
+                case 'computadores':
+                    return data.filter(p => p.tipo && computerTypes.includes(p.tipo.toLowerCase()));
+                case 'impresoras':
+                    return data.filter(p => p.tipo && p.tipo.toLowerCase().includes('impresora'));
+                case 'escáneres':
+                    return data.filter(p => p.tipo && p.tipo.toLowerCase().includes('escaner'));
+                case 'monitores':
+                    return data.filter(p => p.tipo && p.tipo.toLowerCase().includes('monitor'));
+                default:
+                    // If it's a category from the database that is not a special case
+                    return data.filter(p => p.category === categoryFilterState);
+            }
+        }
+        
+        // Default view for general inventory: exclude 'Telecomunicaciones' ONLY IF no other filter is active
+        const regionalFilterValue = table?.getColumn('regional')?.getFilterValue();
+        if (!categoryFilter && categoryFilterState === 'Todos' && !regionalFilterValue) {
+             return data.filter(p => p.category !== 'Telecomunicaciones');
+        }
+
+        return data;
+    }, [inventario, categoryFilter, categoryFilterState, table]);
   
     const table = useReactTable({
       data: dataForTable,
@@ -1108,6 +1103,9 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
             </Tabs>
           </div>
           
+            <div className={cn("fixed inset-y-0 right-0 z-20 w-full lg:w-[450px] shadow-2xl border-l transition-transform duration-300 ease-in-out", selectedItem ? "translate-x-0" : "translate-x-full", selectedItem ? "bg-background" : "bg-transparent")}>
+              {selectedItem && <ViewModeDisplay item={selectedItem} onSuccess={refreshEquipos} onClose={() => setSelectedItem(null)} />}
+            </div>
             
           <AlertDialog open={itemToDelete !== null} onOpenChange={(open) => !open && setItemToDelete(null)}>
               <AlertDialogContent>
@@ -1144,6 +1142,28 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
               />
             </DialogContent>
           </Dialog>
+           <Dialog open={isScannerOpen} onOpenChange={setIsScannerOpen}>
+                <DialogContent>
+                    <DialogHeader>
+                        <DialogTitle>Escanear Código de Barras / QR</DialogTitle>
+                    </DialogHeader>
+                    <BarcodeScanner onScan={handleScan} />
+                </DialogContent>
+           </Dialog>
+
+           <Dialog open={isImporting}>
+                <DialogContent hideCloseButton>
+                    <DialogHeader><DialogTitle>Importando Archivo CSV</DialogTitle><DialogDescription>Procesando <strong>{importFileName}</strong>... por favor espere.</DialogDescription></DialogHeader>
+                    <div className="py-4 space-y-2"><Progress value={importProgress} /><p className="text-sm text-muted-foreground text-center">{importStatusText}</p></div>
+                </DialogContent>
+           </Dialog>
+           <Dialog open={isJsonImporting}>
+                <DialogContent hideCloseButton>
+                    <DialogHeader><DialogTitle>Importando Archivo JSON</DialogTitle><DialogDescription>Procesando <strong>{jsonImportFileName}</strong>... por favor espere.</DialogDescription></DialogHeader>
+                    <div className="py-4 space-y-2"><Progress value={jsonImportProgress} /><p className="text-sm text-muted-foreground text-center">{importStatusText}</p></div>
+                </DialogContent>
+           </Dialog>
         </div>
     );
 }
+
