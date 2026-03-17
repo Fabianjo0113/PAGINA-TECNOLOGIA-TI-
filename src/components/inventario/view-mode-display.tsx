@@ -244,7 +244,7 @@ const getEventStyle = (eventType?: string, description?: string) => {
     if (desc.includes("REASIGNACIÓN") || desc.includes("CAMBIO DE DUEÑO")) return { icon: <User />, color: 'text-green-600' };
     if (type.includes("CREACIÓN") || type.includes("ALTA DE INVENTARIO") || type.includes("GESTIÓN DE PERIFÉRICO") || type.includes("DESVINCULACIÓN")) return { icon: <PlusCircle />, color: 'text-blue-600' };
 
-    return { icon: <Pencil />, color: 'text-blue-600' };
+    return { icon: <Pencil />, color: 'text-gray-500' };
 };
 
 
@@ -592,102 +592,104 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
                     </div>
                 </div>
 
-                <div className="modal-body-scroll">
-                    <Accordion type="multiple" defaultValue={['asignacion', 'ficha', 'movil', 'control', 'observaciones', 'perifericos', 'historial', 'componentes']} className="w-full space-y-4">
-                        {accordionItems.map(accItem => (
-                            <AccordionItem value={accItem.value} key={accItem.value} className="info-card">
-                                <AccordionTrigger className="px-6 py-4 text-base font-semibold hover:no-underline">
-                                    <div className="flex items-center gap-3">
-                                        <accItem.icon className="h-5 w-5 text-primary" /> {accItem.title}
-                                    </div>
-                                    {editingSection !== accItem.value && <Button type="button" variant="ghost" size="icon" className="h-7 w-7" onClick={(e) => {e.stopPropagation(); handleEditClick(accItem.value)}}><Pencil className="h-4 w-4" /></Button>}
-                                </AccordionTrigger>
-                                <AccordionContent className="px-6 pb-6 border-t pt-4">
-                                    {editingSection === accItem.value ? accItem.renderEdit() : accItem.renderView()}
-                                    {editingSection === accItem.value && (
-                                        <div className="flex justify-end gap-2 mt-4">
-                                            <Button type="button" variant="ghost" onClick={handleCancelEdit} disabled={isSaving}>Cancelar</Button>
-                                            <Button type="button" onClick={() => handleSaveSection(accItem.title, accItem.fields)} disabled={isSaving}>
-                                                {isSaving ? <Loader2 className="mr-2 h-4 w-4 animate-spin"/> : <Save className="mr-2 h-4 w-4"/>} Guardar
-                                            </Button>
+                <ScrollArea className="flex-grow">
+                    <div className="p-6">
+                        <Accordion type="multiple" defaultValue={['asignacion', 'ficha', 'movil', 'control', 'observaciones', 'perifericos', 'historial', 'componentes']} className="w-full space-y-4">
+                            {accordionItems.map(accItem => (
+                                <AccordionItem value={accItem.value} key={accItem.value} className="border-b">
+                                    <AccordionTrigger className="py-4 text-base font-semibold hover:no-underline">
+                                        <div className="flex items-center gap-3">
+                                            <accItem.icon className="h-5 w-5 text-primary" /> {accItem.title}
                                         </div>
+                                        {editingSection !== accItem.value && <Button type="button" variant="ghost" size="icon" className="h-7 w-7" onClick={(e) => {e.stopPropagation(); handleEditClick(accItem.value)}}><Pencil className="h-4 w-4" /></Button>}
+                                    </AccordionTrigger>
+                                    <AccordionContent className="pb-6 border-t pt-4">
+                                        {editingSection === accItem.value ? accItem.renderEdit() : accItem.renderView()}
+                                        {editingSection === accItem.value && (
+                                            <div className="flex justify-end gap-2 mt-4">
+                                                <Button type="button" variant="ghost" onClick={handleCancelEdit} disabled={isSaving}>Cancelar</Button>
+                                                <Button type="button" onClick={() => handleSaveSection(accItem.title, accItem.fields)} disabled={isSaving}>
+                                                    {isSaving ? <Loader2 className="mr-2 h-4 w-4 animate-spin"/> : <Save className="mr-2 h-4 w-4"/>} Guardar
+                                                </Button>
+                                            </div>
+                                        )}
+                                    </AccordionContent>
+                                </AccordionItem>
+                            ))}
+
+                            <AccordionItem value="perifericos" className="border-b">
+                                <AccordionTrigger className="py-4 text-base font-semibold hover:no-underline">
+                                    <div className="flex items-center gap-3"><Package className="h-5 w-5 text-primary" /> Periféricos Vinculados</div>
+                                </AccordionTrigger>
+                                <AccordionContent className="pb-6 border-t pt-4">
+                                    {allLinkedDevices.length > 0 ? (
+                                        <div className="space-y-3">
+                                            {allLinkedDevices.map((device, index) => <PeripheralItem key={index} device={device} onClick={() => setPeripheralToPreview({...device, padre: item.nombreEquipo || item.id})} onManage={() => handleManagePeripheral(device)} />)}
+                                        </div>
+                                    ) : (
+                                        <p className="text-sm text-muted-foreground">No hay periféricos vinculados.</p>
                                     )}
                                 </AccordionContent>
                             </AccordionItem>
-                        ))}
 
-                        <AccordionItem value="perifericos" className="info-card">
-                            <AccordionTrigger className="px-6 py-4 text-base font-semibold hover:no-underline">
-                                <div className="flex items-center gap-3"><Package className="h-5 w-5 text-primary" /> Periféricos Vinculados</div>
-                            </AccordionTrigger>
-                            <AccordionContent className="px-6 pb-6 border-t pt-4">
-                                {allLinkedDevices.length > 0 ? (
-                                    <div className="space-y-3">
-                                        {allLinkedDevices.map((device, index) => <PeripheralItem key={index} device={device} onClick={() => setPeripheralToPreview({...device, padre: item.nombreEquipo || item.id})} onManage={() => handleManagePeripheral(device)} />)}
-                                    </div>
-                                ) : (
-                                    <p className="text-sm text-muted-foreground">No hay periféricos vinculados.</p>
-                                )}
-                            </AccordionContent>
-                        </AccordionItem>
-
-                         <AccordionItem value="componentes" className="info-card">
-                            <AccordionTrigger className="px-6 py-4 text-base font-semibold hover:no-underline">
-                                <div className="flex items-center gap-3"><HardDrive className="h-5 w-5 text-primary" /> Historial de Componentes</div>
-                            </AccordionTrigger>
-                            <AccordionContent className="px-6 pb-6 border-t pt-4">
-                                {componentHistoryLoading ? <div className="flex justify-center p-4"><Loader2 className="h-6 w-6 animate-spin"/></div> :
-                                    componentHistory.length > 0 ? (
-                                        <div className="table-responsive">
-                                            <Table>
-                                                <TableHeader>
-                                                    <TableRow>
-                                                        <TableHead>Fecha</TableHead>
-                                                        <TableHead>Componente</TableHead>
-                                                        <TableHead>Técnico</TableHead>
-                                                        <TableHead className="text-right">Cantidad</TableHead>
-                                                    </TableRow>
-                                                </TableHeader>
-                                                <TableBody>
-                                                {componentHistory.map((mov) => {
-                                                    const product = allProductsForName.find(p => p.id === mov.productId);
-                                                    return (
-                                                        <TableRow key={mov.id}>
-                                                            <TableCell className="text-xs">{format(new Date(mov.date), 'dd/MM/yy')}</TableCell>
-                                                            <TableCell className="font-medium">{product?.nombre || mov.productId}</TableCell>
-                                                            <TableCell>{mov.responsable || 'N/A'}</TableCell>
-                                                            <TableCell className="text-right font-mono">{mov.quantity}</TableCell>
+                             <AccordionItem value="componentes" className="border-b">
+                                <AccordionTrigger className="py-4 text-base font-semibold hover:no-underline">
+                                    <div className="flex items-center gap-3"><HardDrive className="h-5 w-5 text-primary" /> Historial de Componentes</div>
+                                </AccordionTrigger>
+                                <AccordionContent className="pb-6 border-t pt-4">
+                                    {componentHistoryLoading ? <div className="flex justify-center p-4"><Loader2 className="h-6 w-6 animate-spin"/></div> :
+                                        componentHistory.length > 0 ? (
+                                            <div className="table-responsive">
+                                                <Table>
+                                                    <TableHeader>
+                                                        <TableRow>
+                                                            <TableHead>Fecha</TableHead>
+                                                            <TableHead>Componente</TableHead>
+                                                            <TableHead>Técnico</TableHead>
+                                                            <TableHead className="text-right">Cantidad</TableHead>
                                                         </TableRow>
-                                                    )
-                                                })}
-                                                </TableBody>
-                                            </Table>
-                                        </div>
-                                    ) : (
-                                        <p className="text-sm text-muted-foreground text-center py-4">No se han registrado cambios de componentes para este equipo.</p>
-                                    )
-                                }
-                            </AccordionContent>
-                        </AccordionItem>
-                        
-                        <AccordionItem value="historial" className="info-card">
-                            <AccordionTrigger className="px-6 py-4 text-base font-semibold hover:no-underline">
-                                <div className="flex items-center gap-3"><History className="h-5 w-5 text-primary" /> Historial de Cambios</div>
-                            </AccordionTrigger>
-                            <AccordionContent className="px-6 pb-6 border-t pt-4">
-                                {historyLoading ? <div className="flex justify-center p-4"><Loader2 className="h-6 w-6 animate-spin"/></div> :
-                                    history.length > 0 ? (
-                                        <div className="space-y-6">
-                                            {history.map((evento, index) => <TimelineEvent key={evento.id} evento={evento} isLast={index === history.length - 1} />)}
-                                        </div>
-                                    ) : (
-                                        <p className="text-sm text-muted-foreground">No hay historial de cambios para este equipo.</p>
-                                    )
-                                }
-                            </AccordionContent>
-                        </AccordionItem>
-                    </Accordion>
-                </div>
+                                                    </TableHeader>
+                                                    <TableBody>
+                                                    {componentHistory.map((mov) => {
+                                                        const product = allProductsForName.find(p => p.id === mov.productId);
+                                                        return (
+                                                            <TableRow key={mov.id}>
+                                                                <TableCell className="text-xs">{format(new Date(mov.date), 'dd/MM/yy')}</TableCell>
+                                                                <TableCell className="font-medium">{product?.nombre || mov.productId}</TableCell>
+                                                                <TableCell>{mov.responsable || 'N/A'}</TableCell>
+                                                                <TableCell className="text-right font-mono">{mov.quantity}</TableCell>
+                                                            </TableRow>
+                                                        )
+                                                    })}
+                                                    </TableBody>
+                                                </Table>
+                                            </div>
+                                        ) : (
+                                            <p className="text-sm text-muted-foreground text-center py-4">No se han registrado cambios de componentes para este equipo.</p>
+                                        )
+                                    }
+                                </AccordionContent>
+                            </AccordionItem>
+                            
+                            <AccordionItem value="historial" className="border-b">
+                                <AccordionTrigger className="py-4 text-base font-semibold hover:no-underline">
+                                    <div className="flex items-center gap-3"><History className="h-5 w-5 text-primary" /> Historial de Cambios</div>
+                                </AccordionTrigger>
+                                <AccordionContent className="pb-6 border-t pt-4">
+                                    {historyLoading ? <div className="flex justify-center p-4"><Loader2 className="h-6 w-6 animate-spin"/></div> :
+                                        history.length > 0 ? (
+                                            <div className="space-y-6">
+                                                {history.map((evento, index) => <TimelineEvent key={evento.id} evento={evento} isLast={index === history.length - 1} />)}
+                                            </div>
+                                        ) : (
+                                            <p className="text-sm text-muted-foreground">No hay historial de cambios para este equipo.</p>
+                                        )
+                                    }
+                                </AccordionContent>
+                            </AccordionItem>
+                        </Accordion>
+                    </div>
+                </ScrollArea>
                 
                 <div className="modal-footer-fixed flex flex-col-reverse sm:flex-row sm:justify-end sm:space-x-2 p-6 border-t">
                   <Button variant="outline" onClick={onClose}>Cerrar</Button>
