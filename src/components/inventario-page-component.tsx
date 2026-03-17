@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import React, { useState, useEffect, useMemo, useCallback, useRef, Suspense } from 'react';
@@ -294,14 +295,12 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
             const rowValue = row.getValue(id) as string | undefined;
             if (!rowValue) return false;
             
-            // Handle when a main region (e.g., 'Bolívar') is selected
             const regionInfo = regions.find(r => r.name === value);
             if (regionInfo && regionInfo.subRegions) {
                 const subRegionNames = regionInfo.subRegions.map(sr => sr.name);
                 return subRegionNames.includes(rowValue);
             }
             
-            // Standard filter for subregions or regions without subregions
             return rowValue.toLocaleLowerCase('es').normalize("NFD").replace(/[\u0300-\u036f]/g, "") === (value as string).toLocaleLowerCase('es').normalize("NFD").replace(/[\u0300-\u036f]/g, "");
         },
       },
@@ -314,7 +313,6 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
               if (!value || value === 'Todos') return true;
               const rowValue = row.getValue(id) as string | undefined;
               if (!rowValue) return false;
-              // Case-insensitive and accent-insensitive comparison
               const normalizedRowValue = rowValue.toLocaleLowerCase('es').normalize("NFD").replace(/[\u0300-\u036f]/g, "");
               const normalizedFilterValue = (value as string).toLocaleLowerCase('es').normalize("NFD").replace(/[\u0300-\u036f]/g, "");
               return normalizedRowValue === normalizedFilterValue;
@@ -474,11 +472,19 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
         let municipios = new Set<string>();
 
         if (selectedRegional && selectedRegional !== 'Todos') {
-            sedes.forEach(s => {
-                if (s.regional?.toUpperCase() === selectedRegional.toUpperCase() && s.municipio) {
-                    municipios.add(s.municipio);
-                }
-            });
+            const regionInfo = regions.find(r => r.name === selectedRegional);
+            if (regionInfo?.subRegions) {
+                const regionalSedes = sedes.filter(s => regionInfo.subRegions.some(sub => sub.name === s.regional));
+                regionalSedes.forEach(s => {
+                    if (s.municipio) municipios.add(s.municipio);
+                });
+            } else {
+                 sedes.forEach(s => {
+                    if (s.regional?.toUpperCase() === selectedRegional.toUpperCase() && s.municipio) {
+                        municipios.add(s.municipio);
+                    }
+                });
+            }
         } else {
              sedes.forEach(s => {
                 if(s.municipio) municipios.add(s.municipio);
@@ -496,11 +502,14 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     };
   
     const prepareDataForExport = (data: (InventarioEquipoData & { id: string })[]) => {
-      const headers = ['Nombre Equipo', 'Activo Fijo', 'Serial', 'Hardware', 'Estado', 'Marca', 'Usuario', 'Cédula', 'Regional', 'Ubicacion', 'Area', 'Precio de Compra', 'Fecha de Compra', 'Fecha de Garantia'];
+      const headers = ['Regional', 'Ubicacion', 'Area', 'Nombre Equipo', 'Activo Fijo', 'Serial', 'Hardware', 'Estado', 'Marca', 'Usuario', 'Cédula', 'Precio de Compra', 'Fecha de Compra', 'Fecha de Garantia'];
       
       const dataToExport = data.map(equipo => {
           const row: Record<string, any> = {};
           
+          row['Regional'] = equipo.regional || '';
+          row['Ubicacion'] = equipo.ubicacion || '';
+          row['Area'] = equipo.area || '';
           row['Nombre Equipo'] = equipo.nombreEquipo || '';
           row['Activo Fijo'] = equipo.activoFijo || '';
           row['Serial'] = equipo.serial || '';
@@ -509,9 +518,6 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
           row['Marca'] = equipo.marca || '';
           row['Usuario'] = equipo.usuarioAsignado || '';
           row['Cédula'] = equipo.cedula || '';
-          row['Regional'] = equipo.regional || '';
-          row['Ubicacion'] = equipo.ubicacion || '';
-          row['Area'] = equipo.area || '';
           row['Precio de Compra'] = equipo.precioCompra || '';
           row['Fecha de Compra'] = equipo.fechaCompra ? format(new Date(equipo.fechaCompra as string), 'yyyy-MM-dd') : '';
           row['Fecha de Garantia'] = equipo.fechaGarantia ? format(new Date(equipo.fechaGarantia as string), 'yyyy-MM-dd') : '';
@@ -897,6 +903,12 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
   
     return (
         <div className="flex h-full">
+            {selectedItem && (
+                <div 
+                    className="fixed inset-0 bg-black/30 z-10 animate-in fade-in-50" 
+                    onClick={() => setSelectedItem(null)}
+                />
+            )}
             <div className={cn("flex-grow p-6 overflow-y-auto transition-all duration-300 ease-in-out pr-6", selectedItem && "lg:pr-0")}>
             <PageHeader
                 title={t(pageTitle || 'general_inventory_title' as any)}
@@ -1091,9 +1103,11 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
             </Tabs>
           </div>
           
-            <div className={cn("fixed inset-y-0 right-0 z-20 w-full lg:w-[450px] shadow-2xl border-l transition-transform duration-300 ease-in-out", selectedItem ? "translate-x-0" : "translate-x-full", selectedItem ? "bg-background" : "bg-transparent")}>
-              {selectedItem && <ViewModeDisplay item={selectedItem} onSuccess={refreshEquipos} onClose={() => setSelectedItem(null)} />}
-            </div>
+            <motion.div 
+                className={cn("fixed inset-y-0 right-0 z-20 w-full lg:w-[500px] bg-background shadow-2xl border-l transition-transform duration-300 ease-in-out", selectedItem ? "translate-x-0" : "translate-x-full")}
+             >
+                {selectedItem && <ViewModeDisplay item={selectedItem} onSuccess={refreshEquipos} onClose={() => setSelectedItem(null)} />}
+            </motion.div>
             
           <AlertDialog open={itemToDelete !== null} onOpenChange={(open) => !open && setItemToDelete(null)}>
               <AlertDialogContent>
@@ -1203,3 +1217,4 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
         </div>
     );
 }
+

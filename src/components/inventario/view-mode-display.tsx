@@ -192,9 +192,9 @@ const getIconForDeviceType = (type?: string) => {
 };
 
 const SpecItem = ({ label, value, colSpan = 1 }: { label: string, value: React.ReactNode, colSpan?: number }) => (
-    <div className={cn('flex flex-col', colSpan === 2 && 'md:col-span-2')}>
-        <span className="text-xs text-gray-400 uppercase tracking-wider">{label}</span>
-        <p className="text-sm font-medium text-gray-800 truncate" title={String(value)}>{value || 'N/A'}</p>
+    <div className={cn('flex flex-col space-y-0.5', colSpan === 2 && 'md:col-span-2')}>
+        <strong className="text-xxs font-semibold text-muted-foreground uppercase tracking-wider">{label}</strong>
+        <span className="text-sm">{value || 'N/A'}</span>
     </div>
 );
 
@@ -243,6 +243,7 @@ const getEventStyle = (eventType?: string, description?: string) => {
     if (desc.includes("MANTENIMIENTO")) return { icon: <Wrench />, color: 'text-orange-600' };
     if (desc.includes("REASIGNACIÓN") || desc.includes("CAMBIO DE DUEÑO")) return { icon: <User />, color: 'text-green-600' };
     if (type.includes("CREACIÓN") || type.includes("ALTA DE INVENTARIO") || type.includes("GESTIÓN DE PERIFÉRICO") || type.includes("DESVINCULACIÓN")) return { icon: <PlusCircle />, color: 'text-blue-600' };
+    if (type.includes("REUBICACIÓN") || type.includes("TRANSFERENCIA")) return { icon: <ArrowLeftRight />, color: 'text-purple-600' };
 
     return { icon: <Pencil />, color: 'text-gray-500' };
 };
@@ -333,7 +334,7 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
             value: "asignacion", title: "Asignación y Ubicación", icon: User, 
             fields: ['usuarioAsignado', 'cedula', 'area', 'regional', 'ubicacion'] as (keyof InventarioEquipoData)[],
             renderView: () => (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-3">
                     <SpecItem label="Usuario Asignado" value={dato(item.usuarioAsignado)} />
                     <SpecItem label="Cédula" value={dato(item.cedula)} />
                     <SpecItem label="Área/Dependencia" value={dato(item.area)} />
@@ -347,7 +348,7 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
             value: "ficha", title: "Ficha Técnica", icon: Cpu, 
             fields: ['placa', 'serial', 'sistemaOperativo', 'processorType', 'memoria', 'discoDuro'] as (keyof InventarioEquipoData)[],
             renderView: () => (
-                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-3">
                     <SpecItem label="Placa" value={<b>{dato(item.placa)}</b>} />
                     <SpecItem label="Serial" value={<b>{dato(item.serial)}</b>} />
                     <SpecItem label="Sistema Operativo" value={dato(item.sistemaOperativo)} />
@@ -362,7 +363,7 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
             value: "movil", title: "Datos del Móvil Asignado", icon: Cpu,
             fields: ['imei', 'pin', 'correo_asociado'] as (keyof InventarioEquipoData)[],
             renderView: () => (
-                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-3">
                     <SpecItem label="IMEI" value={dato(item.imei)} />
                     <SpecItem label="PIN" value={dato(item.pin)} />
                     <SpecItem label="Correo Asociado" value={dato(item.correo_asociado)} colSpan={2}/>
@@ -374,7 +375,7 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
             value: "control", title: "Fechas de Control", icon: Calendar,
             fields: ['fechaCompra', 'fechaGarantia'] as (keyof InventarioEquipoData)[],
             renderView: () => (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-3">
                     <SpecItem label="Fecha de Compra" value={item.fechaCompra ? format(new Date(item.fechaCompra as string), 'dd MMMM, yyyy', { locale: es }) : 'N/A'} />
                     <SpecItem label="Vencimiento Garantía" value={item.fechaGarantia ? format(new Date(item.fechaGarantia as string), 'dd MMMM, yyyy', { locale: es }) : 'N/A'} />
                 </div>
@@ -593,17 +594,17 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
                 </div>
 
                 <ScrollArea className="flex-grow">
-                    <div className="p-6">
+                    <div className="p-4">
                         <Accordion type="multiple" defaultValue={['asignacion', 'ficha', 'movil', 'control', 'observaciones', 'perifericos', 'historial', 'componentes']} className="w-full space-y-4">
                             {accordionItems.map(accItem => (
                                 <AccordionItem value={accItem.value} key={accItem.value} className="border-b">
-                                    <AccordionTrigger className="py-4 text-base font-semibold hover:no-underline">
+                                    <AccordionTrigger className="py-3 text-base font-semibold hover:no-underline">
                                         <div className="flex items-center gap-3">
                                             <accItem.icon className="h-5 w-5 text-primary" /> {accItem.title}
                                         </div>
                                         {editingSection !== accItem.value && <Button type="button" variant="ghost" size="icon" className="h-7 w-7" onClick={(e) => {e.stopPropagation(); handleEditClick(accItem.value)}}><Pencil className="h-4 w-4" /></Button>}
                                     </AccordionTrigger>
-                                    <AccordionContent className="pb-6 border-t pt-4">
+                                    <AccordionContent className="pb-4 border-t pt-3">
                                         {editingSection === accItem.value ? accItem.renderEdit() : accItem.renderView()}
                                         {editingSection === accItem.value && (
                                             <div className="flex justify-end gap-2 mt-4">
@@ -618,10 +619,10 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
                             ))}
 
                             <AccordionItem value="perifericos" className="border-b">
-                                <AccordionTrigger className="py-4 text-base font-semibold hover:no-underline">
+                                <AccordionTrigger className="py-3 text-base font-semibold hover:no-underline">
                                     <div className="flex items-center gap-3"><Package className="h-5 w-5 text-primary" /> Periféricos Vinculados</div>
                                 </AccordionTrigger>
-                                <AccordionContent className="pb-6 border-t pt-4">
+                                <AccordionContent className="pb-4 border-t pt-3">
                                     {allLinkedDevices.length > 0 ? (
                                         <div className="space-y-3">
                                             {allLinkedDevices.map((device, index) => <PeripheralItem key={index} device={device} onClick={() => setPeripheralToPreview({...device, padre: item.nombreEquipo || item.id})} onManage={() => handleManagePeripheral(device)} />)}
@@ -633,10 +634,10 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
                             </AccordionItem>
 
                              <AccordionItem value="componentes" className="border-b">
-                                <AccordionTrigger className="py-4 text-base font-semibold hover:no-underline">
+                                <AccordionTrigger className="py-3 text-base font-semibold hover:no-underline">
                                     <div className="flex items-center gap-3"><HardDrive className="h-5 w-5 text-primary" /> Historial de Componentes</div>
                                 </AccordionTrigger>
-                                <AccordionContent className="pb-6 border-t pt-4">
+                                <AccordionContent className="pb-4 border-t pt-3">
                                     {componentHistoryLoading ? <div className="flex justify-center p-4"><Loader2 className="h-6 w-6 animate-spin"/></div> :
                                         componentHistory.length > 0 ? (
                                             <div className="table-responsive">
@@ -672,10 +673,10 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
                             </AccordionItem>
                             
                             <AccordionItem value="historial" className="border-b">
-                                <AccordionTrigger className="py-4 text-base font-semibold hover:no-underline">
+                                <AccordionTrigger className="py-3 text-base font-semibold hover:no-underline">
                                     <div className="flex items-center gap-3"><History className="h-5 w-5 text-primary" /> Historial de Cambios</div>
                                 </AccordionTrigger>
-                                <AccordionContent className="pb-6 border-t pt-4">
+                                <AccordionContent className="pb-4 border-t pt-3">
                                     {historyLoading ? <div className="flex justify-center p-4"><Loader2 className="h-6 w-6 animate-spin"/></div> :
                                         history.length > 0 ? (
                                             <div className="space-y-6">
@@ -691,7 +692,7 @@ export function ViewModeDisplay({ item, onSuccess, onClose }: ViewModeDisplayPro
                     </div>
                 </ScrollArea>
                 
-                <div className="modal-footer-fixed flex flex-col-reverse sm:flex-row sm:justify-end sm:space-x-2 p-6 border-t">
+                <div className="modal-footer-fixed flex flex-col-reverse sm:flex-row sm:justify-end sm:space-x-2 p-4 border-t">
                   <Button variant="outline" onClick={onClose}>Cerrar</Button>
                 </div>
 
