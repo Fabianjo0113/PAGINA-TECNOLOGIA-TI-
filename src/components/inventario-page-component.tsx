@@ -13,6 +13,7 @@ import {
     deleteInventarioEquipo,
     importInventarioEquipos,
     deleteMultipleInventarioEquipos,
+    updateMultipleInventarioEquipos,
 } from '@/lib/actions/inventory';
 import {
     getMantenimientosProgramados,
@@ -235,6 +236,9 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     const { t } = useLanguage();
     const { user, userProfile } = useAuth();
     const [isScannerOpen, setIsScannerOpen] = useState(false);
+    const [isMassUpdateOpen, setIsMassUpdateOpen] = useState(false);
+    const [nameTemplate, setNameTemplate] = useState('');
+    const [isSaving, setIsSaving] = useState(false);
   
     const openEditModal = useCallback((item: InventarioEquipoData & { id: string }) => {
       setEditingItem(item);
@@ -394,29 +398,14 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
   
     const dataForTable = useMemo(() => {
         if (!inventario) return [];
-
         let data = inventario;
 
-        // Rule 1: On dedicated pages (like /inventario/telecom), apply the category filter first.
+        // Apply page-level category filter first, if provided
         if (categoryFilter) {
             return data.filter(item => item.category === categoryFilter);
         }
-
-        // Rule 2: On the general inventory page, determine the base dataset before table filtering.
-        const hasActiveFilters = 
-            !!globalFilter || 
-            columnFilters.length > 0 ||
-            categoryFilterState !== 'Todos';
-
-        if (hasActiveFilters) {
-            // If any filter is active, we start with the full inventory. The table will handle the filtering.
-            data = inventario;
-        } else {
-            // If NO filters are active (default view), exclude "Telecomunicaciones".
-            data = inventario.filter(p => p.category !== 'Telecomunicaciones');
-        }
         
-        // Apply the special category dropdown filter if not 'Todos'. This is a pre-filter before the table gets the data.
+        // Then apply UI category filter if not "Todos"
         if (categoryFilterState !== 'Todos') {
             const lowerCaseCategory = categoryFilterState.toLowerCase();
             const computerTypes = ['laptop', 'portatil', 'escritorio', 'todo en uno', 'cpu'];
@@ -435,14 +424,20 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                     data = data.filter(p => p.tipo && p.tipo.toLowerCase().includes('monitor'));
                     break;
                 default:
-                    // This case is for any other category that might exist in the data.
                     data = data.filter(p => p.category === categoryFilterState);
                     break;
             }
         }
         
+        // Final exclusion: if no other filters are active, exclude Telco from general view
+        const hasActiveFilters = !!globalFilter || columnFilters.length > 0 || regionalFilter !== 'Todos' || sedeFilter !== 'Todos' || categoryFilterState !== 'Todos';
+
+        if (!hasActiveFilters && !categoryFilter) {
+            data = data.filter(p => p.category !== 'Telecomunicaciones');
+        }
+        
         return data;
-    }, [inventario, categoryFilter, categoryFilterState, columnFilters, globalFilter]);
+    }, [inventario, categoryFilter, categoryFilterState, globalFilter, columnFilters]);
 
   
     const table = useReactTable({
@@ -469,27 +464,16 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     }, [selectedRegional, table]);
   
     const uniqueRegionalesOptions = useMemo(() => {
-      if (!sedes) return [{ value: 'Todos', label: t('all_regionals') }];
-      const unique = [...new Set(sedes.map(s => s.regional).filter(Boolean))];
-      return [
-          { value: 'Todos', label: t('all_regionals') },
-          ...unique.sort().map(r => ({ value: r, label: r })),
-      ];
+        if (!sedes) return [{ value: 'Todos', label: t('all_regionals') }];
+        const unique = [...new Set(sedes.map(s => s.regional).filter(Boolean))];
+        return [
+            { value: 'Todos', label: t('all_regionals') },
+            ...unique.sort().map(r => ({ value: r, label: r })),
+        ];
     }, [sedes, t]);
   
     const uniqueSedesOptions = useMemo(() => {
       let municipios: string[] = [];
-  
-      const subregionMap: Record<string, string[]> = {
-          'BOLIVAR NORTE': bolivarNorteMunicipios,
-          'BOLIVAR CENTRO': bolivarCentroMunicipios,
-          'BOLIVAR SUR': bolivarSurMunicipios,
-          'ATLÁNTICO': atlanticoMunicipios,
-          'MAGDALENA': magdalenaMunicipios,
-          'SUCRE': sucreMunicipios,
-          'CÓRDOBA BAJO SINÚ': cordobaBajoSinuMunicipios,
-          'CÓRDOBA ALTO SINÚ': cordobaAltoSinuMunicipios,
-      };
   
       if (selectedRegional && selectedRegional !== 'Todos') {
         municipios = (sedes || [])
@@ -586,6 +570,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     const { globalFilter: currentTableFilter, columnFilters: currentColumnFilters } = table.getState();
     const isFiltered = !!currentTableFilter || currentColumnFilters.length > 0;
     const selectedCount = Object.keys(rowSelection).length;
+    const selectedItems = table.getSelectedRowModel().rows.map(row => row.original);
   
     const kpiStats = useMemo(() => {
       const dataToCalculate = table.getFilteredRowModel().rows.map(row => row.original);
@@ -656,6 +641,12 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
       setIsFormModalOpen(false);
       setEditingItem(null);
       refreshEquipos();
+      if (selectedItem) {
+        const updatedItem = inventario.find(i => i.id === selectedItem.id);
+        if (updatedItem) {
+            setSelectedItem(updatedItem as InventarioEquipoData & { id: string; dispositivosAdicionales: any[]; });
+        }
+      }
     };
   
     const handleExportExcel = () => {
@@ -910,6 +901,44 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
           }
         }
     }, [refreshEquipos, selectedItem, inventario]);
+
+    const handleMassUpdate = async () => {
+        if (selectedCount === 0 || !nameTemplate.trim()) {
+            toast({ title: "Acción inválida", description: "Selecciona equipos y define una plantilla de nombre.", variant: "destructive" });
+            return;
+        }
+        
+        if (!user) {
+            toast({ title: "Error", description: "Debes iniciar sesión para realizar esta acción.", variant: "destructive" });
+            return;
+        }
+    
+        setIsSaving(true);
+    
+        const updates = selectedItems.map(item => {
+            const newName = nameTemplate.replace(/\{(\w+)\}/g, (_match, key) => {
+                return (item as any)[key] || '';
+            });
+            return {
+                id: item.id,
+                data: { nombreEquipo: newName }
+            };
+        });
+        
+        const result = await updateMultipleInventarioEquipos(updates, user.uid);
+    
+        if (result.success) {
+            toast({ title: "Éxito", description: `${result.updatedCount} equipos han sido actualizados.` });
+            await refreshEquipos();
+            setIsMassUpdateOpen(false);
+            setNameTemplate('');
+            table.resetRowSelection();
+        } else {
+            toast({ title: "Error", description: result.error, variant: "destructive" });
+        }
+    
+        setIsSaving(false);
+    };
   
     return (
         <div className="flex h-full">
@@ -920,9 +949,14 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
             >
               <div className="flex items-center gap-2">
                   {selectedCount > 0 && (
-                      <Button variant="destructive" size="sm" onClick={() => setItemToDelete({ id: 'multiple' } as any)}>
-                          <Trash2 className="mr-2 h-4 w-4" /> Eliminar ({selectedCount})
-                      </Button>
+                      <>
+                        <Button variant="destructive" size="sm" onClick={() => setItemToDelete({ id: 'multiple' } as any)}>
+                            <Trash2 className="mr-2 h-4 w-4" /> Eliminar ({selectedCount})
+                        </Button>
+                        <Button size="sm" onClick={() => setIsMassUpdateOpen(true)}>
+                            <Pencil className="mr-2 h-4 w-4" /> Actualización Masiva
+                        </Button>
+                      </>
                   )}
                   <Button asChild variant="outline" size="sm">
                       <Link href="/operaciones/cronograma-mantenimiento">
@@ -1126,6 +1160,55 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                 </ShadcnAlertDialogFooter>
               </AlertDialogContent>
           </AlertDialog>
+          
+          <Dialog open={isMassUpdateOpen} onOpenChange={setIsMassUpdateOpen}>
+              <DialogContent className="max-w-2xl">
+                  <DialogHeader>
+                      <DialogTitle>Actualización Masiva de Equipos</DialogTitle>
+                      <DialogDescription>
+                          Se actualizarán {selectedCount} equipos. Define un nuevo nombre usando las variables disponibles.
+                      </DialogDescription>
+                  </DialogHeader>
+                  <div className="py-4 space-y-4">
+                      <div className="space-y-2">
+                          <Label htmlFor="name-template">Plantilla para Nombre de Equipo</Label>
+                          <Input 
+                              id="name-template"
+                              value={nameTemplate}
+                              onChange={(e) => setNameTemplate(e.target.value)}
+                              placeholder="Ej: {tipo}-{ubicacion}-{placa}"
+                          />
+                          <p className="text-xs text-muted-foreground">
+                              Variables: {`{tipo}, {marca}, {modelo}, {serial}, {placa}, {ubicacion}, {usuarioAsignado}`}
+                          </p>
+                      </div>
+                      <div className="space-y-2">
+                          <Label>Vista Previa (primeros 5)</Label>
+                          <div className="border rounded-md p-2 space-y-1 max-h-40 overflow-y-auto bg-muted/50">
+                              {selectedItems.slice(0, 5).map(item => {
+                                  const newName = nameTemplate.replace(/\{(\w+)\}/g, (_match, key) => {
+                                      return (item as any)[key] || '';
+                                  });
+                                  return (
+                                      <div key={item.id} className="text-xs flex items-center gap-2">
+                                          <span className="text-muted-foreground truncate w-40">{item.nombreEquipo}</span>
+                                          <ArrowRight className="h-3 w-3 shrink-0"/>
+                                          <span className="font-semibold truncate">{newName}</span>
+                                      </div>
+                                  )
+                              })}
+                          </div>
+                      </div>
+                  </div>
+                  <DialogFooter>
+                      <Button variant="outline" onClick={() => setIsMassUpdateOpen(false)}>Cancelar</Button>
+                      <Button onClick={handleMassUpdate} disabled={isSaving}>
+                          {isSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin"/>}
+                          Actualizar {selectedCount} Equipos
+                      </Button>
+                  </DialogFooter>
+              </DialogContent>
+          </Dialog>
 
           <Dialog open={isFormModalOpen} onOpenChange={setIsFormModalOpen}>
             <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
@@ -1135,7 +1218,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
               />
                <InventarioForm
                   initialData={editingItem || undefined}
-                  onSuccess={handleFormSuccess}
+                  onSuccess={handleFormSuccessAndRefresh}
                   onCancel={() => setIsFormModalOpen(false)}
                   userId={user?.uid}
               />

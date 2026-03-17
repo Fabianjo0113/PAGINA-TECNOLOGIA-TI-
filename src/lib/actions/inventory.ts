@@ -327,6 +327,70 @@ export async function deleteMultipleInventarioEquipos(ids: string[]): Promise<{ 
     }
 }
 
+export async function updateMultipleInventarioEquipos(
+  updates: { id: string; data: Partial<InventarioEquipoData> }[],
+  userId: string
+): Promise<{ success: boolean; error?: string; updatedCount?: number }> {
+  if (!updates || updates.length === 0) {
+    return { success: false, error: 'No se proporcionaron actualizaciones.' };
+  }
+  if (!userId) {
+    return { success: false, error: 'Se requiere un ID de usuario para registrar el historial.' };
+  }
+
+  const actorProfile = await getUserProfile(userId);
+  const actor = actorProfile?.email || userId;
+  
+  const BATCH_SIZE = 200; // Each update is 2 writes (main doc + history), batch limit is 500.
+
+  try {
+    let updatedCount = 0;
+    for (let i = 0; i < updates.length; i += BATCH_SIZE) {
+        const chunk = updates.slice(i, i + BATCH_SIZE);
+        const batch = writeBatch(db);
+
+        // Fetch old data for logging changes
+        const oldDataSnaps = await Promise.all(chunk.map(update => getDoc(doc(db, 'inventario', update.id))));
+
+        for (let j=0; j < chunk.length; j++) {
+            const update = chunk[j];
+            const oldDocSnap = oldDataSnaps[j];
+            
+            if (!oldDocSnap.exists()) {
+                console.warn(`Document with ID ${update.id} not found, skipping.`);
+                continue;
+            }
+
+            const oldData = oldDocSnap.data() as InventarioEquipoData;
+            const changes = getChanges(oldData, update.data);
+
+            const docRef = doc(db, 'inventario', update.id);
+            batch.update(docRef, update.data);
+            
+            const historyRef = doc(collection(db, "historial"));
+            const historyEntry = {
+                id_activo: update.id,
+                fecha: Timestamp.now(),
+                tipo_evento: "ACTUALIZACIÓN MASIVA",
+                descripcion: `El activo fue actualizado como parte de un lote.`,
+                usuario_cambio: actor,
+                cambios,
+            };
+            batch.set(historyRef, historyEntry);
+
+            updatedCount++;
+        }
+        await batch.commit();
+    }
+    
+    revalidatePath('/inventario');
+    return { success: true, updatedCount };
+  } catch (error: any) {
+    console.error("Error en actualización masiva:", error);
+    return { success: false, error: error.message };
+  }
+}
+
 export async function importInventarioEquipos(data: InventarioEquipoData[]): Promise<{ success: boolean; error?: string; updatedCount?: number; skippedCount?: number; }> {
     let processedCount = 0;
     let skippedCount = 0;
@@ -610,7 +674,7 @@ export async function getInventarioEquiposByCedula(cedula: string): Promise<(Inv
     }
 }
 
-export async function importStockMovements(movements: Omit<StockMovementData, 'id' | 'date'>[]): Promise<{ success: boolean; error?: string, count?: number }> {
+export async function importStockMovements(movements: Omit<StockMovementData, 'id'>[]): Promise<{ success: boolean; error?: string, count?: number }> {
     const batch = writeBatch(db);
     
     for (const movement of movements) {
@@ -742,6 +806,3 @@ export async function getStockMovementsForAsset(assetId: string): Promise<StockM
         return [];
     }
 }
-    
-
-    
