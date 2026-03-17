@@ -31,7 +31,7 @@ import { MantenimientoPreview } from './acta/mantenimiento-preview';
 import { regionalData } from '@/lib/nomenclatura-data';
 import { Progress } from './ui/progress';
 import { Dialog, DialogContent, DialogTrigger, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogClose } from './ui/dialog';
-import { ScrollArea } from './ui/scroll-area';
+import { ScrollArea, ScrollBar } from './ui/scroll-area';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter as ShadcnAlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "./ui/alert-dialog";
 import { DatePicker } from './ui/date-picker';
 import { useInventory } from '@/contexts/inventory-context';
@@ -268,17 +268,20 @@ const Step2_Equipos = ({ isReadOnly }: { isReadOnly?: boolean }) => {
                                     <Trash2 className="h-4 w-4" />
                                 </Button>
                             </div>
-                            <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
-                                 <FormField control={control} name={`equipos.${index}.tipo`} render={({ field: formField }) => (
-                                    <FormItem className="md:col-span-2"><FormLabel className="text-xs">Tipo</FormLabel><Select onValueChange={formField.onChange} value={formField.value || ''}><FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..."/></SelectTrigger></FormControl><SelectContent>{equipoTipos.map(tipo => <SelectItem key={tipo} value={tipo}>{tipo}</SelectItem>)}</SelectContent></Select></FormItem>
-                                )} />
-                                <FormField control={control} name={`equipos.${index}.marca`} render={({ field: formField }) => (
-                                    <FormItem className="md:col-span-2"><FormLabel className="text-xs">Marca</FormLabel><Select onValueChange={formField.onChange} value={formField.value || ''}><FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..."/></SelectTrigger></FormControl><SelectContent>{equipoMarcas.map(marca => <SelectItem key={marca} value={marca}>{marca}</SelectItem>)}</SelectContent></Select></FormItem>
-                                )} />
-                                <FormField control={control} name={`equipos.${index}.modelo`} render={({ field: formField }) => (<FormItem className="md:col-span-3"><FormLabel className="text-xs">Modelo</FormLabel><FormControl><Input {...formField} value={formField.value || ''} /></FormControl></FormItem>)} />
-                                <FormField control={control} name={`equipos.${index}.serial`} render={({ field: formField }) => (<FormItem className="md:col-span-3"><FormLabel className="text-xs">Serial</FormLabel><FormControl><Input {...formField} value={formField.value || ''} /></FormControl></FormItem>)} />
-                                <FormField control={control} name={`equipos.${index}.placa`} render={({ field: formField }) => (<FormItem className="md:col-span-2"><FormLabel className="text-xs">Placa</FormLabel><FormControl><Input {...formField} value={formField.value || ''} /></FormControl></FormItem>)} />
-                            </div>
+                             <ScrollArea className="w-full whitespace-nowrap rounded-md">
+                                <div className="grid grid-cols-1 md:grid-cols-12 gap-4 pb-4 min-w-[700px]">
+                                     <FormField control={control} name={`equipos.${index}.tipo`} render={({ field: formField }) => (
+                                        <FormItem className="md:col-span-2"><FormLabel className="text-xs">Tipo</FormLabel><Select onValueChange={formField.onChange} value={formField.value || ''}><FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..."/></SelectTrigger></FormControl><SelectContent>{equipoTipos.map(tipo => <SelectItem key={tipo} value={tipo}>{tipo}</SelectItem>)}</SelectContent></Select></FormItem>
+                                    )} />
+                                    <FormField control={control} name={`equipos.${index}.marca`} render={({ field: formField }) => (
+                                        <FormItem className="md:col-span-2"><FormLabel className="text-xs">Marca</FormLabel><Select onValueChange={formField.onChange} value={formField.value || ''}><FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..."/></SelectTrigger></FormControl><SelectContent>{equipoMarcas.map(marca => <SelectItem key={marca} value={marca}>{marca}</SelectItem>)}</SelectContent></Select></FormItem>
+                                    )} />
+                                    <FormField control={control} name={`equipos.${index}.modelo`} render={({ field: formField }) => (<FormItem className="md:col-span-3"><FormLabel className="text-xs">Modelo</FormLabel><FormControl><Input {...formField} value={formField.value || ''} /></FormControl></FormItem>)} />
+                                    <FormField control={control} name={`equipos.${index}.serial`} render={({ field: formField }) => (<FormItem className="md:col-span-3"><FormLabel className="text-xs">Serial</FormLabel><FormControl><Input {...formField} value={formField.value || ''} /></FormControl></FormItem>)} />
+                                    <FormField control={control} name={`equipos.${index}.placa`} render={({ field: formField }) => (<FormItem className="md:col-span-2"><FormLabel className="text-xs">Placa</FormLabel><FormControl><Input {...formField} value={formField.value || ''} /></FormControl></FormItem>)} />
+                                </div>
+                                <ScrollBar orientation="horizontal" />
+                            </ScrollArea>
                         </div>
                     )) : <p className="text-sm text-muted-foreground text-center py-4">No hay equipos cargados.</p>}
                     <Button type="button" variant="outline" onClick={() => append({ tipo: '', marca: '', modelo: '', serial: '', placa: '' })}>
