@@ -1,4 +1,5 @@
 
+
       
 
 "use client";
@@ -38,7 +39,7 @@ import {
     ChevronRight, Wrench, CheckCircle, Package, AlertTriangle, X, SlidersHorizontal,
     MapPin, Building, ShieldCheck, Info, Barcode, Eye, QrCode, ChevronDown, List, LayoutGrid, Mail, Copy, Check, HeartPulse,
     Barcode as BarcodeIcon, FileText, Printer, BarChart, ChevronLeft, Boxes, Network, Laptop, Monitor, Scan,
-    GripVertical, Save, Cpu, HardDrive
+    GripVertical, Save, Cpu, HardDrive, ArrowRight
   } from 'lucide-react';
 import Link from 'next/link';
 import { useToast } from "@/hooks/use-toast";
@@ -94,14 +95,6 @@ import { useInventory } from '@/contexts/inventory-context';
 import * as XLSX from 'xlsx';
 import {
     regions,
-    atlanticoMunicipios,
-    magdalenaMunicipios,
-    sucreMunicipios,
-    bolivarNorteMunicipios,
-    bolivarCentroMunicipios,
-    bolivarSurMunicipios,
-    cordobaBajoSinuMunicipios,
-    cordobaAltoSinuMunicipios,
 } from '@/lib/regional-data';
 import Papa from 'papaparse';
 import { useAuth } from '@/hooks/use-auth';
@@ -398,50 +391,51 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     const uniqueEstados = useMemo(() => ['Todos', ...Array.from(new Set((inventario || []).map(item => item.estado).filter(Boolean))).sort()], [inventario]);
   
     const dataForTable = useMemo(() => {
-        if (!inventario) return [];
-        let data = inventario;
+      if (!inventario) return [];
+      let data = inventario;
+  
+      // Apply page-level category filter first, if provided
+      if (categoryFilter) {
+          const lowerCaseCategoryFilter = categoryFilter.toLowerCase();
+          return data.filter(item => item.category?.toLowerCase() === lowerCaseCategoryFilter);
+      }
+      
+      // Then apply UI category filter if not "Todos"
+      if (categoryFilterState !== 'Todos') {
+          const lowerCaseCategory = categoryFilterState.toLowerCase();
+          const computerTypes = ['laptop', 'portatil', 'escritorio', 'todo en uno', 'cpu'];
+          
+          switch (lowerCaseCategory) {
+              case 'computadores':
+                  data = data.filter(p => p.tipo && computerTypes.includes(p.tipo.toLowerCase()));
+                  break;
+              case 'impresoras':
+                  data = data.filter(p => p.tipo && p.tipo.toLowerCase().includes('impresora'));
+                  break;
+              case 'escáneres':
+                  data = data.filter(p => p.tipo && p.tipo.toLowerCase().includes('escaner'));
+                  break;
+              case 'monitores':
+                  data = data.filter(p => p.tipo && p.tipo.toLowerCase().includes('monitor'));
+                  break;
+              default:
+                  data = data.filter(p => p.category === categoryFilterState);
+                  break;
+          }
+      }
+      
+      const regionalFilterValue = table.getColumn('regional')?.getFilterValue() as string | undefined;
+      const sedeFilterValue = table.getColumn('ubicacion')?.getFilterValue() as string | undefined;
+      const estadoFilterValue = table.getColumn('estado')?.getFilterValue() as string | undefined;
 
-        // Apply page-level category filter first, if provided
-        if (categoryFilter) {
-            return data.filter(item => item.category === categoryFilter);
-        }
-        
-        // Then apply UI category filter if not "Todos"
-        if (categoryFilterState !== 'Todos') {
-            const lowerCaseCategory = categoryFilterState.toLowerCase();
-            const computerTypes = ['laptop', 'portatil', 'escritorio', 'todo en uno', 'cpu'];
-            
-            switch (lowerCaseCategory) {
-                case 'computadores':
-                    data = data.filter(p => p.tipo && computerTypes.includes(p.tipo.toLowerCase()));
-                    break;
-                case 'impresoras':
-                    data = data.filter(p => p.tipo && p.tipo.toLowerCase().includes('impresora'));
-                    break;
-                case 'escáneres':
-                    data = data.filter(p => p.tipo && p.tipo.toLowerCase().includes('escaner'));
-                    break;
-                case 'monitores':
-                    data = data.filter(p => p.tipo && p.tipo.toLowerCase().includes('monitor'));
-                    break;
-                default:
-                    data = data.filter(p => p.category === categoryFilterState);
-                    break;
-            }
-        }
-        
-        const regionalFilter = columnFilters.find(f => f.id === 'regional')?.value;
-        const sedeFilter = columnFilters.find(f => f.id === 'ubicacion')?.value;
+      const hasActiveFilters = !!globalFilter || !!regionalFilterValue || !!sedeFilterValue || !!estadoFilterValue || categoryFilterState !== 'Todos';
 
-        // Final exclusion: if no other filters are active, exclude Telco from general view
-        const hasActiveFilters = !!globalFilter || !!regionalFilter || !!sedeFilter || categoryFilterState !== 'Todos' || columnFilters.some(f => !['regional', 'ubicacion'].includes(f.id));
-
-        if (!hasActiveFilters && !categoryFilter) {
-            data = data.filter(p => p.category !== 'Telecomunicaciones');
-        }
-        
-        return data;
-    }, [inventario, categoryFilter, categoryFilterState, globalFilter, columnFilters]);
+      if (!hasActiveFilters && !categoryFilter) {
+          data = data.filter(p => p.category !== 'Telecomunicaciones');
+      }
+      
+      return data;
+  }, [inventario, categoryFilter, categoryFilterState, globalFilter, columnFilters, table]);
   
     const table = useReactTable({
       data: dataForTable,
@@ -1239,5 +1233,3 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     );
 }
 
-
-    
