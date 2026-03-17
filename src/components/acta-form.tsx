@@ -130,7 +130,7 @@ const ActaStepsTop = ({ paso, setPaso }: { paso: number, setPaso: (paso: number)
             key={x.n} 
             className={cn(
               "flex-1 flex items-center gap-2 px-2 py-2 rounded-lg transition-all",
-              x.n < paso && "cursor-pointer hover:bg-muted",
+              setPaso && x.n < paso && "cursor-pointer hover:bg-muted",
               paso === x.n ? 'ring-2 ring-primary ring-offset-2 ring-offset-card' : ''
             )}
             onClick={() => handleStepClick(x.n)}
@@ -264,29 +264,33 @@ const Step2_Equipos = ({ isReadOnly }: { isReadOnly?: boolean }) => {
                         <div key={field.id} className="p-4 border rounded-lg bg-muted/50 space-y-3 relative">
                             <div className="flex justify-between items-center">
                                 <h4 className="font-semibold text-sm">Equipo #{index + 1}</h4>
-                                <Button type="button" variant="ghost" size="icon" className="h-6 w-6 text-destructive" onClick={() => remove(index)}>
-                                    <Trash2 className="h-4 w-4" />
-                                </Button>
+                                {!isReadOnly && (
+                                    <Button type="button" variant="ghost" size="icon" className="h-6 w-6 text-destructive" onClick={() => remove(index)}>
+                                        <Trash2 className="h-4 w-4" />
+                                    </Button>
+                                )}
                             </div>
-                             <ScrollArea className="w-full whitespace-nowrap rounded-md">
+                            <ScrollArea className="w-full whitespace-nowrap rounded-md">
                                 <div className="grid grid-cols-1 md:grid-cols-12 gap-4 pb-4 min-w-[700px]">
                                      <FormField control={control} name={`equipos.${index}.tipo`} render={({ field: formField }) => (
-                                        <FormItem className="md:col-span-2"><FormLabel className="text-xs">Tipo</FormLabel><Select onValueChange={formField.onChange} value={formField.value || ''}><FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..."/></SelectTrigger></FormControl><SelectContent>{equipoTipos.map(tipo => <SelectItem key={tipo} value={tipo}>{tipo}</SelectItem>)}</SelectContent></Select></FormItem>
+                                        <FormItem className="md:col-span-2"><FormLabel className="text-xs">Tipo</FormLabel><Select onValueChange={formField.onChange} value={formField.value || ''} disabled={isReadOnly}><FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..."/></SelectTrigger></FormControl><SelectContent>{equipoTipos.map(tipo => <SelectItem key={tipo} value={tipo}>{tipo}</SelectItem>)}</SelectContent></Select></FormItem>
                                     )} />
                                     <FormField control={control} name={`equipos.${index}.marca`} render={({ field: formField }) => (
-                                        <FormItem className="md:col-span-2"><FormLabel className="text-xs">Marca</FormLabel><Select onValueChange={formField.onChange} value={formField.value || ''}><FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..."/></SelectTrigger></FormControl><SelectContent>{equipoMarcas.map(marca => <SelectItem key={marca} value={marca}>{marca}</SelectItem>)}</SelectContent></Select></FormItem>
+                                        <FormItem className="md:col-span-2"><FormLabel className="text-xs">Marca</FormLabel><Select onValueChange={formField.onChange} value={formField.value || ''} disabled={isReadOnly}><FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..."/></SelectTrigger></FormControl><SelectContent>{equipoMarcas.map(marca => <SelectItem key={marca} value={marca}>{marca}</SelectItem>)}</SelectContent></Select></FormItem>
                                     )} />
-                                    <FormField control={control} name={`equipos.${index}.modelo`} render={({ field: formField }) => (<FormItem className="md:col-span-3"><FormLabel className="text-xs">Modelo</FormLabel><FormControl><Input {...formField} value={formField.value || ''} /></FormControl></FormItem>)} />
-                                    <FormField control={control} name={`equipos.${index}.serial`} render={({ field: formField }) => (<FormItem className="md:col-span-3"><FormLabel className="text-xs">Serial</FormLabel><FormControl><Input {...formField} value={formField.value || ''} /></FormControl></FormItem>)} />
-                                    <FormField control={control} name={`equipos.${index}.placa`} render={({ field: formField }) => (<FormItem className="md:col-span-2"><FormLabel className="text-xs">Placa</FormLabel><FormControl><Input {...formField} value={formField.value || ''} /></FormControl></FormItem>)} />
+                                    <FormField control={control} name={`equipos.${index}.modelo`} render={({ field: formField }) => (<FormItem className="md:col-span-3"><FormLabel className="text-xs">Modelo</FormLabel><FormControl><Input {...formField} value={formField.value || ''} disabled={isReadOnly} /></FormControl></FormItem>)} />
+                                    <FormField control={control} name={`equipos.${index}.serial`} render={({ field: formField }) => (<FormItem className="md:col-span-3"><FormLabel className="text-xs">Serial</FormLabel><FormControl><Input {...formField} value={formField.value || ''} disabled={isReadOnly} /></FormControl></FormItem>)} />
+                                    <FormField control={control} name={`equipos.${index}.placa`} render={({ field: formField }) => (<FormItem className="md:col-span-2"><FormLabel className="text-xs">Placa</FormLabel><FormControl><Input {...formField} value={formField.value || ''} disabled={isReadOnly} /></FormControl></FormItem>)} />
                                 </div>
                                 <ScrollBar orientation="horizontal" />
                             </ScrollArea>
                         </div>
                     )) : <p className="text-sm text-muted-foreground text-center py-4">No hay equipos cargados.</p>}
-                    <Button type="button" variant="outline" onClick={() => append({ tipo: '', marca: '', modelo: '', serial: '', placa: '' })}>
-                        <PlusCircle className="mr-2 h-4 w-4" /> Añadir Equipo Manualmente
-                    </Button>
+                    {!isReadOnly && (
+                        <Button type="button" variant="outline" onClick={() => append({ tipo: '', marca: '', modelo: '', serial: '', placa: '' })}>
+                            <PlusCircle className="mr-2 h-4 w-4" /> Añadir Equipo Manualmente
+                        </Button>
+                    )}
                 </CardContent>
             </Card>
 
