@@ -392,49 +392,55 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
   
     const uniqueEstados = useMemo(() => ['Todos', ...Array.from(new Set((inventario || []).map(item => item.estado).filter(Boolean))).sort()], [inventario]);
   
-    const filteredData = useMemo(() => {
-      let data = [...(inventario || [])];
-  
-      // 1. Page-level category filter (highest priority, e.g., for /inventario/telecom)
-      if (categoryFilter) {
-          return data.filter(item => item.category === categoryFilter);
-      }
-  
-      // 2. Dropdown category filter
-      if (categoryFilterState !== 'Todos') {
-          const lowerCaseCategory = categoryFilterState.toLowerCase();
-          const computerTypes = ['laptop', 'portatil', 'escritorio', 'todo en uno', 'cpu'];
-          
-          switch (lowerCaseCategory) {
-              case 'computadores':
-                  data = data.filter(p => computerTypes.includes((p.tipo || '').toLowerCase()));
-                  break;
-              case 'impresoras':
-                  data = data.filter(p => (p.tipo || '').toLowerCase().includes('impresora'));
-                  break;
-              case 'escáneres':
-                  data = data.filter(p => (p.tipo || '').toLowerCase().includes('escaner'));
-                  break;
-              case 'monitores':
-                  data = data.filter(p => (p.tipo || '').toLowerCase().includes('monitor'));
-                  break;
-          }
-      } else {
-          // 3. Default behavior: hide Telecomunicaciones only if NO other filters are active
-          const isAnyFilterActive =
-              globalFilter.trim() !== '' ||
-              columnFilters.length > 0;
+    const dataForTable = useMemo(() => {
+        const fullInventory = [...(inventario || [])];
+        
+        let data;
+        
+        // Always start with the full inventory if a specific category page is active
+        if (categoryFilter) {
+            data = fullInventory.filter(item => item.category === categoryFilter);
+        } else {
+            // General Inventory Page Logic
+            const isAnyFilterActive = globalFilter.trim() !== '' || 
+                                    columnFilters.length > 0 || 
+                                    categoryFilterState !== 'Todos';
 
-          if (!isAnyFilterActive) {
-              data = data.filter(item => item.category !== 'Telecomunicaciones');
-          }
-      }
-      
-      return data;
-  }, [inventario, categoryFilter, categoryFilterState, columnFilters, globalFilter]);
+            if (isAnyFilterActive) {
+                // If any filter is used, we search through everything.
+                data = fullInventory;
+            } else {
+                // Default view: show everything except Telecomunicaciones.
+                data = fullInventory.filter(p => p.category !== 'Telecomunicaciones');
+            }
+
+            // Apply category dropdown filter if we are on the general page
+            if (categoryFilterState !== 'Todos' && !categoryFilter) {
+                const lowerCaseCategory = categoryFilterState.toLowerCase();
+                const computerTypes = ['laptop', 'portatil', 'escritorio', 'todo en uno', 'cpu'];
+                switch (lowerCaseCategory) {
+                    case 'computadores':
+                        data = data.filter(p => computerTypes.includes((p.tipo || '').toLowerCase()));
+                        break;
+                    case 'impresoras':
+                        data = data.filter(p => (p.tipo || '').toLowerCase().includes('impresora'));
+                        break;
+                    case 'escáneres':
+                        data = data.filter(p => (p.tipo || '').toLowerCase().includes('escaner'));
+                        break;
+                    case 'monitores':
+                        data = data.filter(p => (p.tipo || '').toLowerCase().includes('monitor'));
+                        break;
+                    // No default case needed, data is already filtered or not.
+                }
+            }
+        }
+        
+        return data;
+    }, [inventario, categoryFilter, globalFilter, columnFilters, categoryFilterState]);
   
     const table = useReactTable({
-      data: filteredData,
+      data: dataForTable,
       columns,
       globalFilterFn: customGlobalFilterFn,
       onSortingChange: setSorting,
@@ -907,12 +913,10 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
         setEditingItem(null);
         refreshEquipos();
         if (selectedItem) {
-          refreshEquipos().then(() => {
-              const updatedItem = inventario.find(i => i.id === selectedItem.id);
-              if (updatedItem) {
-                  setSelectedItem(updatedItem as InventarioEquipoData & { id: string; dispositivosAdicionales: any[]; });
-              }
-          });
+          const updatedItem = inventario.find(i => i.id === selectedItem.id);
+          if (updatedItem) {
+              setSelectedItem(updatedItem as InventarioEquipoData & { id: string; dispositivosAdicionales: any[]; });
+          }
         }
     }, [refreshEquipos, selectedItem, inventario]);
   
@@ -1107,28 +1111,17 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
             </Tabs>
           </div>
           
-          <div
-            className={cn(
-                "fixed inset-0 z-[45] transition-opacity duration-300",
-                selectedItem ? "opacity-100 bg-transparent" : "opacity-0 pointer-events-none"
-            )}
-            onClick={() => setSelectedItem(null)}
-          />
-          
-          <motion.div
-              initial={{ x: "100%" }}
-              animate={{ x: selectedItem ? "0%" : "100%" }}
-              transition={{ duration: 0.3, ease: "easeInOut" }}
-              className="fixed inset-y-0 right-0 z-50 w-full lg:w-1/3 bg-background shadow-2xl border-l overflow-y-auto"
-          >
-              {selectedItem && (
+            <div 
+                className={cn("fixed inset-y-0 right-0 z-50 w-full lg:w-1/3 bg-background/0 backdrop-blur-sm transition-transform duration-300 ease-in-out", selectedItem ? "translate-x-0" : "translate-x-full")}
+             >
+                {selectedItem && (
                    <ViewModeDisplay
                       item={selectedItem}
                       onSuccess={handleFormSuccessAndRefresh}
                       onClose={() => setSelectedItem(null)}
                   />
               )}
-          </motion.div>
+          </div>
 
            <Dialog open={isScannerOpen} onOpenChange={setIsScannerOpen}>
                <DialogContent>
@@ -1174,4 +1167,3 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
         </div>
     );
 }
-
