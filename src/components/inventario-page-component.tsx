@@ -37,7 +37,7 @@ import {
     ChevronRight, Wrench, CheckCircle, Package, AlertTriangle, X, SlidersHorizontal,
     MapPin, Building, ShieldCheck, Info, Barcode, Eye, QrCode, ChevronDown, List, LayoutGrid, Mail, Copy, Check, HeartPulse,
     Barcode as BarcodeIcon, FileText, Printer, BarChart, ChevronLeft, Boxes, Network, Laptop, Monitor, Scan,
-    GripVertical, Save, Cpu, HardDrive, ArrowRight
+    GripVertical, Save, Cpu, HardDrive, ArrowRight, ArrowLeftRight, Link as LinkIcon
   } from 'lucide-react';
 import Link from 'next/link';
 import { useToast } from "@/hooks/use-toast";
@@ -113,6 +113,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { imprimirSticker, mostrarNotificacion, imprimirStickerPeriferico, imprimirTodoLote } from '@/lib/app-global';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { dependenciaOptions } from '@/lib/options';
+import { Separator } from '@/components/ui/separator';
 
 interface jsPDFWithAutoTable extends jsPDF {
   autoTable: (options: UserOptions) => jsPDF;
@@ -790,7 +791,11 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
         });
       }
     }
-  
+    
+    const handleMassUpdatePayloadChange = (key: keyof InventarioEquipoData, value: any) => {
+        setMassUpdatePayload(prev => ({...prev, [key]: value }));
+    };
+
     const handleMassUpdate = async () => {
         const updateData: Partial<InventarioEquipoData> = {};
         
@@ -851,9 +856,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
         setIsSaving(false);
     };
 
-    const { globalFilter: currentTableFilter, columnFilters: currentColumnFilters } = table.getState();
-    const isFiltered = !!currentTableFilter || currentColumnFilters.length > 0;
-    const selectedCount = Object.keys(rowSelection).length;
+    const selectedCount = table.getFilteredSelectedRowModel().rows.length;
     const selectedItems = table.getSelectedRowModel().rows.map(row => row.original);
   
     const kpiStats = useMemo(() => {
@@ -878,6 +881,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
       return { total, asignados, bodega, enMantenimiento: mantenimiento };
     }, [table.getFilteredRowModel().rows]);
   
+    const isFiltered = !!globalFilter || columnFilters.length > 0;
     const kpiTotalDescription = isFiltered
       ? `de ${inventario?.length || 0} activos en total`
       : `${inventario?.length || 0} activos en total`;
@@ -1125,7 +1129,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                         Se actualizarán {selectedCount} equipos. Completa solo los campos que deseas modificar en lote.
                     </DialogDescription>
                 </DialogHeader>
-                <div className="py-4 space-y-4 max-h-[60vh] overflow-y-auto">
+                 <div className="py-4 space-y-4 max-h-[60vh] overflow-y-auto">
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div className="space-y-2">
                             <Label>Estado</Label>
@@ -1187,6 +1191,26 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                         <p className="text-xs text-muted-foreground">
                             Variables: {`{tipo}, {marca}, {modelo}, {serial}, {placa}, {ubicacion}, {usuarioAsignado}`}
                         </p>
+                    </div>
+                     <div className="py-4">
+                        <h4 className="text-sm font-semibold mb-2">Vista Previa (primeros 5)</h4>
+                        <div className="space-y-1 text-xs p-2 border rounded-md bg-muted">
+                            {selectedItems.slice(0, 5).map(item => {
+                                let newName = massUpdatePayload.nombreEquipo || item.nombreEquipo;
+                                if (massUpdatePayload.nombreEquipo && typeof massUpdatePayload.nombreEquipo === 'string') {
+                                    newName = massUpdatePayload.nombreEquipo.replace(/\{(\w+)\}/g, (_match, key) => {
+                                        return (item as any)[key] || '';
+                                    });
+                                }
+                                return (
+                                    <div key={item.id} className="text-xs flex items-center gap-2">
+                                        <span className="text-muted-foreground truncate w-40">{item.nombreEquipo}</span>
+                                        <ArrowRight className="h-3 w-3 shrink-0"/>
+                                        <span className="font-semibold truncate">{newName}</span>
+                                    </div>
+                                )
+                            })}
+                        </div>
                     </div>
                 </div>
                 <DialogFooter>
