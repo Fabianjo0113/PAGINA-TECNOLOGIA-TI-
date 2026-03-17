@@ -1,4 +1,5 @@
 
+      
 
 "use client";
 
@@ -380,7 +381,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>(getInitialState().columnFilters);
     const [columnVisibility, setColumnVisibility] = useState<VisibilityState>(getInitialState().columnVisibility);
     const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
-    const [columnOrder, setColumnOrder] = useState<string[]>(getInitialColumnOrder);
+    const [columnOrder, setColumnOrder] = useState<string[]>(getInitialColumnOrder());
   
     useEffect(() => {
       const state = { sorting, columnFilters, columnVisibility, columnOrder, rowSelection };
@@ -429,11 +430,11 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
             }
         }
         
-        const regionalFilterValue = columnFilters.find(f => f.id === 'regional')?.value;
-        const sedeFilterValue = columnFilters.find(f => f.id === 'ubicacion')?.value;
+        const regionalFilter = columnFilters.find(f => f.id === 'regional')?.value;
+        const sedeFilter = columnFilters.find(f => f.id === 'ubicacion')?.value;
 
         // Final exclusion: if no other filters are active, exclude Telco from general view
-        const hasActiveFilters = !!globalFilter || !!regionalFilterValue || !!sedeFilterValue || categoryFilterState !== 'Todos' || columnFilters.some(f => f.id !== 'regional' && f.id !== 'ubicacion');
+        const hasActiveFilters = !!globalFilter || !!regionalFilter || !!sedeFilter || categoryFilterState !== 'Todos' || columnFilters.some(f => !['regional', 'ubicacion'].includes(f.id));
 
         if (!hasActiveFilters && !categoryFilter) {
             data = data.filter(p => p.category !== 'Telecomunicaciones');
@@ -461,10 +462,6 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
   
     const selectedRegional = table.getColumn('regional')?.getFilterValue() as string | undefined;
   
-    useEffect(() => {
-      table.getColumn('ubicacion')?.setFilterValue(undefined);
-    }, [selectedRegional, table]);
-  
     const uniqueRegionalesOptions = useMemo(() => {
       if (!sedes) return [{ value: 'Todos', label: t('all_regionals') }];
       const unique = [...new Set(sedes.map(s => s.regional).filter(Boolean))];
@@ -475,19 +472,23 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     }, [sedes, t]);
   
     const uniqueSedesOptions = useMemo(() => {
-      let municipios: string[] = [];
-  
-      if (selectedRegional && selectedRegional !== 'Todos') {
-        municipios = (sedes || [])
-            .filter(s => s.regional?.toUpperCase() === selectedRegional.toUpperCase())
-            .map(s => s.municipio);
-      } else {
-          municipios = [...new Set((sedes || []).map(s => s.municipio).filter(Boolean))];
-      }
-  
-      return [
+        if (!sedes) return [];
+        let municipios = new Set<string>();
+
+        if (selectedRegional && selectedRegional !== 'Todos') {
+            sedes.forEach(s => {
+                if (s.regional?.toUpperCase() === selectedRegional.toUpperCase() && s.municipio) {
+                    municipios.add(s.municipio);
+                }
+            });
+        } else {
+             sedes.forEach(s => {
+                if(s.municipio) municipios.add(s.municipio);
+            });
+        }
+        return [
           { value: 'Todos', label: 'Todas las Sedes' },
-          ...[...new Set(municipios)].filter(Boolean).sort().map(m => ({ value: m, label: m }))
+          ...Array.from(municipios).sort().map(m => ({ value: m, label: m }))
       ];
     }, [sedes, selectedRegional]);
   
@@ -498,12 +499,10 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
   
     const prepareDataForExport = (data: (InventarioEquipoData & { id: string })[]) => {
         const headers = [
-            'nombre equipo', 'activo fijo', 'serial_no', 'hardware', 'estado', 'manufacturer', 'in_service', 'type', 'physicalsubtype', 'service_level', 'notes', 'Usuario', 'Cédula', 'customer', 'building_id', 'storage_room', 'Service Tag', 'Precio de Compra', 'Fecha de Compra', 'FECHA DE GARIA',
-            'Escáner', 'Escáner placa', 'Escáner serial', 'ESTADO',
-            'Impresora', 'Impresora Placa', 'Impresora Serial', 'ESTADO',
-            'Monitor', 'Monitor Placa', 'Monitor Serial', 'ESTADO',
-            'Teléfono IP', 'Teléfono IP Placa', 'Teléfono IP Serial', 'ESTADO',
-            'OTRO DISPOSITIVO', 'Placa', 'Serial','ESTADO'
+            'Nombre Equipo', 'Activo Fijo', 'Serial', 'Hardware', 'Estado', 'Marca', 'Usuario', 'Cédula', 'Regional', 'Ubicacion', 'Area', 'Precio de Compra', 'Fecha de Compra', 'Fecha de Garantia',
+            'Escáner', 'Escáner Placa', 'Escáner Serial', 'Impresora', 'Impresora Placa', 'Impresora Serial',
+            'Monitor', 'Monitor Placa', 'Monitor Serial', 'Teléfono IP', 'Teléfono IP Placa', 'Teléfono IP Serial',
+            'Otro Dispositivo', 'Otro Placa', 'Otro Serial'
         ];
 
         const dataToExport = data.map(equipo => {
@@ -517,51 +516,40 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
             const otrosDispositivos = equipo.dispositivosAdicionales?.filter(d => !['escaner', 'impresora', 'monitor', 'telefono ip'].includes(d.tipo?.toLowerCase() || '')) || [];
             const otro = otrosDispositivos[0];
 
-            row['nombre equipo'] = equipo.nombreEquipo || '';
-            row['activo fijo'] = equipo.activoFijo || '';
-            row['serial_no'] = equipo.serial || '';
-            row['hardware'] = equipo.tipo || '';
-            row['estado'] = equipo.estado || '';
-            row['manufacturer'] = equipo.marca || '';
-            row['in_service'] = '';
-            row['type'] = equipo.tipo || '';
-            row['physicalsubtype'] = '';
-            row['service_level'] = '';
-            row['notes'] = equipo.observaciones || '';
+            row['Nombre Equipo'] = equipo.nombreEquipo || '';
+            row['Activo Fijo'] = equipo.activoFijo || '';
+            row['Serial'] = equipo.serial || '';
+            row['Hardware'] = equipo.tipo || '';
+            row['Estado'] = equipo.estado || '';
+            row['Marca'] = equipo.marca || '';
             row['Usuario'] = equipo.usuarioAsignado || '';
             row['Cédula'] = equipo.cedula || '';
-            row['customer'] = equipo.regional || '';
-            row['building_id'] = equipo.ubicacion || '';
-            row['storage_room'] = equipo.area || '';
-            row['Service Tag'] = equipo.serial || '';
+            row['Regional'] = equipo.regional || '';
+            row['Ubicacion'] = equipo.ubicacion || '';
+            row['Area'] = equipo.area || '';
             row['Precio de Compra'] = equipo.precioCompra || '';
             row['Fecha de Compra'] = equipo.fechaCompra ? format(new Date(equipo.fechaCompra as string), 'yyyy-MM-dd') : '';
-            row['FECHA DE GARIA'] = equipo.fechaGarantia ? format(new Date(equipo.fechaGarantia as string), 'yyyy-MM-dd') : '';
+            row['Fecha de Garantia'] = equipo.fechaGarantia ? format(new Date(equipo.fechaGarantia as string), 'yyyy-MM-dd') : '';
 
             row['Escáner'] = escaner ? `${escaner.marca || ''} ${escaner.modelo || ''}`.trim() : '';
-            row['Escáner placa'] = escaner?.placa || '';
-            row['Escáner serial'] = escaner?.serial || '';
-            row['ESTADO'] = '';
-
+            row['Escáner Placa'] = escaner?.placa || '';
+            row['Escáner Serial'] = escaner?.serial || '';
+            
             row['Impresora'] = impresora ? `${impresora.marca || ''} ${impresora.modelo || ''}`.trim() : '';
             row['Impresora Placa'] = impresora?.placa || '';
             row['Impresora Serial'] = impresora?.serial || '';
-            row['ESTADO'] = '';
-
+            
             row['Monitor'] = monitor ? `${monitor.marca || ''} ${monitor.modelo || ''}`.trim() : '';
             row['Monitor Placa'] = monitor?.placa || '';
             row['Monitor Serial'] = monitor?.serial || '';
-            row['ESTADO'] = '';
 
             row['Teléfono IP'] = telefono ? `${telefono.marca || ''} ${telefono.modelo || ''}`.trim() : '';
             row['Teléfono IP Placa'] = telefono?.placa || '';
             row['Teléfono IP Serial'] = telefono?.serial || '';
-            row['ESTADO'] = '';
             
-            row['OTRO DISPOSITIVO'] = otro ? `${otro.tipo || ''} ${otro.marca || ''} ${otro.modelo || ''}`.trim() : '';
-            row['Placa'] = otro?.placa || '';
-            row['Serial'] = otro?.serial || '';
-            row['ESTADO'] = '';
+            row['Otro Dispositivo'] = otro ? `${otro.tipo || ''} ${otro.marca || ''} ${otro.modelo || ''}`.trim() : '';
+            row['Otro Placa'] = otro?.placa || '';
+            row['Otro Serial'] = otro?.serial || '';
 
             return row;
         });
@@ -707,11 +695,11 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                     for (const [index, row] of (results.data as any[]).entries()) {
                         setImportProgress((index / results.data.length) * 50);
     
-                        let serialPadre = getVal(row, 'serial_no') || getVal(row, 'Service Tag');
-                        let placaPadre = getVal(row, 'Placa de Inventario');
+                        let serialPadre = getVal(row, 'serial') || getVal(row, 'Service Tag');
+                        let placaPadre = getVal(row, 'Placa');
   
                         if (!serialPadre && !placaPadre) {
-                            console.warn(`⚠️ Fila ${index + 2} omitida: Se requiere 'serial_no' o 'Placa de Inventario'.`);
+                            console.warn(`⚠️ Fila ${index + 2} omitida: Se requiere 'serial' o 'Placa'.`);
                             skippedCount++;
                             continue;
                         }
@@ -726,11 +714,11 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     
                         const dispositivosAdicionales: DispositivoAdicionalData[] = [];
                         const perifericos = [
-                            { tipo: 'Escáner', nombreKey: 'Escáner', placaKey: 'Escáner placa', serialKey: 'Escáner serial' },
+                            { tipo: 'Escáner', nombreKey: 'Escáner', placaKey: 'Escáner Placa', serialKey: 'Escáner Serial' },
                             { tipo: 'Impresora', nombreKey: 'Impresora', placaKey: 'Impresora Placa', serialKey: 'Impresora Serial' },
                             { tipo: 'Monitor', nombreKey: 'Monitor', placaKey: 'Monitor Placa', serialKey: 'Monitor Serial' },
                             { tipo: 'Teléfono IP', nombreKey: 'Teléfono IP', placaKey: 'Teléfono IP Placa', serialKey: 'Teléfono IP Serial' },
-                            { tipo: 'OTRO DISPOSITIVO', nombreKey: 'OTRO DISPOSITIVO', placaKey: 'Placa', serialKey: 'Serial' }
+                            { tipo: 'OTRO DISPOSITIVO', nombreKey: 'Otro Dispositivo', placaKey: 'Otro Placa', serialKey: 'Otro Serial' }
                         ];
   
                         perifericos.forEach(p => {
@@ -754,27 +742,27 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                         const dataPadre: InventarioEquipoData = {
                             placa: placaPadre,
                             serial: serialPadre,
-                            tipo: getVal(row, 'type') || getVal(row, 'hardware'),
-                            nombreEquipo: getVal(row, 'nombre equipo'),
-                            marca: getVal(row, 'manufacturer'),
+                            tipo: getVal(row, 'Hardware'),
+                            nombreEquipo: getVal(row, 'Nombre Equipo'),
+                            marca: getVal(row, 'Marca'),
                             modelo: '', 
                             usuarioAsignado: getVal(row, 'Usuario'),
                             cedula: getVal(row, 'Cédula'),
                             email: '',
-                            regional: getVal(row, 'customer'),
-                            ubicacion: getVal(row, 'building_id'),
-                            area: getVal(row, 'storage_room'),
+                            regional: getVal(row, 'Regional'),
+                            ubicacion: getVal(row, 'Ubicacion'),
+                            area: getVal(row, 'Area'),
                             discoDuro: '',
                             processorType: '',
                             memoria: '',
                             sistemaOperativo: '',
-                            estado: getVal(row, 'estado'),
+                            estado: getVal(row, 'Estado'),
                             padreId: null,
                             createdAt: new Date(),
                             fechaCompra: getVal(row, 'Fecha de Compra') ? new Date(getVal(row, 'Fecha de Compra')) : undefined,
-                            fechaGarantia: getVal(row, 'FECHA DE GARIA') ? new Date(getVal(row, 'FECHA DE GARIA')) : undefined,
-                            observaciones: getVal(row, 'notes'),
-                            activoFijo: getVal(row, 'activo fijo'),
+                            fechaGarantia: getVal(row, 'Fecha de Garantia') ? new Date(getVal(row, 'Fecha de Garantia')) : undefined,
+                            observaciones: getVal(row, 'Notes'),
+                            activoFijo: getVal(row, 'Activo Fijo'),
                             dispositivosAdicionales: dispositivosAdicionales
                         };
                         allItemsToUpload.push(dataPadre);
@@ -1251,3 +1239,5 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     );
 }
 
+
+    
