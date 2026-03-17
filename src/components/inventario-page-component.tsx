@@ -429,8 +429,11 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
             }
         }
         
+        const regionalFilterValue = columnFilters.find(f => f.id === 'regional')?.value;
+        const sedeFilterValue = columnFilters.find(f => f.id === 'ubicacion')?.value;
+
         // Final exclusion: if no other filters are active, exclude Telco from general view
-        const hasActiveFilters = !!globalFilter || columnFilters.length > 0 || regionalFilter !== 'Todos' || sedeFilter !== 'Todos' || categoryFilterState !== 'Todos';
+        const hasActiveFilters = !!globalFilter || !!regionalFilterValue || !!sedeFilterValue || categoryFilterState !== 'Todos' || columnFilters.some(f => f.id !== 'regional' && f.id !== 'ubicacion');
 
         if (!hasActiveFilters && !categoryFilter) {
             data = data.filter(p => p.category !== 'Telecomunicaciones');
@@ -438,7 +441,6 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
         
         return data;
     }, [inventario, categoryFilter, categoryFilterState, globalFilter, columnFilters]);
-
   
     const table = useReactTable({
       data: dataForTable,
@@ -464,12 +466,12 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     }, [selectedRegional, table]);
   
     const uniqueRegionalesOptions = useMemo(() => {
-        if (!sedes) return [{ value: 'Todos', label: t('all_regionals') }];
-        const unique = [...new Set(sedes.map(s => s.regional).filter(Boolean))];
-        return [
-            { value: 'Todos', label: t('all_regionals') },
-            ...unique.sort().map(r => ({ value: r, label: r })),
-        ];
+      if (!sedes) return [{ value: 'Todos', label: t('all_regionals') }];
+      const unique = [...new Set(sedes.map(s => s.regional).filter(Boolean))];
+      return [
+          { value: 'Todos', label: t('all_regionals') },
+          ...unique.sort().map(r => ({ value: r, label: r })),
+      ];
     }, [sedes, t]);
   
     const uniqueSedesOptions = useMemo(() => {
