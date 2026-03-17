@@ -397,40 +397,53 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
 
         let data = inventario;
 
-        // For dedicated pages like /inventario/telecom
+        // Rule 1: On dedicated pages (like /inventario/telecom), apply the category filter first.
         if (categoryFilter) {
             return data.filter(item => item.category === categoryFilter);
         }
 
-        // For the general inventory page, apply the dropdown filter
+        // Rule 2: On the general inventory page, determine the base dataset before table filtering.
+        const hasActiveFilters = 
+            !!globalFilter || 
+            columnFilters.length > 0 ||
+            categoryFilterState !== 'Todos';
+
+        if (hasActiveFilters) {
+            // If any filter is active, we start with the full inventory. The table will handle the filtering.
+            data = inventario;
+        } else {
+            // If NO filters are active (default view), exclude "Telecomunicaciones".
+            data = inventario.filter(p => p.category !== 'Telecomunicaciones');
+        }
+        
+        // Apply the special category dropdown filter if not 'Todos'. This is a pre-filter before the table gets the data.
         if (categoryFilterState !== 'Todos') {
             const lowerCaseCategory = categoryFilterState.toLowerCase();
             const computerTypes = ['laptop', 'portatil', 'escritorio', 'todo en uno', 'cpu'];
             
             switch (lowerCaseCategory) {
                 case 'computadores':
-                    return data.filter(p => p.tipo && computerTypes.includes(p.tipo.toLowerCase()));
+                    data = data.filter(p => p.tipo && computerTypes.includes(p.tipo.toLowerCase()));
+                    break;
                 case 'impresoras':
-                    return data.filter(p => p.tipo && p.tipo.toLowerCase().includes('impresora'));
+                    data = data.filter(p => p.tipo && p.tipo.toLowerCase().includes('impresora'));
+                    break;
                 case 'escáneres':
-                    return data.filter(p => p.tipo && p.tipo.toLowerCase().includes('escaner'));
+                    data = data.filter(p => p.tipo && p.tipo.toLowerCase().includes('escaner'));
+                    break;
                 case 'monitores':
-                    return data.filter(p => p.tipo && p.tipo.toLowerCase().includes('monitor'));
+                    data = data.filter(p => p.tipo && p.tipo.toLowerCase().includes('monitor'));
+                    break;
                 default:
-                    // If it's a category from the database that is not a special case
-                    return data.filter(p => p.category === categoryFilterState);
+                    // This case is for any other category that might exist in the data.
+                    data = data.filter(p => p.category === categoryFilterState);
+                    break;
             }
         }
         
-        const regionalFilter = columnFilters.find(f => f.id === 'regional');
-        const regionalFilterValue = regionalFilter ? regionalFilter.value : undefined;
-
-        if (!categoryFilter && categoryFilterState === 'Todos' && !regionalFilterValue && !globalFilter) {
-             return data.filter(p => p.category !== 'Telecomunicaciones');
-        }
-
         return data;
     }, [inventario, categoryFilter, categoryFilterState, columnFilters, globalFilter]);
+
   
     const table = useReactTable({
       data: dataForTable,
@@ -456,23 +469,13 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     }, [selectedRegional, table]);
   
     const uniqueRegionalesOptions = useMemo(() => {
-      const options = regions.flatMap(region => {
-        if (region.subRegions) {
-          return region.subRegions.map(sub => ({ label: sub.name, value: sub.name }));
-        }
-        if (region.slug !== 'general' && region.slug !== 'oficina-central' && region.slug !== 'bogota' ) {
-          return [{ label: region.name, value: region.name }];
-        }
-        return [];
-      }).flat();
-  
-      options.sort((a, b) => a.label.localeCompare(b.label));
-  
+      if (!sedes) return [{ value: 'Todos', label: t('all_regionals') }];
+      const unique = [...new Set(sedes.map(s => s.regional).filter(Boolean))];
       return [
-        { value: 'Todos', label: 'Todas las Regionales' },
-        ...options,
+          { value: 'Todos', label: t('all_regionals') },
+          ...unique.sort().map(r => ({ value: r, label: r })),
       ];
-    }, []);
+    }, [sedes, t]);
   
     const uniqueSedesOptions = useMemo(() => {
       let municipios: string[] = [];
@@ -489,14 +492,9 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
       };
   
       if (selectedRegional && selectedRegional !== 'Todos') {
-          const municipiosForRegion = subregionMap[selectedRegional.toUpperCase()];
-          if(municipiosForRegion) {
-              municipios = municipiosForRegion;
-          } else {
-              municipios = (sedes || [])
-                  .filter(s => s.regional?.toUpperCase() === selectedRegional.toUpperCase())
-                  .map(s => s.municipio);
-          }
+        municipios = (sedes || [])
+            .filter(s => s.regional?.toUpperCase() === selectedRegional.toUpperCase())
+            .map(s => s.municipio);
       } else {
           municipios = [...new Set((sedes || []).map(s => s.municipio).filter(Boolean))];
       }
@@ -1137,7 +1135,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
               />
                <InventarioForm
                   initialData={editingItem || undefined}
-                  onSuccess={handleFormSuccessAndRefresh}
+                  onSuccess={handleFormSuccess}
                   onCancel={() => setIsFormModalOpen(false)}
                   userId={user?.uid}
               />
