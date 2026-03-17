@@ -541,8 +541,15 @@ const ScheduleVisitForm = ({ onSuccess, onCancel, initialDate }: { onSuccess: ()
 
     const equipmentInMunicipio = useMemo(() => {
       if (!watchedMunicipio) return [];
-      const lowerCaseMunicipio = watchedMunicipio.toLowerCase();
-      return equipos.filter(e => e.ubicacion?.toLowerCase() === lowerCaseMunicipio);
+      
+      const normalizedMunicipio = watchedMunicipio.trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+      
+      return equipos.filter(e => {
+          if (!e.ubicacion) return false;
+          
+          const normalizedUbicacion = e.ubicacion.trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+          return normalizedUbicacion === normalizedMunicipio;
+      });
     }, [watchedMunicipio, equipos]);
   
     const regionalOptions = useMemo(() => {
