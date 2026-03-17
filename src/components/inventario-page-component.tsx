@@ -1,7 +1,4 @@
 
-
-      
-
 "use client";
 
 import React, { useState, useEffect, useMemo, useCallback, useRef, Suspense } from 'react';
@@ -293,10 +290,19 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
         accessorKey: 'regional',
         header: ({ column }) => <DataTableColumnHeader column={column} title={t('regional')} />,
         filterFn: (row, id, value) => {
-          if (!value || value === 'Todos') return true;
-          const rowValue = row.getValue(id) as string | undefined;
-          if (!rowValue) return false;
-          return rowValue.toLocaleLowerCase('es').normalize("NFD").replace(/[\u0300-\u036f]/g, "") === (value as string).toLocaleLowerCase('es').normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+            if (!value || value === 'Todos') return true;
+            const rowValue = row.getValue(id) as string | undefined;
+            if (!rowValue) return false;
+            
+            // Handle when a main region (e.g., 'Bolívar') is selected
+            const regionInfo = regions.find(r => r.name === value);
+            if (regionInfo && regionInfo.subRegions) {
+                const subRegionNames = regionInfo.subRegions.map(sr => sr.name);
+                return subRegionNames.includes(rowValue);
+            }
+            
+            // Standard filter for subregions or regions without subregions
+            return rowValue.toLocaleLowerCase('es').normalize("NFD").replace(/[\u0300-\u036f]/g, "") === (value as string).toLocaleLowerCase('es').normalize("NFD").replace(/[\u0300-\u036f]/g, "");
         },
       },
       { id: 'area', accessorKey: 'area', header: ({ column }) => <DataTableColumnHeader column={column} title={t('area')} /> },
@@ -390,53 +396,51 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
   
     const uniqueEstados = useMemo(() => ['Todos', ...Array.from(new Set((inventario || []).map(item => item.estado).filter(Boolean))).sort()], [inventario]);
   
-    const dataForTable = useMemo(() => {
-      if (!inventario) return [];
-      let data = inventario;
-  
-      // Apply page-level category filter first, if provided
-      if (categoryFilter) {
-          const lowerCaseCategoryFilter = categoryFilter.toLowerCase();
-          return data.filter(item => item.category?.toLowerCase() === lowerCaseCategoryFilter);
-      }
-      
-      // Then apply UI category filter if not "Todos"
-      if (categoryFilterState !== 'Todos') {
-          const lowerCaseCategory = categoryFilterState.toLowerCase();
-          const computerTypes = ['laptop', 'portatil', 'escritorio', 'todo en uno', 'cpu'];
-          
-          switch (lowerCaseCategory) {
-              case 'computadores':
-                  data = data.filter(p => p.tipo && computerTypes.includes(p.tipo.toLowerCase()));
-                  break;
-              case 'impresoras':
-                  data = data.filter(p => p.tipo && p.tipo.toLowerCase().includes('impresora'));
-                  break;
-              case 'escáneres':
-                  data = data.filter(p => p.tipo && p.tipo.toLowerCase().includes('escaner'));
-                  break;
-              case 'monitores':
-                  data = data.filter(p => p.tipo && p.tipo.toLowerCase().includes('monitor'));
-                  break;
-              default:
-                  data = data.filter(p => p.category === categoryFilterState);
-                  break;
-          }
-      }
-      
-      const regionalFilterValue = table.getColumn('regional')?.getFilterValue() as string | undefined;
-      const sedeFilterValue = table.getColumn('ubicacion')?.getFilterValue() as string | undefined;
-      const estadoFilterValue = table.getColumn('estado')?.getFilterValue() as string | undefined;
+     const dataForTable = useMemo(() => {
+        if (!inventario) return [];
+        let data = inventario;
 
-      const hasActiveFilters = !!globalFilter || !!regionalFilterValue || !!sedeFilterValue || !!estadoFilterValue || categoryFilterState !== 'Todos';
+        if (categoryFilter) {
+            const lowerCaseCategoryFilter = categoryFilter.toLowerCase();
+            data = data.filter(item => item.category?.toLowerCase() === lowerCaseCategoryFilter);
+        }
+        
+        const regionalFilterValue = columnFilters.find(f => f.id === 'regional')?.value as string | undefined;
+        const sedeFilterValue = columnFilters.find(f => f.id === 'ubicacion')?.value as string | undefined;
+        const estadoFilterValue = columnFilters.find(f => f.id === 'estado')?.value as string | undefined;
 
-      if (!hasActiveFilters && !categoryFilter) {
-          data = data.filter(p => p.category !== 'Telecomunicaciones');
-      }
-      
-      return data;
-  }, [inventario, categoryFilter, categoryFilterState, globalFilter, columnFilters, table]);
-  
+        if (categoryFilterState !== 'Todos') {
+            const lowerCaseCategory = categoryFilterState.toLowerCase();
+            const computerTypes = ['laptop', 'portatil', 'escritorio', 'todo en uno', 'cpu'];
+            
+            switch (lowerCaseCategory) {
+                case 'computadores':
+                    data = data.filter(p => p.tipo && computerTypes.includes(p.tipo.toLowerCase()));
+                    break;
+                case 'impresoras':
+                    data = data.filter(p => p.tipo && p.tipo.toLowerCase().includes('impresora'));
+                    break;
+                case 'escáneres':
+                    data = data.filter(p => p.tipo && p.tipo.toLowerCase().includes('escaner'));
+                    break;
+                case 'monitores':
+                    data = data.filter(p => p.tipo && p.tipo.toLowerCase().includes('monitor'));
+                    break;
+                default:
+                    data = data.filter(p => p.category === categoryFilterState);
+                    break;
+            }
+        }
+        
+        const hasActiveFilters = !!globalFilter || !!regionalFilterValue || !!sedeFilterValue || !!estadoFilterValue || categoryFilterState !== 'Todos';
+
+        if (!hasActiveFilters && !categoryFilter) {
+            data = data.filter(p => p.category !== 'Telecomunicaciones');
+        }
+        
+        return data;
+    }, [inventario, categoryFilter, categoryFilterState, globalFilter, columnFilters]);
+    
     const table = useReactTable({
       data: dataForTable,
       columns,
@@ -457,12 +461,12 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     const selectedRegional = table.getColumn('regional')?.getFilterValue() as string | undefined;
   
     const uniqueRegionalesOptions = useMemo(() => {
-      if (!sedes) return [{ value: 'Todos', label: t('all_regionals') }];
-      const unique = [...new Set(sedes.map(s => s.regional).filter(Boolean))];
-      return [
-          { value: 'Todos', label: t('all_regionals') },
-          ...unique.sort().map(r => ({ value: r, label: r })),
-      ];
+        if (!sedes) return [{ value: 'Todos', label: t('all_regionals') }];
+        const unique = [...new Set(sedes.map(s => s.regional).filter(Boolean))];
+        return [
+            { value: 'Todos', label: t('all_regionals') },
+            ...unique.sort().map(r => ({ value: r, label: r })),
+        ];
     }, [sedes, t]);
   
     const uniqueSedesOptions = useMemo(() => {
@@ -492,64 +496,31 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     };
   
     const prepareDataForExport = (data: (InventarioEquipoData & { id: string })[]) => {
-        const headers = [
-            'Nombre Equipo', 'Activo Fijo', 'Serial', 'Hardware', 'Estado', 'Marca', 'Usuario', 'Cédula', 'Regional', 'Ubicacion', 'Area', 'Precio de Compra', 'Fecha de Compra', 'Fecha de Garantia',
-            'Escáner', 'Escáner Placa', 'Escáner Serial', 'Impresora', 'Impresora Placa', 'Impresora Serial',
-            'Monitor', 'Monitor Placa', 'Monitor Serial', 'Teléfono IP', 'Teléfono IP Placa', 'Teléfono IP Serial',
-            'Otro Dispositivo', 'Otro Placa', 'Otro Serial'
-        ];
+      const headers = ['Nombre Equipo', 'Activo Fijo', 'Serial', 'Hardware', 'Estado', 'Marca', 'Usuario', 'Cédula', 'Regional', 'Ubicacion', 'Area', 'Precio de Compra', 'Fecha de Compra', 'Fecha de Garantia'];
+      
+      const dataToExport = data.map(equipo => {
+          const row: Record<string, any> = {};
+          
+          row['Nombre Equipo'] = equipo.nombreEquipo || '';
+          row['Activo Fijo'] = equipo.activoFijo || '';
+          row['Serial'] = equipo.serial || '';
+          row['Hardware'] = equipo.tipo || '';
+          row['Estado'] = equipo.estado || '';
+          row['Marca'] = equipo.marca || '';
+          row['Usuario'] = equipo.usuarioAsignado || '';
+          row['Cédula'] = equipo.cedula || '';
+          row['Regional'] = equipo.regional || '';
+          row['Ubicacion'] = equipo.ubicacion || '';
+          row['Area'] = equipo.area || '';
+          row['Precio de Compra'] = equipo.precioCompra || '';
+          row['Fecha de Compra'] = equipo.fechaCompra ? format(new Date(equipo.fechaCompra as string), 'yyyy-MM-dd') : '';
+          row['Fecha de Garantia'] = equipo.fechaGarantia ? format(new Date(equipo.fechaGarantia as string), 'yyyy-MM-dd') : '';
 
-        const dataToExport = data.map(equipo => {
-            const row: Record<string, any> = {};
-            const findPeripheral = (tipo: string) => equipo.dispositivosAdicionales?.find(d => d.tipo?.toLowerCase().includes(tipo.toLowerCase()));
-            
-            const escaner = findPeripheral('escaner');
-            const impresora = findPeripheral('impresora');
-            const monitor = findPeripheral('monitor');
-            const telefono = findPeripheral('telefono ip');
-            const otrosDispositivos = equipo.dispositivosAdicionales?.filter(d => !['escaner', 'impresora', 'monitor', 'telefono ip'].includes(d.tipo?.toLowerCase() || '')) || [];
-            const otro = otrosDispositivos[0];
+          return row;
+      });
 
-            row['Nombre Equipo'] = equipo.nombreEquipo || '';
-            row['Activo Fijo'] = equipo.activoFijo || '';
-            row['Serial'] = equipo.serial || '';
-            row['Hardware'] = equipo.tipo || '';
-            row['Estado'] = equipo.estado || '';
-            row['Marca'] = equipo.marca || '';
-            row['Usuario'] = equipo.usuarioAsignado || '';
-            row['Cédula'] = equipo.cedula || '';
-            row['Regional'] = equipo.regional || '';
-            row['Ubicacion'] = equipo.ubicacion || '';
-            row['Area'] = equipo.area || '';
-            row['Precio de Compra'] = equipo.precioCompra || '';
-            row['Fecha de Compra'] = equipo.fechaCompra ? format(new Date(equipo.fechaCompra as string), 'yyyy-MM-dd') : '';
-            row['Fecha de Garantia'] = equipo.fechaGarantia ? format(new Date(equipo.fechaGarantia as string), 'yyyy-MM-dd') : '';
-
-            row['Escáner'] = escaner ? `${escaner.marca || ''} ${escaner.modelo || ''}`.trim() : '';
-            row['Escáner Placa'] = escaner?.placa || '';
-            row['Escáner Serial'] = escaner?.serial || '';
-            
-            row['Impresora'] = impresora ? `${impresora.marca || ''} ${impresora.modelo || ''}`.trim() : '';
-            row['Impresora Placa'] = impresora?.placa || '';
-            row['Impresora Serial'] = impresora?.serial || '';
-            
-            row['Monitor'] = monitor ? `${monitor.marca || ''} ${monitor.modelo || ''}`.trim() : '';
-            row['Monitor Placa'] = monitor?.placa || '';
-            row['Monitor Serial'] = monitor?.serial || '';
-
-            row['Teléfono IP'] = telefono ? `${telefono.marca || ''} ${telefono.modelo || ''}`.trim() : '';
-            row['Teléfono IP Placa'] = telefono?.placa || '';
-            row['Teléfono IP Serial'] = telefono?.serial || '';
-            
-            row['Otro Dispositivo'] = otro ? `${otro.tipo || ''} ${otro.marca || ''} ${otro.modelo || ''}`.trim() : '';
-            row['Otro Placa'] = otro?.placa || '';
-            row['Otro Serial'] = otro?.serial || '';
-
-            return row;
-        });
-
-        return { headers, dataToExport };
-    };
+      return { headers, dataToExport };
+  };
   
     const { globalFilter: currentTableFilter, columnFilters: currentColumnFilters } = table.getState();
     const isFiltered = !!currentTableFilter || currentColumnFilters.length > 0;
@@ -1150,7 +1121,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                   <DialogHeader>
                       <DialogTitle>Actualización Masiva de Equipos</DialogTitle>
                       <DialogDescription>
-                          Se actualizarán {selectedCount} equipos. Define un nuevo nombre usando las variables disponibles.
+                          Se actualizarán {selectedCount} equipos. Define una nuevo nombre usando las variables disponibles.
                       </DialogDescription>
                   </DialogHeader>
                   <div className="py-4 space-y-4">
@@ -1232,4 +1203,3 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
         </div>
     );
 }
-
