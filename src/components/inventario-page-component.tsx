@@ -27,7 +27,7 @@ import { findActas, saveActa, getActas } from '@/lib/actions/actas';
 import { analyzeEquipment } from '@/ai/flows/analyze-equipment-flow';
 import { redactarSolicitudSoporte } from '@/ai/flows/redactar-solicitud-flow';
 import type { InventarioEquipoData, MantenimientoProgramadoData, DispositivoAdicionalData, ActaData, SaveMantenimientoProgramadoData, SedeData } from '@/lib/schema';
-import { SaveMantenimientoProgramadoSchema } from '@/lib/schema';
+import { SaveMantenimientoProgramadoSchema, equipoEstados } from '@/lib/schema';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -112,6 +112,7 @@ import { useForm, FormProvider, useFormContext } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { imprimirSticker, mostrarNotificacion, imprimirStickerPeriferico, imprimirTodoLote } from '@/lib/app-global';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
+import { dependenciaOptions } from '@/lib/options';
 
 interface jsPDFWithAutoTable extends jsPDF {
   autoTable: (options: UserOptions) => jsPDF;
@@ -206,7 +207,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     
     const [itemToDelete, setItemToDelete] = useState<(InventarioEquipoData & { id: string | 'multiple' }) | null>(null);
     const [isDeleting, setIsDeleting] = useState(false);
-    const [selectedItem, setSelectedItem] = useState<(InventarioEquipoData & { id: string; dispositivosAdicionales: any[] }) | null>(null);
+    const [selectedItem, setSelectedItem] = useState<(InventarioEquipoData & { id: string; dispositivosAdicionales: any[]; }) | null>(null);
     const fileInputRef = useRef<HTMLInputElement>(null);
     const jsonFileInputRef = useRef<HTMLInputElement>(null);
     const csvFileInputRef = useRef<HTMLInputElement>(null);
@@ -229,7 +230,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     const { user, userProfile } = useAuth();
     const [isScannerOpen, setIsScannerOpen] = useState(false);
     const [isMassUpdateOpen, setIsMassUpdateOpen] = useState(false);
-    const [nameTemplate, setNameTemplate] = useState('');
+    const [massUpdatePayload, setMassUpdatePayload] = useState<Partial<InventarioEquipoData>>({});
     const [isSaving, setIsSaving] = useState(false);
   
     const openEditModal = useCallback((item: InventarioEquipoData & { id: string }) => {
@@ -395,25 +396,22 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     const uniqueEstados = useMemo(() => ['Todos', ...Array.from(new Set((inventario || []).map(item => item.estado).filter(Boolean))).sort()], [inventario]);
   
     const dataForTable = useMemo(() => {
-      if (!inventario) return [];
-      let data = inventario;
-  
-      if (categoryFilter) {
-        const lowerCaseCategoryFilter = categoryFilter.toLowerCase();
-        data = data.filter(item => item.category?.toLowerCase() === lowerCaseCategoryFilter);
-      }
-  
-      const regionalFilterValue = columnFilters.find(f => f.id === 'regional')?.value;
-      const sedeFilterValue = columnFilters.find(f => f.id === 'ubicacion')?.value;
-      const hasActiveFilters = !!globalFilter || columnFilters.length > 0 || categoryFilterState !== 'Todos' || regionalFilterValue || sedeFilterValue;
-  
-      if (!hasActiveFilters && !categoryFilter) {
-        data = data.filter(p => p.category !== 'Telecomunicaciones');
-      }
-  
-      return data;
-    }, [inventario, categoryFilter, categoryFilterState, globalFilter, columnFilters]);
+        if (!inventario) return [];
+        let data = inventario;
+    
+        if (categoryFilter) {
+            const lowerCaseCategoryFilter = categoryFilter.toLowerCase();
+            data = data.filter(item => item.category?.toLowerCase() === lowerCaseCategoryFilter);
+        }
+        
+        const hasActiveFilters = !!globalFilter || columnFilters.length > 0 || categoryFilterState !== 'Todos';
 
+        if (!hasActiveFilters && !categoryFilter) {
+            data = data.filter(p => p.category !== 'Telecomunicaciones');
+        }
+
+        return data;
+    }, [inventario, categoryFilter, categoryFilterState, globalFilter, columnFilters]);
     
     const table = useReactTable({
       data: dataForTable,
@@ -794,11 +792,27 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     }
   
     const handleMassUpdate = async () => {
-        if (selectedCount === 0 || !nameTemplate.trim()) {
-            toast({ title: "Acción inválida", description: "Selecciona equipos y define una plantilla de nombre.", variant: "destructive" });
+        const updateData: Partial<InventarioEquipoData> = {};
+        
+        // Filter out empty/default values from massUpdatePayload
+        for (const key in massUpdatePayload) {
+            const value = massUpdatePayload[key as keyof typeof massUpdatePayload];
+            // Only include fields that have been explicitly set to a non-empty value
+            if (value !== '' && value !== null && value !== undefined) {
+                updateData[key as keyof InventarioEquipoData] = value as any;
+            }
+        }
+    
+        if (Object.keys(updateData).length === 0) {
+            toast({ title: "No hay cambios", description: "Por favor, especifica al menos un campo para actualizar.", variant: "default" });
             return;
         }
-        
+
+        if (selectedCount === 0) {
+            toast({ title: "No hay equipos seleccionados", description: "Por favor, selecciona al menos un equipo de la tabla.", variant: "destructive" });
+            return;
+        }
+    
         if (!user) {
             toast({ title: "Error", description: "Debes iniciar sesión para realizar esta acción.", variant: "destructive" });
             return;
@@ -807,12 +821,18 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
         setIsSaving(true);
     
         const updates = selectedItems.map(item => {
-            const newName = nameTemplate.replace(/\{(\w+)\}/g, (_match, key) => {
-                return (item as any)[key] || '';
-            });
+            const finalUpdateData = { ...updateData };
+
+            // Handle name templating specifically
+            if (updateData.nombreEquipo && typeof updateData.nombreEquipo === 'string') {
+                finalUpdateData.nombreEquipo = updateData.nombreEquipo.replace(/\{(\w+)\}/g, (_match, key) => {
+                    return (item as any)[key] || '';
+                });
+            }
+            
             return {
                 id: item.id,
-                data: { nombreEquipo: newName }
+                data: finalUpdateData
             };
         });
         
@@ -822,7 +842,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
             toast({ title: "Éxito", description: `${result.updatedCount} equipos han sido actualizados.` });
             await refreshEquipos();
             setIsMassUpdateOpen(false);
-            setNameTemplate('');
+            setMassUpdatePayload({}); // Reset payload
             table.resetRowSelection();
         } else {
             toast({ title: "Error", description: result.error, variant: "destructive" });
@@ -1064,7 +1084,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                     </TabsContent>
                 </Tabs>
               </div>
-
+            
             <motion.div 
                 className={cn("fixed inset-y-0 right-0 z-50 w-full max-w-4xl bg-background shadow-2xl border-l transition-transform duration-300 ease-in-out", selectedItem ? "translate-x-0" : "translate-x-full")}
                 initial={{ x: "100%" }}
@@ -1094,43 +1114,79 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
               </ShadcnAlertDialogFooter>
             </AlertDialogContent>
         </AlertDialog>
-        <Dialog open={isMassUpdateOpen} onOpenChange={setIsMassUpdateOpen}>
+        <Dialog open={isMassUpdateOpen} onOpenChange={(open) => {
+            if (!open) setMassUpdatePayload({});
+            setIsMassUpdateOpen(open);
+        }}>
             <DialogContent className="max-w-2xl">
                 <DialogHeader>
                     <DialogTitle>Actualización Masiva de Equipos</DialogTitle>
                     <DialogDescription>
-                        Se actualizarán {selectedCount} equipos. Define una nuevo nombre usando las variables disponibles.
+                        Se actualizarán {selectedCount} equipos. Completa solo los campos que deseas modificar en lote.
                     </DialogDescription>
                 </DialogHeader>
-                <div className="py-4 space-y-4">
+                <div className="py-4 space-y-4 max-h-[60vh] overflow-y-auto">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div className="space-y-2">
+                            <Label>Estado</Label>
+                            <Select onValueChange={(v) => handleMassUpdatePayloadChange('estado', v === 'NONE' ? '' : v)}>
+                                <SelectTrigger><SelectValue placeholder="No cambiar" /></SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="NONE">(No cambiar)</SelectItem>
+                                    {equipoEstados.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}
+                                </SelectContent>
+                            </Select>
+                        </div>
+                         <div className="space-y-2">
+                            <Label>Usuario Asignado</Label>
+                            <Input placeholder="Dejar en blanco para no cambiar" onChange={(e) => handleMassUpdatePayloadChange('usuarioAsignado', e.target.value)} />
+                        </div>
+                    </div>
+                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                         <div className="space-y-2">
+                            <Label>Regional</Label>
+                            <Select onValueChange={(v) => handleMassUpdatePayloadChange('regional', v === 'NONE' ? '' : v)}>
+                                <SelectTrigger><SelectValue placeholder="No cambiar" /></SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="NONE">(No cambiar)</SelectItem>
+                                    {uniqueRegionalesOptions.slice(1).map(r => <SelectItem key={r.value} value={r.value}>{r.label}</SelectItem>)}
+                                </SelectContent>
+                            </Select>
+                        </div>
+                         <div className="space-y-2">
+                            <Label>Sede/Municipio</Label>
+                             <Select onValueChange={(v) => handleMassUpdatePayloadChange('ubicacion', v === 'NONE' ? '' : v)}>
+                                <SelectTrigger><SelectValue placeholder="No cambiar" /></SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="NONE">(No cambiar)</SelectItem>
+                                    {uniqueSedesOptions.slice(1).map(s => <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>)}
+                                </SelectContent>
+                            </Select>
+                        </div>
+                     </div>
+                      <div className="space-y-2">
+                        <Label>Área/Dependencia</Label>
+                        <Select onValueChange={(v) => handleMassUpdatePayloadChange('area', v === 'NONE' ? '' : v)}>
+                            <SelectTrigger><SelectValue placeholder="No cambiar" /></SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="NONE">(No cambiar)</SelectItem>
+                                {dependenciaOptions.map(d => <SelectItem key={d.value} value={d.value}>{d.label}</SelectItem>)}
+                            </SelectContent>
+                        </Select>
+                    </div>
+
+                    <Separator />
+
                     <div className="space-y-2">
-                        <Label htmlFor="name-template">Plantilla para Nombre de Equipo</Label>
+                        <Label htmlFor="name-template">Plantilla para Nombre de Equipo (Opcional)</Label>
                         <Input 
                             id="name-template"
-                            value={nameTemplate}
-                            onChange={(e) => setNameTemplate(e.target.value)}
+                            onChange={(e) => handleMassUpdatePayloadChange('nombreEquipo', e.target.value)}
                             placeholder="Ej: {tipo}-{ubicacion}-{placa}"
                         />
                         <p className="text-xs text-muted-foreground">
                             Variables: {`{tipo}, {marca}, {modelo}, {serial}, {placa}, {ubicacion}, {usuarioAsignado}`}
                         </p>
-                    </div>
-                    <div className="space-y-2">
-                        <Label>Vista Previa (primeros 5)</Label>
-                        <div className="border rounded-md p-2 space-y-1 max-h-40 overflow-y-auto bg-muted/50">
-                            {selectedItems.slice(0, 5).map(item => {
-                                const newName = nameTemplate.replace(/\{(\w+)\}/g, (_match, key) => {
-                                    return (item as any)[key] || '';
-                                });
-                                return (
-                                    <div key={item.id} className="text-xs flex items-center gap-2">
-                                        <span className="text-muted-foreground truncate w-40">{item.nombreEquipo}</span>
-                                        <ArrowRight className="h-3 w-3 shrink-0"/>
-                                        <span className="font-semibold truncate">{newName}</span>
-                                    </div>
-                                )
-                            })}
-                        </div>
                     </div>
                 </div>
                 <DialogFooter>
@@ -1181,4 +1237,3 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
         </>
     );
 }
-
