@@ -37,7 +37,7 @@ import {
     ChevronRight, Wrench, CheckCircle, Package, AlertTriangle, X, SlidersHorizontal,
     MapPin, Building, ShieldCheck, Info, Barcode, Eye, QrCode, ChevronDown, List, LayoutGrid, Mail, Copy, Check, HeartPulse,
     Barcode as BarcodeIcon, FileText, Printer, BarChart, ChevronLeft, Boxes, Network, Laptop, Monitor, Scan,
-    GripVertical, Save, Cpu, HardDrive, ArrowRight, ArrowLeftRight, Link as LinkIcon
+    GripVertical, Save, Cpu, HardDrive, ArrowRight, ArrowLeftRight, Link as LinkIcon, Server
   } from 'lucide-react';
 import Link from 'next/link';
 import { useToast } from "@/hooks/use-toast";
@@ -114,7 +114,11 @@ import { imprimirSticker, mostrarNotificacion, imprimirStickerPeriferico, imprim
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { dependenciaOptions } from '@/lib/options';
 import { Separator } from '@/components/ui/separator';
-
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 interface jsPDFWithAutoTable extends jsPDF {
   autoTable: (options: UserOptions) => jsPDF;
 }
@@ -196,7 +200,19 @@ const DraggableColumnHeader = ({ header }: { header: Header<InventarioEquipoData
   );
 };
   
-  const TABLE_STATE_KEY = 'inventario-table-state-v1';
+const TABLE_STATE_KEY = 'inventario-table-state-v1';
+
+const getIconForDeviceType = (type?: string) => {
+    if (!type) return Package;
+    const lowerType = type.toLowerCase();
+    if (lowerType.includes('laptop') || lowerType.includes('portatil')) return Laptop;
+    if (lowerType.includes('escritorio') || lowerType.includes('todo en uno')) return Monitor;
+    if (lowerType.includes('impresora')) return Printer;
+    if (lowerType.includes('escaner')) return Scan;
+    if (lowerType.includes('servidor')) return Server;
+    if (lowerType.includes('cpu')) return Cpu;
+    return Package;
+};
   
 export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescription, customColumns }: InventarioPageComponentProps) {
     const {
@@ -274,6 +290,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
       { accessorKey: 'pin', header: ({ column }) => <DataTableColumnHeader column={column} title='PIN' /> },
       { accessorKey: 'correo_asociado', header: ({ column }) => <DataTableColumnHeader column={column} title='Correo Asociado' /> },
       {
+        id: 'dispositivosAdicionales',
         accessorKey: 'dispositivosAdicionales',
         header: t('peripherals'),
         cell: ({ row }) => {
@@ -282,9 +299,33 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
             return <span className="text-muted-foreground">-</span>;
           }
           return (
-            <span className="text-xs">
-              {dispositivos.map(d => t((d.tipo || '') as any) || d.tipo).join(', ')}
-            </span>
+            <Popover>
+              <PopoverTrigger asChild>
+                <Button variant="ghost" size="sm" className="h-auto p-1" onClick={(e) => e.stopPropagation()}>
+                  <Badge variant="secondary">{dispositivos.length} periférico(s)</Badge>
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent className="w-80" onClick={(e) => e.stopPropagation()}>
+                <div className="space-y-2">
+                  <h4 className="font-medium leading-none">Periféricos Vinculados</h4>
+                  <div className="space-y-3 pt-2">
+                    {dispositivos.map((device, index) => {
+                        const DeviceIcon = getIconForDeviceType(device.tipo);
+                        return (
+                            <div key={index} className="flex items-start gap-3 text-xs">
+                                <DeviceIcon className="h-4 w-4 mt-0.5 text-muted-foreground shrink-0" />
+                                <div>
+                                    <p className="font-semibold text-sm">{device.tipo} {device.marca}</p>
+                                    <p className="text-muted-foreground">Modelo: {device.modelo || 'N/A'}</p>
+                                    <p className="text-muted-foreground">S/N: {device.serial || 'N/A'} | Placa: {device.placa || 'N/A'}</p>
+                                </div>
+                            </div>
+                        )
+                    })}
+                  </div>
+                </div>
+              </PopoverContent>
+            </Popover>
           );
         },
       },
@@ -1261,3 +1302,4 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
         </>
     );
 }
+
