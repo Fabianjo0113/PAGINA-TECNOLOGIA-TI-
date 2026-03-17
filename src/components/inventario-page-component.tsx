@@ -395,24 +395,25 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     const uniqueEstados = useMemo(() => ['Todos', ...Array.from(new Set((inventario || []).map(item => item.estado).filter(Boolean))).sort()], [inventario]);
   
     const dataForTable = useMemo(() => {
-        if (!inventario) return [];
-        let data = inventario;
-
-        if (categoryFilter) {
-            const lowerCaseCategoryFilter = categoryFilter.toLowerCase();
-            data = data.filter(item => item.category?.toLowerCase() === lowerCaseCategoryFilter);
-        }
-        
-        const regionalFilter = columnFilters.find(f => f.id === 'regional')?.value;
-        const sedeFilter = columnFilters.find(f => f.id === 'ubicacion')?.value;
-        const hasActiveFilters = !!globalFilter || columnFilters.length > 0 || categoryFilterState !== 'Todos' || regionalFilter || sedeFilter;
-
-        if (!hasActiveFilters && !categoryFilter) {
-            data = data.filter(p => p.category !== 'Telecomunicaciones');
-        }
-        
-        return data;
+      if (!inventario) return [];
+      let data = inventario;
+  
+      if (categoryFilter) {
+        const lowerCaseCategoryFilter = categoryFilter.toLowerCase();
+        data = data.filter(item => item.category?.toLowerCase() === lowerCaseCategoryFilter);
+      }
+  
+      const regionalFilterValue = columnFilters.find(f => f.id === 'regional')?.value;
+      const sedeFilterValue = columnFilters.find(f => f.id === 'ubicacion')?.value;
+      const hasActiveFilters = !!globalFilter || columnFilters.length > 0 || categoryFilterState !== 'Todos' || regionalFilterValue || sedeFilterValue;
+  
+      if (!hasActiveFilters && !categoryFilter) {
+        data = data.filter(p => p.category !== 'Telecomunicaciones');
+      }
+  
+      return data;
     }, [inventario, categoryFilter, categoryFilterState, globalFilter, columnFilters]);
+
     
     const table = useReactTable({
       data: dataForTable,
@@ -474,6 +475,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     const handleClearFilters = () => {
       setGlobalFilter('');
       table.resetColumnFilters();
+      setCategoryFilterState('Todos');
     };
   
     const prepareDataForExport = (data: (InventarioEquipoData & { id: string })[]) => {
@@ -503,36 +505,33 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
       return { headers, dataToExport };
   };
   
-    const { globalFilter: currentTableFilter, columnFilters: currentColumnFilters } = table.getState();
-    const isFiltered = !!currentTableFilter || currentColumnFilters.length > 0;
-    const selectedCount = Object.keys(rowSelection).length;
-    const selectedItems = table.getSelectedRowModel().rows.map(row => row.original);
+    const handleExportExcel = () => {
+      const datos = table.getFilteredRowModel().rows.map(row => row.original);
+      const { headers, dataToExport } = prepareDataForExport(datos);
+      
+      const worksheet = XLSX.utils.json_to_sheet(dataToExport, { header: headers });
+      const workbook = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(workbook, worksheet, "Inventario");
+
+      if (datos.length === 0) {
+        XLSX.writeFile(workbook, `plantilla_inventario_${new Date().toISOString().split('T')[0]}.xlsx`);
+        toast({ title: "Plantilla de inventario exportada", description: "El archivo contiene solo las cabeceras.", variant: "default" });
+      } else {
+        XLSX.writeFile(workbook, `inventario_export_${new Date().toISOString().split('T')[0]}.xlsx`);
+      }
+    };
   
-    const kpiStats = useMemo(() => {
-      const dataToCalculate = table.getFilteredRowModel().rows.map(row => row.original);
-      const total = dataToCalculate.length;
-      let asignados = 0;
-      let bodega = 0;
-      let mantenimiento = 0;
-  
-      dataToCalculate.forEach(item => {
-          const est = (item.estado || '').toUpperCase();
-  
-          if (est === 'ASIGNADO' || est === 'ACTIVO') {
-              asignados++;
-          } else if (est.includes('BODEGA')) {
-              bodega++;
-          } else if (est.includes('MANTENIMIENTO') || est.includes('REPARACION') || est.includes('EN REPARACIÓN')) {
-              mantenimiento++;
+    const handleFormSuccessAndRefresh = useCallback(() => {
+        setIsFormModalOpen(false);
+        setEditingItem(null);
+        refreshEquipos();
+        if (selectedItem) {
+          const updatedItem = inventario.find(i => i.id === selectedItem.id);
+          if (updatedItem) {
+              setSelectedItem(updatedItem as InventarioEquipoData & { id: string; dispositivosAdicionales: any[]; });
           }
-      });
-  
-      return { total, asignados, bodega, enMantenimiento: mantenimiento };
-    }, [table.getFilteredRowModel().rows]);
-  
-    const kpiTotalDescription = isFiltered
-      ? `de ${inventario?.length || 0} activos en total`
-      : `${inventario?.length || 0} activos en total`;
+        }
+    }, [refreshEquipos, selectedItem, inventario]);
   
     const handleDelete = async () => {
         if (!itemToDelete) return;
@@ -571,6 +570,14 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     const openNewModal = () => {
       setEditingItem(null);
       setIsFormModalOpen(true);
+    };
+
+    const handleCsvImportClick = () => {
+      csvFileInputRef.current?.click();
+    };
+
+    const handleJsonImportClick = () => {
+      jsonFileInputRef.current?.click();
     };
   
     const handleCsvFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -823,7 +830,38 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     
         setIsSaving(false);
     };
+
+    const { globalFilter: currentTableFilter, columnFilters: currentColumnFilters } = table.getState();
+    const isFiltered = !!currentTableFilter || currentColumnFilters.length > 0;
+    const selectedCount = Object.keys(rowSelection).length;
+    const selectedItems = table.getSelectedRowModel().rows.map(row => row.original);
   
+    const kpiStats = useMemo(() => {
+      const dataToCalculate = table.getFilteredRowModel().rows.map(row => row.original);
+      const total = dataToCalculate.length;
+      let asignados = 0;
+      let bodega = 0;
+      let mantenimiento = 0;
+  
+      dataToCalculate.forEach(item => {
+          const est = (item.estado || '').toUpperCase();
+  
+          if (est === 'ASIGNADO' || est === 'ACTIVO') {
+              asignados++;
+          } else if (est.includes('BODEGA')) {
+              bodega++;
+          } else if (est.includes('MANTENIMIENTO') || est.includes('REPARACION') || est.includes('EN REPARACIÓN')) {
+              mantenimiento++;
+          }
+      });
+  
+      return { total, asignados, bodega, enMantenimiento: mantenimiento };
+    }, [table.getFilteredRowModel().rows]);
+  
+    const kpiTotalDescription = isFiltered
+      ? `de ${inventario?.length || 0} activos en total`
+      : `${inventario?.length || 0} activos en total`;
+
     return (
         <>
             {selectedItem && (
@@ -915,11 +953,11 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
                     </div>
                      <div className="mb-4">
                        <div className="flex items-center gap-2 mb-4">
-                           <Select onValueChange={(value) => table.getColumn('estado')?.setFilterValue(value === 'Todos' ? undefined : value)}><SelectTrigger className="h-9 w-auto min-w-[150px]"><SelectValue placeholder="📋 Todos los Estados" /></SelectTrigger><SelectContent>{uniqueEstados.map(s => <SelectItem key={s} value={s}>{s === 'Todos' ? '📋 Todos los Estados' : (t((s?.toLowerCase() || '') as any) || s)}</SelectContent></Select>
+                           <Select onValueChange={(value) => table.getColumn('estado')?.setFilterValue(value === 'Todos' ? undefined : value)}><SelectTrigger className="h-9 w-auto min-w-[150px]"><SelectValue placeholder="📋 Todos los Estados" /></SelectTrigger><SelectContent>{uniqueEstados.map(s => <SelectItem key={s} value={s}>{s === 'Todos' ? '📋 Todos los Estados' : (t((s?.toLowerCase() || '') as any) || s)}</SelectItem>)}</SelectContent></Select>
                           <Select onValueChange={(value) => table.getColumn('regional')?.setFilterValue(value === 'Todos' ? undefined : value)}><SelectTrigger className="h-9 w-auto min-w-[180px]"><SelectValue placeholder="🌍 Todas las Regionales" /></SelectTrigger><SelectContent>{uniqueRegionalesOptions.map(r => <SelectItem key={r.value} value={r.value}>{r.label}</SelectItem>)}</SelectContent></Select>
                           <Select onValueChange={(value) => table.getColumn('ubicacion')?.setFilterValue(value === 'Todos' ? undefined : value)} disabled={!selectedRegional}><SelectTrigger className="h-9 w-auto min-w-[180px]"><SelectValue placeholder="📍 Todas las Sedes" /></SelectTrigger><SelectContent><ScrollArea className="h-60">{uniqueSedesOptions.map(s => <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>)}</ScrollArea></SelectContent></Select>
                            {!categoryFilter && (
-                            <Select onValueChange={setCategoryFilterState} value={categoryFilterState}>
+                            <Select onValueChange={(value) => setCategoryFilterState(value)} value={categoryFilterState}>
                                 <SelectTrigger className="h-9 flex-1 min-w-[150px]"><SelectValue placeholder="Categoría"/></SelectTrigger>
                                 <SelectContent>
                                     <SelectItem value="Todos">Todos los Equipos</SelectItem>
@@ -1143,3 +1181,4 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
         </>
     );
 }
+
