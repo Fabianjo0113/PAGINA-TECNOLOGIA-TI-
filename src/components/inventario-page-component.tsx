@@ -393,50 +393,47 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
     const uniqueEstados = useMemo(() => ['Todos', ...Array.from(new Set((inventario || []).map(item => item.estado).filter(Boolean))).sort()], [inventario]);
   
     const dataForTable = useMemo(() => {
-        const fullInventory = [...(inventario || [])];
-        
-        let data;
-        
-        // Always start with the full inventory if a specific category page is active
-        if (categoryFilter) {
-            data = fullInventory.filter(item => item.category === categoryFilter);
-        } else {
-            // General Inventory Page Logic
-            const isAnyFilterActive = globalFilter.trim() !== '' || 
-                                    columnFilters.length > 0 || 
-                                    categoryFilterState !== 'Todos';
+      const fullInventory = [...(inventario || [])];
+      
+      // For specific category pages like /inventario/telecom
+      if (categoryFilter) {
+          return fullInventory.filter(item => item.category === categoryFilter);
+      }
 
-            if (isAnyFilterActive) {
-                // If any filter is used, we search through everything.
-                data = fullInventory;
-            } else {
-                // Default view: show everything except Telecomunicaciones.
-                data = fullInventory.filter(p => p.category !== 'Telecomunicaciones');
-            }
+      // For the general inventory page
+      const isAnyFilterActive = 
+          globalFilter.trim() !== '' || 
+          columnFilters.length > 0;
+      
+      let data = fullInventory;
 
-            // Apply category dropdown filter if we are on the general page
-            if (categoryFilterState !== 'Todos' && !categoryFilter) {
-                const lowerCaseCategory = categoryFilterState.toLowerCase();
-                const computerTypes = ['laptop', 'portatil', 'escritorio', 'todo en uno', 'cpu'];
-                switch (lowerCaseCategory) {
-                    case 'computadores':
-                        data = data.filter(p => computerTypes.includes((p.tipo || '').toLowerCase()));
-                        break;
-                    case 'impresoras':
-                        data = data.filter(p => (p.tipo || '').toLowerCase().includes('impresora'));
-                        break;
-                    case 'escáneres':
-                        data = data.filter(p => (p.tipo || '').toLowerCase().includes('escaner'));
-                        break;
-                    case 'monitores':
-                        data = data.filter(p => (p.tipo || '').toLowerCase().includes('monitor'));
-                        break;
-                    // No default case needed, data is already filtered or not.
-                }
-            }
-        }
-        
-        return data;
+      // Apply category dropdown filter only if no other filters are active.
+      // If other filters are active, we search across the entire dataset.
+      if (!isAnyFilterActive) {
+          if (categoryFilterState === 'Todos') {
+              // Default view: exclude 'Telecomunicaciones'
+              data = data.filter(p => p.category !== 'Telecomunicaciones');
+          } else {
+              const lowerCaseCategory = categoryFilterState.toLowerCase();
+              const computerTypes = ['laptop', 'portatil', 'escritorio', 'todo en uno', 'cpu'];
+              switch (lowerCaseCategory) {
+                  case 'computadores':
+                      data = data.filter(p => computerTypes.includes((p.tipo || '').toLowerCase()));
+                      break;
+                  case 'impresoras':
+                      data = data.filter(p => (p.tipo || '').toLowerCase().includes('impresora'));
+                      break;
+                  case 'escáneres':
+                      data = data.filter(p => (p.tipo || '').toLowerCase().includes('escaner'));
+                      break;
+                  case 'monitores':
+                      data = data.filter(p => (p.tipo || '').toLowerCase().includes('monitor'));
+                      break;
+              }
+          }
+      }
+      
+      return data;
     }, [inventario, categoryFilter, globalFilter, columnFilters, categoryFilterState]);
   
     const table = useReactTable({
@@ -922,7 +919,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
   
     return (
         <div className="flex h-full">
-            <div className={cn("flex-grow p-6 overflow-y-auto transition-all duration-300 ease-in-out", selectedItem ? "pr-0" : "pr-6")}>
+            <div className={cn("flex-grow p-6 overflow-y-auto transition-all duration-300 ease-in-out pr-6", selectedItem && "lg:pr-0")}>
             <PageHeader
                 title={t(pageTitle || 'general_inventory_title' as any)}
                 description={t(pageDescription || 'general_inventory_description' as any)}
@@ -1111,24 +1108,7 @@ export function InventarioPageComponent({ categoryFilter, pageTitle, pageDescrip
             </Tabs>
           </div>
           
-            <div 
-                className={cn("fixed inset-y-0 right-0 z-50 w-full lg:w-1/3 bg-background/0 backdrop-blur-sm transition-transform duration-300 ease-in-out", selectedItem ? "translate-x-0" : "translate-x-full")}
-             >
-                {selectedItem && (
-                   <ViewModeDisplay
-                      item={selectedItem}
-                      onSuccess={handleFormSuccessAndRefresh}
-                      onClose={() => setSelectedItem(null)}
-                  />
-              )}
-          </div>
-
-           <Dialog open={isScannerOpen} onOpenChange={setIsScannerOpen}>
-               <DialogContent>
-                  <DialogHeader><DialogTitle>Escanear Código</DialogTitle></DialogHeader>
-                  <BarcodeScanner onScan={handleScan} />
-               </DialogContent>
-           </Dialog>
+            
           <AlertDialog open={itemToDelete !== null} onOpenChange={(open) => !open && setItemToDelete(null)}>
               <AlertDialogContent>
                 <AlertDialogHeader>
